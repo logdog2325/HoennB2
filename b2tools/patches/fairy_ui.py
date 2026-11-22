@@ -148,6 +148,7 @@ def apply(files):
     out.append('a/0/8/2 entry 51 = FAIRY icon, palette 33 row 2 colours 8/9 = Fairy pinks')
     out.append(button_palette(files))
     out.append(dex_sheets(files, e[51]))
+    out.append(reminder_labels(files, e[51], e[34:51]))
     out.append(hof_data(files))
     if os.environ.get('HOENN_TEST_FAIRY_UI'):
         out.append(test_data(files))
@@ -239,6 +240,40 @@ def dex_sheets(files, fairy_ncgr):
         e[f] = bytes(d)
     narcio.save(files, 157, e)
     return f'a/1/5/7 entries {DEX_SHEETS[0]}-{DEX_SHEETS[-1]}: FAIRY icon in cell {DEX_FAIRY_CELL}'
+
+REMINDER_ARC, REMINDER_CHARS, REMINDER_CELLS = 125, 23, 24   # a/1/2/5 (ARCID_WAZA_OSHIE): the Move Reminder's own art
+
+def reminder_labels(files, fairy_ncgr, icons):
+    """a/1/2/5 entry 23: the Move Reminder's type labels on its list of moves (ov258 waza_oshie_main.c
+    WazaOshie_UpdateListTypes: ClActor_SetSequence(label, type), with the cells and sequences of entries 24 / 25, 18 of
+    each). Its 18 labels are 32x16 cells of 8 tiles each (1D, the cells' tile numbers in 2-tile units): 0-16 are a/0/8/2's
+    icons 34-50 byte for byte (checked), 17 is Black 2's "???" (palette row 2, Fairy's row). Without this a Fairy move
+    showed "???" there (Discord, Emerald v3.1: Gardevoir's Moonblast). Its tiles become the FAIRY icon (entry 51)."""
+    import narcio
+    def tiles(ncgr):
+        off = 0x18 + struct.unpack_from('<I', ncgr, 0x2C)[0]
+        return off, struct.unpack_from('<I', ncgr, 0x28)[0]
+    e = narcio.load(files, REMINDER_ARC)
+    d = bytearray(e[REMINDER_CHARS])
+    assert d[:4] == b'RGCN' and struct.unpack_from('<I', d, 0x1C)[0] == 3, 'a/1/2/5 23: not a 4bpp NCGR'
+    off, size = tiles(d)
+    assert size == 18 * 256, f'a/1/2/5 23: {size} B of tiles, not 18 labels'
+    cells = e[REMINDER_CELLS]
+    cebk = cells.index(b'KBEC')
+    count, attr, cdo = struct.unpack_from('<HHI', cells, cebk + 8)
+    ext = cebk + 8 + cdo; step = 16 if attr == 1 else 8
+    oam = ext + step * count
+    n, _, o17 = struct.unpack_from('<HHI', cells, ext + step * 17)
+    attr2 = struct.unpack_from('<H', cells, oam + o17 + 4)[0]
+    assert count == 18 and n == 1 and attr2 == 0x2044, f'a/1/2/5 24: cell 17 is not one 32x16 OAM at tile 0x44, row 2'
+    for t, icon in enumerate(icons):
+        io, isz = tiles(icon)
+        assert icon[io:io + 256] == bytes(d[off + 256 * t:off + 256 * t + 256]), f'a/1/2/5 23: label {t} != a/0/8/2 {34 + t}'
+    fo, _ = tiles(fairy_ncgr)
+    d[off + 256 * 17:off + 256 * 18] = fairy_ncgr[fo:fo + 256]
+    e[REMINDER_CHARS] = bytes(d)
+    narcio.save(files, REMINDER_ARC, e)
+    return 'a/1/2/5 entry 23: the Move Reminder\'s label 17 (Black 2\'s "???") = the FAIRY icon'
 
 def test_data(files):
     """Test builds only: Groudon (383) Fairy/Ground, Mudkip (258) Fairy/Water, Earth Power (414) and Surf (57) Fairy."""

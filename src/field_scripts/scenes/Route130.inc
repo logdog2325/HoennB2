@@ -33,6 +33,7 @@
     ScriptEntry Story_MI_Init       // 1: Route130_MapScript1_1523C8 (zone init: IsMirageIslandPresent)
     ScriptEntry Story_MI_Redraw     // 2: the island's layout swapped in the field (map-script condition)
 #else
+#include "common/mirage_island.inc"  // h_mirage_present, MI_MASK: the check the Pacifidlog watcher asks too
 #define MI_EVENT 2                  /* map replace event 2 (work 0x4033 == 0x206): the island's cells */
 #define MI_A 0x8050                 /* scratch works of the zone init */
 #define MI_B 0x8051
@@ -40,42 +41,10 @@
 #define MI_I 0x8053
 #define MI_P 0x8054
 #define MI_R 0x8055
-#define MI_MASK 0x7F                /* bits compared (user 2026-10-07): 1 in 128 per party Pokémon a day, a full party
-                                       of six 1-(127/128)^6 = 4.6 % = about 1 in 22 days (0x3F: 9.0 %, 1 in 11) */
 
 Story_MI_Init:
     RTCallGlobal 8297                       // the berry trees' new-day reset (converter/gen_hidden_items.py; missing_objects)
-    h_goto_if_set FLAG_DAILY_MIRAGE_RND, L_MI_Rolled     // UpdateMirageRnd: a new value once a day
-    FlagSet FLAG_DAILY_MIRAGE_RND
-    Random MI_A, 256
-    Random MI_B, 256
-    WorkMul MI_A, 256
-    WorkAdd MI_A, MI_B
-    WorkSet VAR_MIRAGE_RND_H, MI_A
-L_MI_Rolled:
-#if defined(HOENN_TEST_CHPM_MIRAGE) && HOENN_TEST_CHPM_MIRAGE == 3
-    PokePartyGetParam VAR_MIRAGE_RND_H, 0, 0             // TEST ONLY: the first Pokémon's personality + 1: its low bits
-    WorkAdd VAR_MIRAGE_RND_H, 1                          // differ (a party of one doesn't match)
-#elif defined(HOENN_TEST_CHPM_MIRAGE)
-    PokePartyGetParam VAR_MIRAGE_RND_H, 0, 0             // TEST ONLY: the first Pokémon's personality matches
-#endif
-    PokePartyGetCount MI_N, 0                            // IsMirageIslandPresent: every Pokémon of the party (eggs too)
-    WorkSetConst MI_I, 0
-    WorkSetConst MI_P, 0
-    WorkSet MI_R, VAR_MIRAGE_RND_H                       // (user 2026-10-07: ~1 in 20 days) only the low 7 bits are
-    WorkAnd MI_R, MI_MASK                                // compared: Sapphire's 16 bits (1 in 65,536 per Pokémon)
-L_MI_Loop:
-    WorkCmpWork MI_I, MI_N
-    VMJumpIf CMP_GE, L_MI_Checked
-    PokePartyGetParam MI_A, MI_I, 0                      // personality & 0xFFFF
-    WorkAnd MI_A, MI_MASK
-    WorkCmpWork MI_A, MI_R
-    VMJumpIf CMP_EQ, L_MI_Present
-    WorkAdd MI_I, 1
-    VMJump L_MI_Loop
-L_MI_Present:
-    WorkSetConst MI_P, 1
-L_MI_Checked:
+    h_mirage_present MI_P                                // the day's value and IsMirageIslandPresent (common/mirage_island.inc)
     // (missing_objects 2026-10-08) the Liechi Berry tree (daily berry spot 73, data/story/berry_spots.json) stands on the
     // island: hidden while the island is away, shown again when it is here unless picked today (VAR_BERRY_PICKED_5 bit 2)
     h_setflag FLAG_BERRY_TREE_PICKED_73

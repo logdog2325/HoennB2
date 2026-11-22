@@ -257,22 +257,6 @@
    ]
   }
  ],
- "mats": [
-  {
-   "tex": "in70_mat1",
-   "src": 351,
-   "border": 0.25,
-   "border_units": 3,
-   "y": 0,
-   "rect": [
-    4,
-    20,
-    5,
-    20
-   ],
-   "_what": "exit mat (Sapphire's Gym entrance mat)"
-  }
- ],
  "floor_tex": [
   {
    "tex": "g3sw_0_15",
@@ -329,6 +313,22 @@
     9
    ],
    "stretch": true
+  }
+ ],
+ "mats": [
+  {
+   "tex": "in70_mat1",
+   "src": 351,
+   "border": 0.25,
+   "border_units": 3,
+   "y": 0,
+   "rect": [
+    4,
+    20,
+    5,
+    20
+   ],
+   "_what": "exit mat (Sapphire's Gym entrance mat)"
   }
  ]
 }

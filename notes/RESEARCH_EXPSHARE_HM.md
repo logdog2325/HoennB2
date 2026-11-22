@@ -54,6 +54,16 @@ are patched but untested on real water.**
   - Flash: auto-light with TM70 + Knuckle Badge; it stays dark without the badge [test].
   - Fly: the Town Map key item opens in "Fly to where?" mode with HM02 + Feather Badge and flies [test]. Without the
     badge it is the normal view-only map [test].
+  - Fly in the party menu (2026-11-22, Discord suggestion; decomp `src/hoennb2/resident/party_fly.c`): a Pokémon that
+    can learn Fly from HM02 (Black 2's `canPkmLearnTM_Wrapper`, as the Bag's HM02 asks) and doesn't know it lists
+    "Fly" after its field moves when the trainer card has the Feather Badge and the Bag holds HM02 (HoennHasItemAndBadge's
+    rule, the Town Map's too). A Pokémon that knows Fly keeps Black 2's own entry (listed once). Picking it is Black 2's
+    path for a known field move with Fly as the move: `HoennCheckHiden` (badge, then `CheckAllowHidenEvent`: "You can't
+    use that here." indoors, in caves and where the zone forbids Fly, someone-with-you), then result 15, the Town Map in
+    fly mode and the flight. Hooks (same-size calls, layout kept): `PokeListMenu_Open`'s `PokeListMenu_SetItems` (Black
+    2's items, then Fly item 24 inserted), `PokeList_UpdateMenu`'s `PokeList_DoMenuItem` (item 24 -> item 16 with a flag),
+    `PokeList_DoMenuItem`'s `PokeList_GetHidenResult` (15 while the flag is set). The menu holds 8 items, so a Pokémon
+    with four field moves has no room for it (Black 2's own limit). Tests: discord_fixes d3/pf.py (t4.sh).
   - HM moves can be forgotten: "Treecko forgot how to use Surf." With Black 2's check restored in RAM on the same
     savestate: "HM moves can't be forgotten now." [test].
 - **Untested:** Surf, Waterfall (up and down) and Dive. No built map has water yet. Their scripts use the same tested

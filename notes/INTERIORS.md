@@ -182,7 +182,7 @@ tile leads back (used to visit the truck, which no door reaches).
 | Dewford Gym (25) | 334 Marshal (52) | maze floating in the dark, low walls | Brawly, 3 trainers, guide; the darkness lifting |
 | Mauville Gym (239) | 304 Nimbasa Gym (22) | white stage, poles, barriers = d6_yuka_biri02 | Wattson, 4 trainers; barrier switches |
 | Lavaridge 1F/B1F (145/148) | 388 Reversal Mtn lava (80) | sand, lava-rock bands, holes, vents, ledges | Flannery, buried trainers; fall/jet animations |
-| Petalburg Gym (452, 1x4) | 286 Aspertia Gym school (4) | 9 wood rooms, mats, door_pwood01 doors | Norman, Wally's tutorial, 7 trainers; doors open per trainer |
+| Petalburg Gym (452, 1x4) | 286 Aspertia Gym school (4) | 9 wood rooms, mats, door_pwood01 doors; each room entrance back (Sapphire's RoomEntrance south-arrow warps) an exit mat with its genkan (2026-11-19) | Norman, Wally's tutorial, 7 trainers; doors open per trainer, entrances with them (zone init) |
 | Fortree Gym (119) | 309 Mistralton Gym (27) | turf, wooden posts, ledges | Winona, 4 trainers; rotating gates (b2tools/patches/rotating_gates.c, arms: data/story/fortree_gates.json) |
 | Mossdeep Gym (322) | 335 Caitlin (53) | starry floor, white walls, arrow/stop tiles | Tate & Liza, 6 trainers; spin tiles + switches |
 | Sootopolis 1F/B1F (23/24) | 292 Cold Storage (10) | ice rooms, fountains, ice ramps; snow cave | Wallace, 8 trainers; thin ice; exit (Sootopolis not built) |
@@ -578,3 +578,67 @@ lobby, Elite Four). Proofs: screenshots/sweep_rooms_v164/.
   the escalator top (tested: screenshots/em_rooms/30-31). Fix: centers_rooms.py gives every Cable Club door warp dir 0
   (CheckWarpDirectionMatch: matches no direction, never fires); interior_sweep_check skips type-2 dir-0 warps (not type 5:
   warp panels are dir 0 and fire). Release ROMs + those 60 dir bytes: Sapphire 0 open (59 accepted), Ruby 0 (54).
+
+## Generator drift (discord_fixes, 2026-11-19)
+Found while regenerating the Petalburg Gym (Discord round 3). Checked without writing any generated file.
+- **gyms_league_rooms.py styles (fixed in the generator, no rebuild):** four wall styles (gl_rock, gl_fortree_post,
+  gl_ice_cliff, gl_ice_wall) were 18 high in the generator and 16 in `_styles_gyms_league.json`. The file is right:
+  map_gfx (152de892, 2026-10-11) lowered them to 16 in the JSON only (18 cut the hats of trainers south of them;
+  rooms_view 27 findings -> 2). The generator now has the file's heights and docs: its styles output is byte-identical
+  to the committed file, and so are the recipes and zone jsons of all 20 gyms_league rooms. The ROMs always used 16.
+- **emerald_rooms.py (regenerated 2026-11-19, main 809f8e6c, the lead's go):** a run rewrote 21 files (22 before
+  discord3 regenerated PetalburgCity_Gym_Emerald.json), each identical to the reviewed capture. In every case with a content change the generator is right and
+  the committed file predates a later fix:
+  1. `MauvilleCity_Gym(_Alt/_Off)_Emerald.json`: key order and the final newline only, same content.
+  2. Emerald's 15 Center 2F overlays `data/interiors/emerald/{12,32,56,66,69,106,144,156,213,274,334,385,450,494,590}.json`:
+     the two Cable Club door warps get dir 0 (never fire), the Sapphire/Ruby fix of b671086e (2026-10-19, above) that
+     never reached Emerald's overlays. In v3.1 they are live walk-in warps (type 2, dir 2, to the room's own warp 0, the
+     escalator), but in all 15 the tile in front is behind the counter (checked in the v3.1 ROM): nobody can reach them.
+  3. `data/interiors/emerald/119.json`: the zone's "what" text only (Fortree's rotating gates are built since
+     fortree_gates, 2026-10-20).
+  4. `data/story/emerald/e_rooms.json` (seen in v3.1): five Emerald-only Gym trainers wear the sprite of Sapphire's
+     graphics id of the same name, not Emerald's. pokeemerald renumbered its person sprites (MAN_5 = pokeruby's MAN_6,
+     WOMAN_2 = pokeruby's WOMAN_3; `data/emerald/sprite_map.json`, fb9611d2, 2026-10-18), after e_rooms.json was written
+     (96f3e12d, 2026-10-12). Humberto and Darius (Fortree Gym, zone 119) and Jace and Jeff (Lavaridge Gym B1F, 148):
+     model 42 (Waiter) -> 358 (the blond man); Daphne (Sootopolis Gym B1F, 24): 53 (Clerk F) -> 27 (the woman). The
+     zones' distinct people sprites stay 8, 3 and 5.
+  5. `src/field_scripts/emerald/0688_room_EverGrandeCity_PokemonLeague_2F.s`: a copy of Sapphire's
+     EverGrandeCity_PokemonCenter_2F script taken before link play (ae80a9d1, 2026-10-18) opened the Union Room and Wi-Fi
+     Club desks after the Pokédex; Emerald's League 2F attendants still only apologize, unlike every other Center 2F.
+  Done with one run of `python3 b2tools/emerald_rooms.py` (`--check` now lists nothing). No world or room-model
+  rebuild: zone jsons, a story json and a script, all read by a normal ROM build. Test: work/agents/discord_fixes/d3/
+  t3.sh e (the five trainers' sprites, the League 2F desks after the Pokédex, a Center 2F counter).
+
+## Sootopolis Gym ice (visuals, 2026-11-22) [code][bytes]
+Discord (Emerald v3.1): "When stepping on the ice tiles, the cracks that should indicate which tiles have already been
+stepped on are not visible." Gen 3 puts the cracked-ice metatile (0x20E) on each tile stepped once and the stairs
+metatile (0x207) on each ice ramp as it opens; ON_LOAD puts both back from VAR_TEMP_1-A and VAR_ICE_STEP_COUNT. Our Gym
+kept the state (works 0x4001-0x400A, VAR_ICE_STEP_COUNT) but its floor is one model.
+- **Ways Black 2 could change a map, and why not**: props (BMChangeMdlID / BMSetVisible) - at most 32 per chunk and the
+  Gym has 66 thin-ice tiles (Emerald 64), and the commands take the first prop of a type within +-2 x +-3 tiles
+  (FieldPropSearchArea_Set), not one tile; map replacements - all ten events are taken, they swap whole chunks and show
+  only after a map change, whose zone init clears the row works; no script command swaps a terrain texture.
+- **Field objects**: b2tools/sootopolis_ice.py builds three 3D objects (Black 2's unused 3D records 0x2006-0x2008:
+  patches/objects3d.py REPURPOSED_3D; the people records are all taken) - a cracked tile (Gen 3's 0x20E, each version's
+  palette: model.nsbmd / model_emerald.nsbmd), an opened ramp (the room's own stairs d5kaidan1 on both ramp tiles) and
+  rooms 1 + 2 cracked through (their 23 shared tiles) - and src/field_scripts/scenes/sootopolis_ice.inc: `GY_IceVis`
+  creates (ActorNew, id 0x40 + 11 row + x - 3) whatever the works and the count call for and is not there yet
+  (ActorGetSpawnFlag only writes for an actor that exists). It runs after every crack (gy_ice), at each opened ramp
+  (GY_IceUnlock) and on every field load and return (0047: map scripts 3 and 4 = GY_Init, whose first half runs only
+  while work 0x401E is 0, i.e. right after the zone init; not 0x401F: Black 2's EventWork_WorkResetRange(0x4000, 0x401f)
+  clears last - first works, so 0x401F survives map changes - found by the fall test on the v3.2 candidate). Black 2 keeps actors through battles, menus and saves and
+  drops them at any map change, as Gen 3 clears its VAR_TEMP rows: leaving or falling to B1F starts over in both.
+- **Walking over them**: Black 2 blocks an actor only on the mover's own 16-unit level (field_actor_tool.c
+  CheckActorNewPosOtherActorCollision, dy < 1) and gives every actor the collision layer nearest its height
+  (FieldG3DMapper_GetTerrain, ties to layer 0). The Gym's recipe `under_layer` (models_interior.Room.under_layer; S/R and
+  Emerald) makes its chunk a 'GC' chunk whose layer 1 lies 32 units under the walkable tiles of the three ice rooms and
+  the ramps (layer 0 elsewhere); each ice actor is set onto it (ActorSetGPos y -2) and its model draws 34 up (2 over the
+  floor, the Trick House's decal height). The player keeps layer 0.
+- **64 actors** (FldActSys_Create): 66 tiles + Wallace, the guide, the player and the follower were over it, so once rooms
+  1 and 2 are cracked through (count 28: nobody can stand there again without falling) their shared tiles become one
+  actor (0x2006) plus the version's own three: at most 40 + 4 + 3 stairs + the people.
+- **Sizes**: script 0046 5,876 -> 12,408 B (Emerald 6,708 -> 13,104; Black 2 has 14-33 KB scripts), chunk 30,324 B
+  (GC; Emerald 31,444), models 1-2.4 KB each. Layer 0 and the terrain model are byte-identical to before.
+- **Looks**: work/agents/visuals/mock/gym_ba1.png, gym_ba3.png (the room built with the same quads drawn in, before /
+  after). **Check**: b2tools/visuals_check.py (objects, the GC chunk's layers); the game test: work/agents/visuals/tests.
+- **Left**: Gen 3's broken-ice flash before a fall (0x206) has no object (no free record left).

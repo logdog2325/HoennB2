@@ -109,8 +109,9 @@ Script_1:                                      // Sapphire warp 2 (11,22) -> Soo
 // this line on; entries above marked "// story:"). Messages: 0029_room_SootopolisCity_Gym_1F.txt
 // Room tiles = Sapphire tiles + (1, 0); the B1F's = Sapphire + (1, -4) (room.json origins). People (data/story/ch10.json, uid = Sapphire local id): Wallace 1 (hidden by FLAG_HIDE_WALLACE_SOOTOPOLIS_GYM until the Kyogre battle), the guide 2, the statue plaques (6,24) / (10,24) (script GY_Statue).
 // The ice floor (Sapphire field_tasks.c PerStepCallback_8069DD4, the gym's map scripts): 66 thin-ice tiles in three rooms. A first step cracks a tile (SE, VAR_ICE_STEP_COUNT + 1, the tile's bit in the row's temporary work 0x4001-0x400A: Sapphire's VAR_TEMP_1-A, one work per row, bit x-3), a step onto a cracked tile drops the player to the B1F (same tile) and the zone init sets VAR_ICE_STEP_COUNT 1 and clears the rows again on the way back. Reaching 8 / 28 / 69 opens the ice ramps (8,15-16) / (8,10-11) / (8,4-5) (the count goes up by one then, as Sapphire's unlock scripts); before that the lower ramp tile slides the player back onto the tile below (MB_SLIDE_SOUTH; that tile's own cracking applies).
-// Black 2 gaps: the floor is a model, so a cracked tile does not change its picture and the ramps do not turn into stairs (only the sounds tell; proposal: crack and stairs decals after the story). The player cannot see the cracked tiles: remembering the path is the puzzle (as Sapphire, where the crack shows).
+// The floor is one model, so the cracks and the opened stairs are 3D actors (visuals 2026-11-22, Discord: "the cracks that should indicate which tiles have already been stepped on are not visible"): scenes/sootopolis_ice.inc (b2tools/sootopolis_ice.py) puts one on each cracked tile (gy_ice) and on each opened ramp, on the room's under-layer so the player walks over them, and GY_IceVis puts back whatever the state wants on every field load and return (map scripts 3 and 4 = GY_Init: Gen 3's ON_LOAD, SetSootopolisGymCrackedIceMetatiles + CheckSetStairMetatiles). Black 2 keeps the actors through battles, menus and saves and drops them at any map change, as Gen 3 clears its VAR_TEMP rows.
 #include "scenes/ch10_lib.inc"
+#include "scenes/sootopolis_ice.inc"
 #define T_ReceivedRainBadge 1
 #define T_ExplainRainBadgeTakeThis 2
 #define T_ExplainWaterPulse 3
@@ -125,6 +126,9 @@ Script_1:                                      // Sapphire warp 2 (11,22) -> Soo
 #define GY_B1F_ZONE 24                  // SootopolisCity_Gym_B1F: room tiles = Sapphire + (1, -4)
 
 GY_Init:                                // SootopolisCity_Gym_1F_OnTransition: setvar VAR_ICE_STEP_COUNT, 1 (and the rows' temporary works are fresh)
+    WorkCmpConst 0x401E, 0              // (visuals 2026-11-22) also map scripts 3 / 4 (0047): map-local work 0x401E is 0 only
+    VMJumpIf CMP_NE, L_GY_FieldLoad     // after the zone init cleared it (a warp in); then it stays 1, also in a save
+    WorkSetConst 0x401E, 1              // (not 0x401F: the zone init clears 0x4000-0x401E, WorkResetRange stops one short)
 #ifdef HOENN_TEST_CH10
     VMCall Test_Ch10Start               // test builds only (scenes/ch10_test.inc)
 #endif
@@ -142,6 +146,9 @@ GY_Init:                                // SootopolisCity_Gym_1F_OnTransition: s
     h_setvar 0x4008, 0
     h_setvar 0x4009, 0
     h_setvar 0x400A, 0
+    VMHalt
+L_GY_FieldLoad:                         // the field is up (a load, a return from a battle or menu, Continue): Gen 3's ON_LOAD
+    VMCall GY_IceVis                    // the cracked tiles' and opened ramps' actors (scenes/sootopolis_ice.inc)
     VMHalt
 
 GY_Wallace:                             // SootopolisCity_Gym_1F_EventScript_Wallace (trainerbattle_single ..., WallaceDefeated, NO_MUSIC)
@@ -245,6 +252,7 @@ L_GY_EmBagFull:                         // Common_EventScript_BagIsFull (then th
     WorkCmpConst C10_A, 0
     VMJumpIf CMP_NE, .Lgyfall\@
     WorkOr \rowwork, \mask             // the tile cracks (MB_THIN_ICE -> MB_CRACKED_ICE)
+    VMCall GY_IceVis                    // its cracked-ice actor (METATILE_SootopolisGym_Ice_Cracked; scenes/sootopolis_ice.inc)
     VMJump GY_IceCracked
 .Lgyfall\@:                             // a cracked tile: the player falls through (FallThroughIce: warphole B1F)
     VMCall GY_IceFallStart
@@ -278,6 +286,7 @@ GY_IceUnlock:                           // SootopolisCity_Gym_1F_EventScript_Unl
     WorkAdd VAR_ICE_STEP_COUNT, 1
     VMSleep 20                          // delay 40
     SEPlay C10_SE_ICE_STAIRS
+    VMCall GY_IceVis                    // CheckSetStairMetatiles: the ramp's stairs (rooms 1 and 2 done: one actor for them)
     VMSleep 10
     FinishAllEvents
     ActorsUnpauseAll

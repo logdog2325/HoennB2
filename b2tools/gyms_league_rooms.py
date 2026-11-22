@@ -81,7 +81,7 @@ STYLES = {
     # blocks -----------------------------------------------------------------------------------------------------
     'gl_rail': dict(_doc='League stair rail (Sapphire\'s orange rails): Marshal\'s blue/orange handrail', h=10,
                     top=T(334, 'gra_tesuri01', size=8), side=T(334, 'gra_tesuri01', u_size=8, v_size=8)),
-    'gl_rock': dict(_doc='Rustboro rock walls: brown cliff faces, dirt top (18 high: taller ones crossed the head of a person standing south of them, indoor_check)', h=18,
+    'gl_rock': dict(_doc='Rustboro rock walls: brown cliff faces, dirt top (16 high: at 18 the top edge still cut the hat of a trainer standing south of one, seen with the player a few rows north of them, map_gfx 2026-10-11; taller ones crossed the head, indoor_check)', h=16,
                     top=T(308, 'in27yuka001', size=64), side=T(308, 'd0gake_001', u_size=16, v_size=16)),
     'gl_rock_low': dict(_doc='Roxanne\'s dais edge', h=8, top=T(258, 'michi01b', size=16),
                         side=T(258, 'gake1_1', u_size=16, v=[0, 1])),
@@ -98,7 +98,7 @@ STYLES = {
     'gl_lava_ledge': dict(_doc='Lavaridge B1F ledges', h=6, top=T(388, 'in81_yuka02', size=16),
                           side=T(388, 'in81_gake_g', u_size=32, v=[0, 0.3])),
     'gl_petalburg_wall': dict(_doc='Petalburg room back wall', h=40, top=T(285, 'black'), side=T(286, 'in05_sch_ka3', u_size=16)),
-    'gl_fortree_post': dict(_doc='Fortree wooden posts (Sapphire\'s yellow log pillars): Humilau Gym planks (389); 18 high, indoor_check', h=18,
+    'gl_fortree_post': dict(_doc="Fortree wooden posts (Sapphire's yellow log pillars): Humilau Gym planks (389); 16 high (18 cut the heads of Kylee and Terrell south of them, map_gfx 2026-10-11)", h=16,
                             top=T(389, 'in82_zimen2', size=32), side=T(389, 'in82_zimen2', u_size=32, v_size=32)),
     'gl_fortree_ledge': dict(_doc='Fortree ledges', h=6, top=T(309, 'gym06_asiba2', size=16),
                              side=T(258, 'gake1_1', u_size=16, v=[0, 1])),
@@ -110,9 +110,9 @@ STYLES = {
     'gl_e4_pillar_drake': dict(h=44, top=T(285, 'black'), side=T(312, 'sw_gym08_04', u_size=16)),
     'gl_fountain': dict(_doc='Sootopolis fountain basins: Humilau Gym water', h=8, top=T(389, 'in82_mizu1', size=32),
                         side=T(292, 'd5_kabe', u_size=64, v=[0, 0.2])),
-    'gl_ice_cliff': dict(_doc='Sootopolis B1F rock: Icirrus ice cliffs (18 high, indoor_check)', h=18, top=T(311, 'in30_yuka03', size=16),
+    'gl_ice_cliff': dict(_doc="Sootopolis B1F rock: Icirrus ice cliffs (16 high: 18 cut Andrea's and Connie's hats, map_gfx 2026-10-11)", h=16, top=T(311, 'in30_yuka03', size=16),
                          side=T(311, 'ice_gake01', u_size=32)),
-    'gl_ice_wall': dict(_doc='Sootopolis inner walls (18 high, indoor_check)', h=18, top=T(292, 'd5_dyuka01', size=32),
+    'gl_ice_wall': dict(_doc="Sootopolis inner walls (16 high: 18 cut the player's hat south of them, map_gfx 2026-10-11)", h=16, top=T(292, 'd5_dyuka01', size=32),
                         side=T(292, 'd5_kabe', u_size=64)),
 }
 
@@ -178,6 +178,7 @@ def warp_kind(name, x, z):
     sm = sapphire_map(name)
     b, ok = sm['beh'][z][x], sm['walk'][z][x]
     if b in (0x65, 0x60): return None
+    if name == 'PetalburgCity_Gym' and (x, z) in petal_entrances(): return None    # south-arrow warps (petal_entrances)
     if b in STEP_ON: return dict(type=2, dir=0)     # an arrival spot; a step trigger does the warp (step_triggers)
     if ok: return dict(type=2, dir=0)
     return dict(type=2, dir=2)         # a door tile in a wall: walk into it northwards
@@ -251,6 +252,17 @@ GYM_MAT = dict(tex='in70_mat1', src=351, border=0.25, border_units=3, y=0)   # B
 def exit_mats(name, recipe):
     """Sapphire draws a mat on a Gym's exit tiles (its south-arrow warps): the same mat in Black 2's art (rooms_cleanup)."""
     import models_interior as mi
+    if recipe.get('exits') and not recipe.get('mats'):     # the recipe's own exits (Petalburg's room entrances too): a
+        rows = {}                                          # mat over each run of exit tiles
+        for x, z in sorted(map(tuple, recipe['exits'])): rows.setdefault(z, []).append(x)
+        mats = []
+        for z, xs in sorted(rows.items()):
+            run = [xs[0]]
+            for x in xs[1:] + [None]:
+                if x is not None and x == run[-1] + 1: run.append(x); continue
+                mats.append(dict(GYM_MAT, rect=[run[0], z, run[-1], z], _what='exit mat (Sapphire\'s south-arrow warp tiles)'))
+                if x is not None: run = [x]
+        return dict(recipe, mats=mats)
     sm = mi.sapphire_map(name)
     tiles = sorted((w['x'], w['y']) for w in sm['warps'] if 0 <= w['y'] < sm['h'] and 0 <= w['x'] < sm['w']
                    and sm['beh'][w['y']][w['x']] == mi.MB_SOUTH_ARROW_WARP)
@@ -471,22 +483,41 @@ room('LavaridgeTown_Gym_B1F', 148, 388, 62, lavaridge_b1f(),
 
 # ---- Petalburg Gym (9x112, four chunks): nine rooms ------------------------------------------------------------
 PETAL_ROOMS = [2, 15, 28, 41, 54, 67, 80, 93, 106]      # first floor row of each room (6 rows each)
+_PETAL_ENTRANCES = []
+def petal_entrances():
+    """Petalburg Gym's room entrances: the tiles pokeruby's Gym scripts turn into METATILE_PetalburgGym_RoomEntrance_Left/
+    Right (behaviour MB_SOUTH_ARROW_WARP) once a room's trainer is beaten (Set*RoomDoorMetatiles; pokeemerald the same).
+    They are the warps back to the room before: Black 2 exit mats (type 1, dir 1, like the Gym's own exit), taken by
+    pressing south while standing on one, however you came onto it (Discord 2026-11-19: they were step triggers that fired
+    only when stepped onto walking south, and nothing showed them). Each gets the Gym's exit mat and genkan notch; the
+    zone init moves the warps of a closed entrance off the map (scenes/PetalburgCity_Gym_ch6.inc Ch6_PG_Init)."""
+    if not _PETAL_ENTRANCES:
+        import re
+        src = open(os.path.join(ROOT, 'external', 'pokeruby', 'data', 'maps', 'PetalburgCity_Gym', 'scripts.inc')).read()
+        _PETAL_ENTRANCES.extend(sorted({(int(x), int(z)) for x, z in
+                                        re.findall(r'setmetatile (\d+), (\d+), METATILE_PetalburgGym_RoomEntrance_', src)}))
+        assert len(_PETAL_ENTRANCES) == 24, _PETAL_ENTRANCES
+    return _PETAL_ENTRANCES
 def petalburg():
     n = 'PetalburgCity_Gym'
     sm = sapphire_map(n)
+    exits = sorted({(w['x'], w['y']) for w in sm['warps'] if sm['beh'][w['y']][w['x']] == 0x65} | set(petal_entrances()))
     doors = [[w['x'], w['y']] for w in sm['warps'] if not sm['walk'][w['y']][w['x']]]
     mats = [T(286, 'in05_mat2', rect=[1, r + 1, 7, r + 4], size=16) for r in PETAL_ROOMS[1:-1]]
     return dict(_doc='gyms_league: Petalburg Gym: Sapphire\'s nine rooms stacked in one tall map (1x4 chunks): each room '
                      'six rows of wood floor with a training mat, the doors to the next rooms on its back wall '
-                     '(Sapphire\'s door tiles), Norman\'s room on top, two statues in the entrance room.',
-                map=n, style='gl_petalburg', floor=[[0, r, 8, r + 5] for r in PETAL_ROOMS],
+                     '(Sapphire\'s door tiles), Norman\'s room on top, two statues in the entrance room; the exit mat '
+                     'and each room\'s entrance back (Sapphire\'s south-arrow warp tiles) a mat with its genkan notch.',
+                map=n, style='gl_petalburg', floor=[[0, r, 8, r + 5] for r in PETAL_ROOMS], exits=[list(t) for t in exits],
                 floor_tex=mats + [T(286, 'in05_mat1', rect=[3, 4, 5, 6], stretch=True)],
                 furniture=[dict(m='door_pwood01', tile=[x, z + 1], wall='N') for x, z in doors] + statues(n))
 room('PetalburgCity_Gym', 452, 286, 439, petalburg(),
      story=['Norman (4,3), the six trainers (4,16/29/42/55/68/81/94), Wally\'s tutorial and Norman\'s first talk '
             '(VAR_PETALBURG_GYM_STATE), Gym guide (3,109), statue plaques',
             'the doors open only after the room\'s trainer is beaten (Sapphire: setmetatile to MB_PETALBURG_GYM_DOOR); '
-            'here every door is open'])
+            'here every door is open',
+            'the room entrances (Sapphire: RoomEntrance south-arrow warps, set with the doors): exit mats; the zone init '
+            'moves a closed one\'s warps off the map'])
 
 # ---- Fortree Gym (20x25) --------------------------------------------------------------------------------------
 def fortree():
@@ -548,7 +579,11 @@ def sootopolis_1f():
                 blocks=[dict(use='gl_fountain', rect=[4, 2, 6, 2]), dict(use='gl_fountain', rect=[10, 2, 12, 2]),
                         dict(use='gl_ice_wall', tiles=walls)],
                 decals=[T(389, 'in82_hunsui1', at=[5.0], y=6, w=32, h=42, gap=2), T(389, 'in82_hunsui1', at=[12.0], y=6, w=32, h=42, gap=2)],
-                furniture=[dict(m='d6stone02', tile=t) for t in rocks] + statues(n))
+                furniture=[dict(m='d6stone02', tile=t) for t in rocks] + statues(n),
+                under_layer=SOOTO_UNDER)
+# (visuals 2026-11-22) the cracked ice and the opened stairs are 3D actors standing on a second collision layer 32 units
+# under the ice rooms and ramps, so the player walks over them (b2tools/sootopolis_ice.py, models_interior under_layer)
+SOOTO_UNDER = dict(y=-32, rects=SOOTO_ROOMS + SOOTO_LINKS[:3])
 def sootopolis_b1f():
     n = 'SootopolisCity_Gym_B1F'
     return dict(_doc='gyms_league: Sootopolis Gym B1F: the snowy ice cave under the ice rooms (same room shapes as 1F, '

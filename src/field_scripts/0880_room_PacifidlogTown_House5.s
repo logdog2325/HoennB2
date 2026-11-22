@@ -36,20 +36,23 @@ Script_2:
 // ---- story (chapter Ch12, ch6 agent: Sapphire data/maps/PacifidlogTown_House5/scripts.inc; generators keep everything
 // from this line on). The old man (data/story/ch12.json, uid 1). Text lines 2-3 of the text file.
 // Mirage Island (Sapphire: IsMirageIslandPresent compares your party's personalities with a daily random number; Route
-// 130 then loads layout 46) is not in the map (Route 130 is built from its layout without the island), so he never
-// sees it: "I can't see Mirage Island today..." (line 2); line 3 is Sapphire's other branch, left for the day the
-// island exists (set H5_ISLAND_PRESENT below).
+// 130 then loads layout 46): he asks the same check as Route 130's island (common/mirage_island.inc, the day's value
+// drawn by whichever asks first that day), so he sees it exactly when it is there. Until 2026-11-19 he always said he
+// couldn't see it (written before the island was built; Discord: "keeps saying he doesn't see the island").
+#include "common/mirage_island.inc"
 #define T_CANT 2
 #define T_CAN 3
+#define H5_PRESENT 0x8054
 
 Story_H5_Watcher:                           // PacifidlogTown_House5_EventScript_MirageIslandWatcher
     h_lock
     SEPlay SEQ_SE_MESSAGE
     h_faceplayer
-#ifdef H5_ISLAND_PRESENT
-    h_msgbox T_CAN                          // Oh! Oh my! I can see Mirage Island today!
-    h_release
-#endif
+    h_mirage_present H5_PRESENT             // specialvar VAR_RESULT, IsMirageIslandPresent
+    h_goto_if_eq H5_PRESENT, 1, L_H5_Present
     h_msgbox T_CANT                         // I can't see Mirage Island today...
+    h_release
+L_H5_Present:                               // PacifidlogTown_House5_EventScript_MirageIslandPresent
+    h_msgbox T_CAN                          // Oh! Oh my! I can see Mirage Island today!
     h_release
     .balign 4, 0

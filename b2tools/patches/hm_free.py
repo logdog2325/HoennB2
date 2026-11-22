@@ -33,9 +33,16 @@ Code (apply_code; every site checked against the decomp's build bytes):
    ov207/ov287, the trade check in ov194 via doesPkmHaveTmMove).
  - ov036 CheckFieldEnvInteraction 0x02182ede: the "nobody knows Surf" branch -> nop, so facing surfable water always
    runs script 10002, which decides.
- - ov036 CheckAutoTileEvents 0x02182902: the "nobody knows Waterfall" branch -> nop: surfing down a waterfall needs no
-   move and no badge, as in Sapphire (MB_WATERFALL is a forced south current, pokeruby
-   src/field_player_avatar.c:137-157).
+ - ov036 CheckAutoTileEvents (Black 2 carries a surfer pushing at a waterfall over it when the water 2 tiles ahead is
+   lower than the surfer, any direction, if a party Pokémon knows Waterfall): its `bl GameData_FindPartyPkmByMove`
+   (0x021828fc, with `movs r1, #127` before it -> `mov r1, r5`, the FieldInteractWk) -> HoennWaterfallAuto (ITCM): facing
+   south it needs nothing, as Gen 3's MB_WATERFALL is a forced south current (pokeruby / pokeemerald
+   field_player_avatar.c: MetatileBehavior_IsWaterfall -> ForcedMovement_PushedSouthByCurrent); any other way it needs
+   what going up a waterfall needs in Gen 3 (field_control_avatar.c GetInteractedWaterScript: FLAG_BADGE08_GET + a
+   Pokémon with Waterfall), here the Rain Badge and a Pokémon that knows Waterfall or HM05 in the Bag. Until 2026-11-22
+   the party check was simply off (nop at 0x02182902), so at the two waterfalls whose foot is higher than their top
+   (Ever Grande (823-834,307), Route 114 by Meteor Falls (97-100,72); notes/TERRAIN_WATER.md) a surfer at the foot facing
+   north went up without Waterfall (Discord 2026-11-22: Ever Grande and Victory Road before HM07).
  - Flash: ov035 GameData_UpdateFlashStatus 0x0217e76e `bl FieldStatus_CheckFlashUsed` -> `bl HoennFlashUsed`: a dark
    zone is lit on entry when Flash was used OR TM70 + Knuckle Badge.
  - Surf landing (final_check 2026-10-08): ov036 CheckSurfExitEvent (0x02182cd4, from FieldEventProvider_Grid_CheckForEvent)
@@ -57,6 +64,11 @@ Code (apply_code; every site checked against the decomp's build bytes):
    step 12b), so CheckSurfBeginTiles refuses (MapTile_BlocksCollision on the tile under). Same ITCM block as the landing.
  - Fly: the Town Map key item opens in fly mode when HM02 + Feather Badge (ov012 0x0215bfdc), and picking a town from
    it flies like the party menu's Fly (ov012 0x0215c01e-0x0215c029).
+ - Fly in the party menu (2026-11-22, decomp src/hoennb2/resident/party_fly.c, not here): a Pokémon that can learn Fly
+   (canPkmLearnTM with HM02) and doesn't know it lists Fly after its field moves with the Feather Badge and HM02 in the
+   Bag (HoennHasItemAndBadge's rule); picking it runs the party menu's own Fly (the call at 0x0219d654 above, then the
+   Town Map in fly mode). The decomp changes three calls in ov165 (PokeListMenu_Open 0x0219fb5c, PokeList_UpdateMenu
+   0x0219cee4, PokeList_DoMenuItem 0x0219d5aa), none near 0x0219d654.
  The new arm9 code goes in 0x02005080-0x02005123 (unreferenced SDK version strings; exp_share.py uses
  0x02005050-0x0200507f) and its badge table in the 16 zero bytes at 0x02005030 (unreferenced padding before them).
 
@@ -1003,7 +1015,30 @@ def surf_start(base):
     t.word('nosurf', NOSURF << 16)
     return t.assemble()
 
-def apply_surf_landing(code):
+GameData_FindPartyPkmByMove, MOVE_WATERFALL, DIR_DOWN = 0x02182F14, 127, 1   # ov036; FieldPlayer facing (0 up, 1 down)
+WATERFALL_PARTY_CALL = 0x021828FC                           # ov036 CheckAutoTileEvents (r5 = the FieldInteractWk)
+
+def waterfall_auto(base, has):
+    """u32 HoennWaterfallAuto(GameData *gameData, FieldInteractWk *wk): what CheckAutoTileEvents' party lookup returns
+    (6 = nobody: no waterfall event). 0 facing south (wk->faceDir, +36); else 0 only with the Rain Badge and a Pokémon
+    that knows Waterfall or HM05 in the Bag (HoennHasItemAndBadge = `has`)."""
+    t = Thumb(base)
+    t.push([4, 5])
+    t.mov(4, 0)                                                 # gameData
+    t.ldrh_off(5, 1, 36)                                        # wk->faceDir
+    t.cmp(5, DIR_DOWN); t.beq('ok')                             # down a waterfall: a current carries you
+    t.movs(0, 0); t.movs(1, FIELD_MOVES['WATERFALL'][1]); t.bl(has)    # the Rain Badge
+    t.cmp(0, 0); t.beq('no')
+    t.mov(0, 4); t.movs(1, MOVE_WATERFALL); t.bl(GameData_FindPartyPkmByMove)
+    t.cmp(0, 6); t.bne('ok')                                    # a Pokémon knows Waterfall
+    t.ldr_lit(0, 'hm05'); t.movs(1, FIELD_MOVES['WATERFALL'][1]); t.bl(has)
+    t.cmp(0, 0); t.bne('ok')                                    # HM05 in the Bag
+    t.label('no'); t.movs(0, 6); t.pop([4, 5])
+    t.label('ok'); t.movs(0, 0); t.pop([4, 5])
+    t.word('hm05', FIELD_MOVES['WATERFALL'][0])
+    return t.assemble()
+
+def apply_surf_landing(code, has):
     yml = os.path.join(code, 'itcm.yaml')
     text = open(yml).read()
     size = int(re.search(r'^code_size: (\d+)$', text, re.M).group(1))
@@ -1016,6 +1051,8 @@ def apply_surf_landing(code):
     blob = surf_landing(base)
     start_at = base + ((len(blob) + 3) & ~3)                   # (bridge_surf 2026-10-20) the surf start, after it
     blob = blob + bytes(start_at - base - len(blob)) + surf_start(start_at)
+    fall_at = base + ((len(blob) + 3) & ~3)                    # (Discord 2026-11-22) the waterfall gate, after it
+    blob = blob + bytes(fall_at - base - len(blob)) + waterfall_auto(fall_at, has)
     end = (base + len(blob) + 31) & ~31
     struct.pack_into('<I', arm9, lit, end); _save(path9, arm9)
     path, itcm = _load(code, 'itcm.bin')
@@ -1027,9 +1064,12 @@ def apply_surf_landing(code):
         _patch(d, OV036, at, _bl(at, GetTileTypeAtPos), _bl(at, base), 'CheckSurfExitEvent tile type')
     at = SURF_START_UNDER_CALL
     _patch(d, OV036, at, _bl(at, FieldPlayer_GetTileTypeInDirEx), _bl(at, start_at), 'CheckSurfHeightAllow tile under')
+    at = WATERFALL_PARTY_CALL                                   # movs r1, #127; bl FindPartyPkmByMove -> mov r1, r5; bl gate
+    _patch(d, OV036, at - 2, bytes.fromhex('7f21') + _bl(at, GameData_FindPartyPkmByMove),
+           bytes.fromhex('291c') + _bl(at, fall_at), 'CheckAutoTileEvents waterfall gate')
     _save(path, d)
-    return (f'surf landing: SurfLandingTileType at {base:#x}, SurfStartTileType at {start_at:#x} ({len(blob)} B; ITCM '
-            f'arena from {end:#x})')
+    return (f'surf landing: SurfLandingTileType at {base:#x}, SurfStartTileType at {start_at:#x}, HoennWaterfallAuto at '
+            f'{fall_at:#x} ({len(blob)} B; ITCM arena from {end:#x})')
 
 def apply_code(code):
     vanilla = os.path.join(b2decomp.BASE, 'build', 'b2_us', 'build')
@@ -1053,8 +1093,7 @@ def apply_code(code):
     # ov036: Surf prompt and waterfall descent no longer need a Pokémon that knows the move
     path, d = _load(code, 'arm9_ov036.bin')
     _patch(d, OV036, 0x02182EDE, bytes.fromhex('02d0'), bytes.fromhex('c046'), 'CheckFieldEnvInteraction Surf')
-    _patch(d, OV036, 0x02182902, bytes.fromhex('29d0'), bytes.fromhex('c046'), 'CheckAutoTileEvents Waterfall')
-    _save(path, d)
+    _save(path, d)                                  # (the waterfall's party check: HoennWaterfallAuto, apply_surf_landing)
     # ov035: Flash
     path, d = _load(code, 'arm9_ov035.bin')
     _patch(d, OV035, 0x0217E76E, _bl(0x0217E76E, FieldStatus_CheckFlashUsed), _bl(0x0217E76E, at['flash']),
@@ -1068,10 +1107,10 @@ def apply_code(code):
     _patch(d, OV012, 0x0215C01E, bytes.fromhex('4968' '0029' '02d0' '0129' '04d0' '05e0'),
            bytes.fromhex('4a68' '002a' '02d0' '012a' '04d0' '0ee0'), 'town map result (bag)')
     _save(path, d)
-    landing = apply_surf_landing(code)
+    landing = apply_surf_landing(code, at['has'])
     return (f'{landing}; PML_MoveIsHM -> FALSE; helpers at {lo:#x} ({len(blob)}/{hi - lo} B: has {at["has"]:#x}, flash '
             f'{at["flash"]:#x}, townmap {at["townmap"]:#x}, hiden {at["hiden"]:#x}); badge table {badge_table().hex()} at '
-            f'{tlo:#x}; party menu gated; Surf/Waterfall party checks off; Flash and Town Map Fly hooks')
+            f'{tlo:#x}; party menu gated; Surf party check off, waterfall gate; Flash and Town Map Fly hooks')
 
 # ---- test setup (HOENN_TEST_HM=1) ------------------------------------------------------------------------------------
 TEST_SCRIPT = r'''

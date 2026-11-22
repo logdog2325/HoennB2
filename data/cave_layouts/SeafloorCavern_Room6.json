@@ -1,4 +1,9 @@
 {
  "map": "SeafloorCavern_Room6",
- "currents": true
+ "currents": true,
+ "look_over": {
+  "tex_sets": {
+   "sea_nagare01": 123
+  }
+ }
 }

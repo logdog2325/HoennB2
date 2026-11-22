@@ -14,7 +14,7 @@ import glob, json, os, struct, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
-import narcio, sprites  # noqa: E402
+import narcio, sprites, version  # noqa: E402
 
 SRC = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'src', 'objects3d')
 FREE_PEOPLE_RECORDS = {112, 118, 194}    # empty people records (entityType 0, res 0) no Black 2 zone, ActorNew or WKOBJCODE work uses
@@ -26,6 +26,12 @@ FREE_PEOPLE_RECORDS |= {119, 135}
 # (th_p7 2026-10-19: + 145, 146, 202 and 203, Trick House puzzle 7's turned arrows (b2tools/trick_house.py); checked the
 # same way: no Black 2 zone NPC, ActorNew or WKOBJCODE work, no Hoenn sprite; 185 is not free: zones 301-303/445 use it)
 FREE_PEOPLE_RECORDS |= {145, 146, 202, 203}
+# (visuals 2026-11-22: the Sootopolis Gym's cracked ice, b2tools/sootopolis_ice.py) no empty record was left (the scan
+# of FREE_PEOPLE_RECORDS finds only 109, a Strength rock code), so three of Black 2's own 3D records take new models:
+# 0x2006 (dragon_bone: Black 2 places it only in zone 17, which is Hoenn's BattleTower_Outside with entities of its
+# own), 0x2007 (tr_grass) and 0x2008 (tr_ground): no zone NPC (a/1/2/6), no script ActorNew (a/0/5/6), no code of the
+# decomp names them, and no Hoenn sprite (data/sprite_map.json). Their old models stay in a/0/4/8, unused.
+REPURPOSED_3D = {0x2006, 0x2007, 0x2008}
 KEYS = ('uid entityType sceneNodeType shadow footprint reflections billboardSize spriteAtlasSize '
         'spriteControllerType gender collWidth collHeight offX offY offZ res1 res2 anim0 anim1 anim2').split()
 FMT = '<HBBBBBBBBBBBbbbHHHHH'
@@ -45,14 +51,16 @@ def apply(files):
     for d in found:
         meta = json.load(open(os.path.join(d, 'object.json')))
         code = meta['code']
-        bmd = open(os.path.join(d, 'model.nsbmd'), 'rb').read()
+        mf = os.path.join(d, 'model_emerald.nsbmd')      # (a version's own model: Emerald's palette, sootopolis_ice)
+        bmd = open(mf if version.is_emerald() and os.path.exists(mf) else os.path.join(d, 'model.nsbmd'), 'rb').read()
         assert bmd[:4] == b'BMD0', f'{d}: model.nsbmd is not a BMD0'
         cur = dict(zip(KEYS, struct.unpack_from(FMT, t, rec(code))))
         if cur['entityType'] == 2 and cur['res1'] >= 975 and sheets[cur['res1']] == bmd:
             done.append(f'{code:#x} {meta["name"]} (already)'); continue
         empty3d = cur['entityType'] == 2 and cur['sceneNodeType'] == 0 and cur['res1'] == 0
         empty_person = code in FREE_PEOPLE_RECORDS and cur['entityType'] == 0 and cur['res1'] == 0
-        assert (empty3d or empty_person) and cur['uid'] == code, f'{d}: record of {code:#x} is not an empty record: {cur}'
+        repurposed = code in REPURPOSED_3D and cur['entityType'] == 2
+        assert (empty3d or empty_person or repurposed) and cur['uid'] == code, f'{d}: record of {code:#x} is not an empty record: {cur}'
         base = dict(zip(KEYS, struct.unpack_from(FMT, t, rec(meta['record_from']))))
         assert base['entityType'] == 2, f'{d}: record_from {meta["record_from"]:#x} is not a 3D object'
         sheets.append(bmd)

@@ -1384,6 +1384,26 @@ class Room:
                 self.chunk_collision.append(bytes(per))
         return self.chunk_collision[0]
 
+    def under_layer(self, ul):
+        """collision1.per of a one-chunk room with "under_layer" {"y": units, "rects": [[x0, z0, x1, z1], ...]} (visuals
+        2026-11-22, the Sootopolis Gym's cracked ice: b2tools/sootopolis_ice.py): layer 0 again, but the walkable tiles
+        of the rects (Sapphire tiles) lie y units lower (same class and flags). A 'GC' chunk (patches/interiors.py
+        chunk_container, as the caves' walk-under bridges); Black 2 gives an actor the layer nearest its own height
+        (FieldG3DMapper_GetTerrain; ties to layer 0), so the player keeps the floor and 3D actors set onto the lower layer
+        stay there, a level apart from the player: they block nobody (CheckActorNewPosOtherActorCollision: dy < 1)."""
+        assert self.mw * self.mh == 1, f'{self.name}: under_layer is for one-chunk rooms'
+        per = bytearray(self.chunk_collision[0])
+        h = heights().flat_index(ul['y'])
+        for x0, z0, x1, z1 in ul['rects']:
+            for z in range(z0, z1 + 1):
+                for x in range(x0, x1 + 1):
+                    t = (self.ox + x, self.oz + z)
+                    if t not in self.walk_chunk: continue
+                    i = 4 + 8 * (t[1] * 32 + t[0])
+                    a, _, cls, fl = struct.unpack_from('<HHHH', per, i)
+                    struct.pack_into('<HHHH', per, i, a, h, cls, fl)
+        return bytes(per)
+
     def side_wall_classes(self, walk, special, planes, extra):
         """{zone tile: Black 2 side-wall class} for the plain walkable tiles Sapphire keeps apart (see collision)."""
         sm = self.sm
@@ -1622,6 +1642,9 @@ def build(name, out_root=OUT):
                 furniture=[dict(m=f.get('m', f.get('res')), pos=f['_pos'], rot=f.get('_rot', f.get('rot', 0))) for f in room.r.get('furniture', [])],
                 **extra)
     if room.walk_up: meta['walk_up'] = sorted([list(t) for t in room.walk_up], key=lambda t: (t[1], t[0]))   # (option C)
+    if room.r.get('under_layer'):                 # (visuals 2026-11-22) a second collision layer under the floor: Room.under_layer
+        open(os.path.join(out, 'collision1.per'), 'wb').write(room.under_layer(room.r['under_layer']))
+        meta['collision1'] = 'collision1.per'
     json.dump(meta, open(os.path.join(out, 'room.json'), 'w'), indent=1)
     return meta, sum(len(t) for t in m.tris.values())
 

@@ -73,7 +73,9 @@ tables, the NEW lines and the test plan: work/agents/postgame_dex/REPORT.md.
 - **Unchosen fossil (S/R):** back at its Route 111 spot (scenes/Route111.inc R111_PostgameFossil; FLAG_CHOSE_ROOT_FOSSIL /
   _CLAW_FOSSIL, pokeemerald's names, now set in S/R too).
 - **Unchosen starters:** Birch, Lv 5, both in one talk (his four NEW lines approved by the user 2026-11-09) (scenes/BirchLab_Postgame.inc PG_LabStarters, VAR_BIRCH_OTHER_STARTERS;
-  party full: Black 2's BoxAdd into the PC). Text 0625 rows: 0-37 Gen 3, 38-43 the follower aide in every version
+  party full: Black 2's BoxAdd into the PC, on command 190 since 2026-11-22 (h_box_add, b2tools/patches/story.py
+  box_add_command): in Emerald the Battle Pike's patch had taken BoxAdd's own slot 290, so nothing reached the PC there
+  (Discord); the line names someone's or Lanette's PC (FLAG_SYS_PC_LANETTE), row PGS_T + 8 the Lanette one). Text 0625 rows: 0-37 Gen 3, 38-43 the follower aide in every version
   (placeholders, src/text/overrides_followers.json with our C on), Sapphire/Ruby 44-51 these lines; Emerald 44-54 its Johto
   starters (EMJ_T), 55-62 these lines (PGS_T).
 - **Swarm bug fixed:** Black 2's swarm table names zone 0xffff under HOENNB2 (src/ov036/enc_pokeset.c SWARM_DATA).

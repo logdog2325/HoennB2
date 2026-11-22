@@ -1,8 +1,17 @@
 {
- "_doc": "The Safari Zone's lines (discord_fixes 2026-11-10; user decision 'closer to the original'): the two announcements of global scripts 10383 / 10384 (text 0434, src/field_scripts/1260_global_pokedex_rating.s; after the followers' lines 23-31, so b2tools/patches/text.py installs this file only when our C is on, as overrides_followers.json) = pokeemerald / pokeruby SafariZone_Text_TimesUp / _OutOfBalls in Gen 5's capitals; the battle bag's two refusals (system text 0001, decomp include/hoennb2/safari.h HOENNB2_MSG_SAFARI_BALLS_ONLY / _OUTSIDE): line 52 is Black 2's Ghetsis device line (ballError 5, battle flag 0x10000, which only the Kyurem script flag 0x800 sets: no Hoenn battle), line 53 is new. b2tools/patches/scripts.py checks the line numbers against the decomp's header.",
+ "_doc": "The Safari Zone's lines (discord_fixes 2026-11-10; user decision 'closer to the original'): the two announcements of global scripts 10383 / 10384 (text 0434, src/field_scripts/1260_global_pokedex_rating.s; after the followers' lines 23-31, so b2tools/patches/text.py installs this file only when our C is on, as overrides_followers.json) = pokeemerald / pokeruby SafariZone_Text_TimesUp / _OutOfBalls in Gen 5's capitals; the battle bag's two refusals (system text 0001, decomp include/hoennb2/safari.h HOENNB2_MSG_SAFARI_BALLS_ONLY / _OUTSIDE): line 52 is Black 2's Ghetsis device line (ballError 5, battle flag 0x10000, which only the Kyurem script flag 0x800 sets: no Hoenn battle), line 53 is new. b2tools/patches/scripts.py checks the line numbers against the decomp's header. The Safari battle (2026-11-13, notes/SAFARI_BATTLE.md; decomp include/hoennb2/safari_battle.h HOENNB2_SAFARI_TEXT_*): script/0434 lines 34-42 are Gen 3's Safari battle lines Black 2 has no line for (pokeemerald src/battle_message.c / pokeruby src/data/battle_strings_en.h: sText_ThrewPokeblockAtPkmn, gSafariPokeblockResultStringIds, gSafariGetNearStringIds, sText_PkmnWatchingCarefully, sText_OutOfSafariBalls, sText_BoxIsFull) in Black 2's casing; the block's colour word comes from the Contest text (CONTEST_TEXT_COLOR_n), so the lines say 'the Red Pokéblock'. {0100:n} the player, {0102:n} a Pokémon, {0109:n} the block's colour.",
  "script/0434.txt": {
   "32": "Ding-dong! Time’s up!\\nYour Safari Game is over.",
-  "33": "You’ve run out of Safari Balls.\\nYour Safari Game is over."
+  "33": "You’ve run out of Safari Balls.\\nYour Safari Game is over.",
+  "34": "{0100:0} threw a Pokéblock\\nat the {0102:1}!",
+  "35": "{0102:0} is curious about\\nthe {0109:1} Pokéblock!",
+  "36": "{0102:0} is enthralled by\\nthe {0109:1} Pokéblock!",
+  "37": "{0102:0} completely ignored\\nthe {0109:1} Pokéblock!",
+  "38": "{0100:0} crept closer to\\n{0102:1}!",
+  "39": "{0100:0} can’t get any closer!",
+  "40": "{0102:0} is watching\\ncarefully!",
+  "41": "Announcer: You’re out of\\nSafari Balls! Game over!",
+  "42": "The Box is full!\\nYou can’t catch any more!"
  },
  "system/0001.txt": {
   "52": "Only Safari Balls can be used\\nin the Safari Zone!",

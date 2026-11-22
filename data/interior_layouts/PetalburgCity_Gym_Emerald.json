@@ -58,6 +58,112 @@
    111
   ]
  ],
+ "exits": [
+  [
+   1,
+   7
+  ],
+  [
+   1,
+   20
+  ],
+  [
+   1,
+   33
+  ],
+  [
+   1,
+   59
+  ],
+  [
+   1,
+   72
+  ],
+  [
+   1,
+   98
+  ],
+  [
+   2,
+   7
+  ],
+  [
+   2,
+   20
+  ],
+  [
+   2,
+   33
+  ],
+  [
+   2,
+   59
+  ],
+  [
+   2,
+   72
+  ],
+  [
+   2,
+   98
+  ],
+  [
+   4,
+   111
+  ],
+  [
+   5,
+   111
+  ],
+  [
+   6,
+   7
+  ],
+  [
+   6,
+   20
+  ],
+  [
+   6,
+   33
+  ],
+  [
+   6,
+   46
+  ],
+  [
+   6,
+   59
+  ],
+  [
+   6,
+   85
+  ],
+  [
+   7,
+   7
+  ],
+  [
+   7,
+   20
+  ],
+  [
+   7,
+   33
+  ],
+  [
+   7,
+   46
+  ],
+  [
+   7,
+   59
+  ],
+  [
+   7,
+   85
+  ]
+ ],
  "floor_tex": [
   {
    "tex": "in05_mat2",
@@ -306,12 +412,180 @@
    "border_units": 3,
    "y": 0,
    "rect": [
+    1,
+    7,
+    2,
+    7
+   ],
+   "_what": "exit mat (Sapphire's south-arrow warp tiles)"
+  },
+  {
+   "tex": "in70_mat1",
+   "src": 351,
+   "border": 0.25,
+   "border_units": 3,
+   "y": 0,
+   "rect": [
+    6,
+    7,
+    7,
+    7
+   ],
+   "_what": "exit mat (Sapphire's south-arrow warp tiles)"
+  },
+  {
+   "tex": "in70_mat1",
+   "src": 351,
+   "border": 0.25,
+   "border_units": 3,
+   "y": 0,
+   "rect": [
+    1,
+    20,
+    2,
+    20
+   ],
+   "_what": "exit mat (Sapphire's south-arrow warp tiles)"
+  },
+  {
+   "tex": "in70_mat1",
+   "src": 351,
+   "border": 0.25,
+   "border_units": 3,
+   "y": 0,
+   "rect": [
+    6,
+    20,
+    7,
+    20
+   ],
+   "_what": "exit mat (Sapphire's south-arrow warp tiles)"
+  },
+  {
+   "tex": "in70_mat1",
+   "src": 351,
+   "border": 0.25,
+   "border_units": 3,
+   "y": 0,
+   "rect": [
+    1,
+    33,
+    2,
+    33
+   ],
+   "_what": "exit mat (Sapphire's south-arrow warp tiles)"
+  },
+  {
+   "tex": "in70_mat1",
+   "src": 351,
+   "border": 0.25,
+   "border_units": 3,
+   "y": 0,
+   "rect": [
+    6,
+    33,
+    7,
+    33
+   ],
+   "_what": "exit mat (Sapphire's south-arrow warp tiles)"
+  },
+  {
+   "tex": "in70_mat1",
+   "src": 351,
+   "border": 0.25,
+   "border_units": 3,
+   "y": 0,
+   "rect": [
+    6,
+    46,
+    7,
+    46
+   ],
+   "_what": "exit mat (Sapphire's south-arrow warp tiles)"
+  },
+  {
+   "tex": "in70_mat1",
+   "src": 351,
+   "border": 0.25,
+   "border_units": 3,
+   "y": 0,
+   "rect": [
+    1,
+    59,
+    2,
+    59
+   ],
+   "_what": "exit mat (Sapphire's south-arrow warp tiles)"
+  },
+  {
+   "tex": "in70_mat1",
+   "src": 351,
+   "border": 0.25,
+   "border_units": 3,
+   "y": 0,
+   "rect": [
+    6,
+    59,
+    7,
+    59
+   ],
+   "_what": "exit mat (Sapphire's south-arrow warp tiles)"
+  },
+  {
+   "tex": "in70_mat1",
+   "src": 351,
+   "border": 0.25,
+   "border_units": 3,
+   "y": 0,
+   "rect": [
+    1,
+    72,
+    2,
+    72
+   ],
+   "_what": "exit mat (Sapphire's south-arrow warp tiles)"
+  },
+  {
+   "tex": "in70_mat1",
+   "src": 351,
+   "border": 0.25,
+   "border_units": 3,
+   "y": 0,
+   "rect": [
+    6,
+    85,
+    7,
+    85
+   ],
+   "_what": "exit mat (Sapphire's south-arrow warp tiles)"
+  },
+  {
+   "tex": "in70_mat1",
+   "src": 351,
+   "border": 0.25,
+   "border_units": 3,
+   "y": 0,
+   "rect": [
+    1,
+    98,
+    2,
+    98
+   ],
+   "_what": "exit mat (Sapphire's south-arrow warp tiles)"
+  },
+  {
+   "tex": "in70_mat1",
+   "src": 351,
+   "border": 0.25,
+   "border_units": 3,
+   "y": 0,
+   "rect": [
     4,
     111,
     5,
     111
    ],
-   "_what": "exit mat (Sapphire's Gym entrance mat)"
+   "_what": "exit mat (Sapphire's south-arrow warp tiles)"
   }
  ]
 }

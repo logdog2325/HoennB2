@@ -61,3 +61,4 @@ Want to give a nickname to the\n{0100:1} you received?
 There’s no more room for Pokémon!{be01}\nThe Pokémon Boxes are full and\ncan’t accept any more!
 Prof. Birch: Oh, no room at all?{be01}\nMake some space in your Boxes, then\ncome and see me. They’ll be waiting!
 Prof. Birch: Take good care of them!{be01}\nHow about that... All three of the\nPokémon from my Bag, raised by you!{be01}\nCome back and show me how much\nthey’ve grown, all right?
+{0100:1} was transferred to\nLanette’s PC.

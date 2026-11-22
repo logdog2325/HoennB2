@@ -38,6 +38,7 @@
 #define PGS_T_FULL (PGS_T + 5)           // There's no more room for Pokémon! ... (gText_NoMoreRoomForPokemon)
 #define PGS_T_FULL_BIRCH (PGS_T + 6)     // NEW, approved 2026-11-09: Prof. Birch: Oh, no room at all? Make some space in your Boxes, then come and see me. ...
 #define PGS_T_AFTER (PGS_T + 7)          // NEW, approved 2026-11-09: Prof. Birch: Take good care of them! How about that... All three of the Pokémon ...
+#define PGS_T_TRANSFERRED_LANETTE (PGS_T + 8)   // <species> was transferred to Lanette's PC. (gText_PkmnTransferredLanettesPC)
 #define PGS_SPECIES 0x8038              // script works of this file (0x8030 HLIB_TMP .. 0x8037 are the libraries')
 #define PGS_SIZE 0x8039
 #define PGS_TMP 0x803A
@@ -123,8 +124,10 @@ PG_LabBirch:                            // Birch's talk in state 2 (..._EventScr
 // ---- the two Hoenn starters the player didn't choose (postgame_dex 2026-11-09; user decision 2026-11-09, every version) --
 // After the Champion, Birch gives the two Pokémon of his Bag the player did not pick on Route 101 (VAR_STARTER_MON: 0 Treecko,
 // 1 Torchic, 2 Mudkip), Lv 5, one after the other in the Bag's order, as Gen 3's starter gift (fanfare, "received",
-// nickname). A full party sends one to the PC (Black 2's BoxAdd, the PC's next free place; Gen 3's transfer line, no
-// nickname: Black 2 has no command to name a boxed Pokémon); with the PC full too he keeps it for later
+// nickname). A full party sends one to the PC (Black 2's BoxAdd on command 190, h_box_add: the PC's next free place;
+// Emerald's transfer line, someone's or Lanette's PC by FLAG_SYS_PC_LANETTE, without "It was placed in Box ..." (Black 2
+// can't name a Box in a message); no nickname: Black 2 has no command to name a boxed Pokémon); with the PC full too he
+// keeps it for later
 // (VAR_BIRCH_OTHER_STARTERS counts what he gave: 0, 1, 2). No Gen 3 game has this: the lines marked NEW (approved by the user
 // 2026-11-09) are new. Before the National Dex scene (VAR_DEX_UPGRADE_JOHTO_STARTER_STATE 1, the Lab set for it) he waits. Emerald's
 // Johto starters (states 3-6) are untouched: this comes first in Birch's talk, their lines after it.
@@ -152,9 +155,16 @@ L_PGS_Give:
     BoxGetCount PGS_TMP, 5              // free places in the PC's Boxes (scrcmd_pokemon.c s0121_BoxGetCount, kind 5)
     h_goto_if_eq PGS_TMP, 0, L_PGS_Full
     VMCall Sub_PGS_Fanfare
-    BoxAdd PGS_TMP, PGS_SPECIES, 0, 5   // Black 2's give into the PC (s0122_BoxAdd: a Poké Ball, as PokePartyAdd)
+    h_box_add PGS_TMP, PGS_SPECIES, 0, 5    // Black 2's give into the PC (s0122_BoxAdd: a Poké Ball, as PokePartyAdd). Until
+    // 2026-11-22 this was BoxAdd itself, which in Emerald ran the Battle Pike's command: nothing reached the PC (Discord)
+    h_goto_if_eq PGS_TMP, 0, L_PGS_Full
     WordSetPokeSpecies 1, PGS_SPECIES
+    h_goto_if_set FLAG_SYS_PC_LANETTE, L_PGS_Lanette   // Common_EventScript_TransferredToPC: whose PC it is
     h_msgbox_info PGS_T_TRANSFERRED     // <species> was transferred to someone's PC.
+    VMJump L_PGS_Transferred
+L_PGS_Lanette:
+    h_msgbox_info PGS_T_TRANSFERRED_LANETTE   // <species> was transferred to Lanette's PC.
+L_PGS_Transferred:
     h_closemessage
     VMJump L_PGS_Given
 L_PGS_Party:

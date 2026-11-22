@@ -19,7 +19,10 @@ Recipe keys (data/cave_layouts/<Map>.json):
               cave builder's doorway: Black 2's cave arch on the tile and a type-4 warp walked into northwards.
   currents    true: Sapphire's current tiles in a cave's surf water (MB_*_CURRENT 0x50-0x53) get Black 2's current
               cells (0x94 east, 0x95 west, 0x96 north, 0x97 south, flags 0x02, as terrain/water.py's overworld
-              currents); drawn as plain cave water (Black 2's caves have no current art).
+              currents); drawn with Black 2's current art (Route 17/18's sea_nagare01, the overworld's: terrain/water.py),
+              tinted to the cave water's colours, 2 over the water (under its sparkle layer); its texture comes from
+              the recipe's look_over tex_sets (set 123), its motion from area 332's SRT file 16 (patches/hoenn_textures.py
+              current_anims). Recipe "current_art": false leaves it out.
 """
 import hashlib, math
 from collections import defaultdict
@@ -34,6 +37,13 @@ UW_CLASS, UW_FLAGS, UW_FLAGS_ENC = 0x9C, 0x02, 0x06
 # there): a current tile whose next tile downstream is not water stays plain water (Black 2's carry does not stop at
 # solid tiles)
 CURRENT = {0x50: (0x94, (1, 0)), 0x51: (0x95, (-1, 0)), 0x52: (0x96, (0, -1)), 0x53: (0x97, (0, 1))}
+# Current art (visuals agent 2026-11-22, Discord: the Seafloor Cavern's currents push the player but nothing shows them):
+# every Gen 3 current tile of the cave's water (Rooms 6 and 7: 108 / 117 tiles, all four directions; the same in
+# pokeruby and pokeemerald), also those whose carry stops early (Gen 3 draws them all). The overworld's recipe
+# (terrain/water.py CURRENT_TEX): one repeat per tile, t along the flow, u = dz x - dx z, v = -(dx x + dz z) (DAE v up).
+# Tint: sea_nagare01's mean colour (35, 117, 197) times (1, 1, 0.78) = (35, 117, 154), the d0 water's d0_miz mean
+# (37, 120, 154): Black 2's chevrons in the cave's teal (unlit vertex colours, as the Secret Bases' cave tints).
+CURRENT_TEX, CURRENT_DY, CURRENT_TINT = 'sea_nagare01', 2, (1.0, 1.0, 0.78)
 
 def active(r):
     return bool(r.get('underwater') or r.get('currents'))
@@ -76,8 +86,26 @@ def classify(c):
             c.fy.pop((x, z), None); c.uw_seaweed.discard((x, z)); c.uw_light.discard((x, z))
 
 # ------------------------------------------------------------------------------------------------ geometry hook
+def current_art(c):
+    """Black 2's current art on Gen 3's current tiles of a cave's water (see CURRENT_TEX)."""
+    C = lambda v: v - 256
+    tint = tuple(c.look.get('current_tint', CURRENT_TINT))
+    for z in range(c.H):
+        for x in range(c.W):
+            b = c.sm['beh'][z][x]
+            if b not in CURRENT or c.kind[z][x] != 'water' or (x, z) not in c.wy: continue
+            dx, dz = CURRENT[b][1]
+            y = c.wy[(x, z)] + CURRENT_DY
+            X0, Z0 = c.lx(x), c.lz(z)
+            X1, Z1 = X0 + 16, Z0 + 16
+            uv = lambda a, b_: (dz * a / 16 - dx * b_ / 16, -(dx * a / 16 + dz * b_ / 16))
+            c.m.quad(CURRENT_TEX, [(C(X0), y, C(Z1)) + uv(X0, Z1) + (tint,), (C(X1), y, C(Z1)) + uv(X1, Z1) + (tint,),
+                                   (C(X1), y, C(Z0)) + uv(X1, Z0) + (tint,), (C(X0), y, C(Z0)) + uv(X0, Z0) + (tint,)])
+
 def geometry(c):
-    """Seaweed and light decals over the floor (2 and 3 units above it: Black 2's floor decal spacing, cave_builder)."""
+    """Seaweed and light decals over the floor (2 and 3 units above it: Black 2's floor decal spacing, cave_builder);
+    current art on a cave's current tiles (current_art)."""
+    if c.r.get('currents') and c.r.get('current_art', True): current_art(c)
     if not c.r.get('underwater'): return
     L = c.look
     C = lambda v: v - 256

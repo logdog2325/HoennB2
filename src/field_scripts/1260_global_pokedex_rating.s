@@ -39,6 +39,7 @@
     ScriptEntry Script_3
     ScriptEntry Script_SafariTimesUp     // 10383 (decomp include/hoennb2/safari.h; b2tools/patches/scripts.py checks the numbers)
     ScriptEntry Script_SafariOutOfBalls  // 10384
+    ScriptEntry Script_SafariOutOfBallsSilent  // 10385: after a Safari battle whose last ball missed (it said so)
     ScriptEntriesEnd
 
 #ifdef HOENN_FOLLOWERS
@@ -146,9 +147,17 @@ L_RP_SafariExit:                                 // ..._EventScript_Exit
     h_setvar VAR_SAFARI_ZONE_STATE, 1
     MapChangeWarp 569, 3, 6, 1                   // as the camper's (scenes/SafariZone_Southeast.inc L_SZSE_Warp): the gate's
     h_release                                    // (2,5) + its origin, facing down
+// 10385: SafariZone_EventScript_OutOfBallsMidBattle: the Safari battle (decomp src/hoennb2/safari_battle/) already said
+// "Announcer: You're out of Safari Balls! Game over!", so only the warp (Gen 3 warps straight from the battle)
+Script_SafariOutOfBallsSilent:
+    h_lock
+    h_setvar VAR_SAFARI_ZONE_STATE, 1
+    MapChangeWarp 569, 3, 6, 1
+    h_release
 #else
 Script_SafariTimesUp:                            // (no C: nothing starts them)
 Script_SafariOutOfBalls:
+Script_SafariOutOfBallsSilent:
     VMHalt
 #endif
 

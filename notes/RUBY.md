@@ -434,7 +434,8 @@ Run after `gen_map_content.py`; all three are idempotent and have `--check` (not
   surfing in -> Magma 1F (surfing arrival) -> past the guards' stairs -> 1F stairs -> B1F -> panel (8,5) -> (14,8) -> stairs ->
   B2F; B1F Electrode battle (Lv 30) and the Master Ball; the 1F grunt spots the player; B2F panel (17,13) -> (12,13), Tabitha's
   notice at (5,16); Room 9 and B4F in lava, blocked, their scene triggers still fire. Note for tests: Lilycove's zone init moves the
-  hideout door off the map once the Mind Badge is owned (test kits that give 8 badges see a dead door).
+  hideout door off the map once the Mind Badge is owned (test kits that give 8 badges see a dead door). Sapphire and Ruby only
+  (pokeruby RemoveEvilTeamBaseEntrance); Emerald keeps it open (2026-11-19).
 - Sapphire: 42d8c008... before and after (HEAD e0e67ca + my files, my snapshot tree); Ruby 806d75ab...; rom_layout_diff: LAYOUT
   IDENTICAL (14 files differ inside padded entries). Door check (a/1/2/6 read back): zone 96 warp 27 -> Aqua 1F (Sapphire) / Magma
   1F (Ruby), one hideout door each; Magma 1F exit -> (96, 27). Chunks: Magma 1F 30,184 B, B1F 28,120, B2F 23,832, B4F Ruby 37,912,

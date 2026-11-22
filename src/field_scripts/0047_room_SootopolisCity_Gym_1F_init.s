@@ -3,5 +3,7 @@
 #include "hoenn.h"
 
     MapScript 2, 2
+    MapScript 3, 2                          // (visuals 2026-11-22) field load / return: GY_Init's second half puts the
+    MapScript 4, 2                          // cracked ice and the opened stairs back (Gen 3's ON_LOAD)
     MapScriptsEnd
     .balign 4, 0

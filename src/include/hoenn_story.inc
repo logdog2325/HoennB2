@@ -349,6 +349,13 @@
     FadeEx 3, 16, 0, 2
     FadeExWait
     .endm
+    .macro h_box_add result, species, form, level   // a gift Pokémon into the PC's next free place (Black 2's BoxAdd,
+    FieldCommand 190                           // s0122: a Poké Ball, result 1 given / 0 the PC is full). Command 190, not
+    .2byte \result                             // BoxAdd's own 290: Emerald's Battle Pike took that slot (b2tools/patches/
+    .2byte \species                            // story.py box_add_command, Discord 2026-11-22)
+    .2byte \form
+    .2byte \level
+    .endm
     .macro h_name_received_mon slot            // Common_EventScript_NameReceivedPartyMon (special ChangePokemonNickname
     MsgWinCloseAll                             // with VAR_0x8004 = slot): Black 2's nickname screen for party slot
     FadeOutBlackQ                              // `slot` (a number or a work: givemon's slot is party size - 1)

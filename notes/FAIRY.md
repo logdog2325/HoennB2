@@ -231,7 +231,16 @@ every changed instruction is listed in work/agents/fairy_ui/proof_static.txt.
 | Pokédex search ov300 | type list 0..16 (`cmp r4,#0x10`), labels data_ov300_021a40ae ([17] = '-', read by nothing); item texts in a 50-entry array | list = 17 + `Fairy_IsOn()` (ITCM thunk); label [17] = text 0479 line **77 "Fairy"** (src/text/overrides_fairy_ui.json; a blank line of Black 2's); the search engine (ov302) compares types generically | Fairy finds Gardevoir; Fairy off: list pixel-identical to v15.2 |
 | Battle buttons ov168 | palette file = data_ov168_021f3864[type], 17 u32 (index 17 read the next table) | the one literal points at an 18-entry table in ITCM (+ a/0/1/1 572) | Moonblast / Dazzling Gleam / Draining Kiss buttons |
 | Hall of Fame ov265 | particle and palette file tables, 17 u32 each (the palette table is the last data of the overlay: index 17 read past it; tested: "An error has occurred" with a Fairy Pokémon) | both literals point at 18-entry tables in ITCM (+ a/2/1/3 52/53) | Fairy/Ground Groudon: pink stars, then saved and credits |
-| Battle party summary / check moves ov287, Move Reminder ov258, trade ov194, Pokéstar ov322 | load one icon by type when drawn | nothing needed (entry 51 + the palette row) | battle summary and check moves (real data) |
+| Battle party summary / check moves ov287, Move Reminder ov258's known moves, trade ov194, Pokéstar ov322, the DexNav's Found view | load one icon by type when drawn | nothing needed (entry 51 + the palette row) | battle summary and check moves (real data) |
+| Move Reminder ov258, its list of moves (2026-11-22, Discord: Gardevoir's Moonblast showed "???") | its own 18 labels (a/1/2/5 entry 23, cells / sequences 24 / 25; WazaOshie_UpdateListTypes: sequence = type): 0-16 = a/0/8/2's icons byte for byte, 17 = Black 2's "???" (palette row 2) | label 17's 8 tiles = the FAIRY icon (fairy_ui.py reminder_labels; same size, data only) | Emerald v3.2 + the patched archive: Gardevoir's Moonblast shows FAIRY in the list; Fairy off: NORMAL |
+
+Re-checked 2026-11-22 on the Emerald v3.2 release (Fairy on, Gardevoir with Moonblast): the summary (types, the moves
+page), its move-forget page (the Pokémon's types), the battle's FIGHT buttons (Moonblast pink, FAIRY), the Pokédex entry
+(PSYCHC + FAIRY) and the Move Reminder's list (with the a/1/2/5 change). Every overlay that calls the type icon helpers
+(arm9 0x0202d7e8 / 0x0202d7f4: ov142, ov168, ov194, ov207, ov255, ov258, ov287, ov288, ov296, ov322, plus our DexNav)
+is in the table above; a scan of every archive for the type icons' tiles found one more copy of them, the Move
+Reminder's labels (and the Pokédex's language sheets, done). Type names as text (the PC's search, battle lines,
+scripts) read text 0398, whose line 17 is "Fairy".
 
 ### Memory / overrun proof
 - Static: tools/constscan.py lists every instruction of the overlay that builds or uses an offset in the old array's

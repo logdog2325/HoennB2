@@ -37,8 +37,13 @@ rippling water) as the hidden Pokémon, and Route 101's tutorial with the rival.
   view shows what the battle gets. No touch while a script runs.
 - **The PokéNav**: a DEXNAV button (sixth, before Switch Off) opens the same screen as a page (D-pad: a teal cursor over
   the icons, A = Found / SEARCH, B = back; a started search closes the PokéNav).
-- **A search**: land species need the player on land, water species need surfing ("Go surfing to look for this one").
-  The spot is a tile of the group's kind (grass/sand/cave floor, or sea/pond) 3-5 tiles away (2 if nothing else), in the
+- **A search**: land species need the player on land, water species need surfing or diving ("Go surfing to look for this
+  one"). Underwater (the Dive maps: Gen 3's underwater tables are their surf tables, Clamperl, Chinchou, Relicanth...) the
+  spot is a seaweed tile (class 0x9C with the encounter flag; the open seabed has none) and shows Black 2's rustling grass
+  there, as ORAS's hidden Pokémon shake the seaweed (decomp db43ac2c6, 2026-11-22; Discord: "Dexnav doesn't work
+  underwater": the search said "Go surfing" because diving is ExState 3, not Surf's 2, and no tile underwater had a
+  phenomenon kind). The area page already showed the underwater species on their seaweed.
+  The spot is a tile of the group's kind (grass/sand/cave floor, sea/pond, or seaweed) 3-5 tiles away (2 if nothing else), in the
   player's zone, at the player's height, with nobody on it, and reachable on foot (or by surf) within 7 tiles (a BFS in
   dexnav.c, so never behind a wall or a ledge); else "Nothing could be found here." No random battles while a
   spot is out. Running (B) or the Bike within 3 tiles: it flees ("It ran off!"), chain 0. A zone change, a script or an
@@ -118,6 +123,15 @@ approved 2026-11-09).
   12 KB of sub OBJ VRAM. The DexNav: up to 18 actors, 12+1 char resources (~14 KB sub OBJ VRAM at most).
 - Tiles (ROM terrain): tall grass 0x04/0x24 -> shaking grass; cave floor 0x0a/0x84 -> dust; sea 0x3f/0x16 and pond
   0x3d/0x56 -> ripples; Route 111's deep sand 0x0c/0x0c -> dust (our own mapping).
+
+## Tests, underwater (2026-11-22, Emerald v3.2 round 2 25add94b; work/agents/dexnav_dive/dndive.py dive / dexnav / surface)
+Route 124: Surf from the Diving Treasure Hunters' island, Dive at the patch over local (54..57, 57..60): the area page
+shows Clamperl / Chinchou / Relicanth on the seaweed; SEARCH -> active, the spot a seaweed tile 5 tiles away (kind 0),
+swimming onto it: "A wild Clamperl appeared!". The patch at (62, 51) opens on a 16-tile pocket with no seaweed (no wild
+Pokémon there, as in Gen 3): "Nothing could be found here." (7 of Underwater1's 16 patches open on such pockets.) The
+rustling is drawn (the frames change at the spot) but hard to see in the seaweed: a look call for the user. Route 104's
+sea, surfing: a Wingull spot with ripples (kind 6), its battle. Sapphire / Ruby v20.2 round 2 (cfaf4d22 / 06800489): the same underwater
+search and Clamperl battle in both, and Route 104's surface search (Wingull, ripples) in Sapphire: pass.
 
 ## Tests (2026-11-09, combined Emerald test ROM 169adf74, girl and boy; work/agents/dexnav/tools/dn.py, ff.py)
 Lab gift, old save at lab state 5, Route 101 screen + silhouettes, tutorial (no Poké Balls -> two; Poochyena with a Fang;

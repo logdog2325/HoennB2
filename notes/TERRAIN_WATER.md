@@ -260,3 +260,53 @@ the falls south of the Battle Palace (Frontier East (34-53,64-66), our (106-125,
 - **Test** (DeSmuME, muted; post-game sign kit, screenshots/artisan_surf/): land east of the falls (127,75) -> surf off
   (126,75) -> (114,78) -> down the falls to (114,80) (y 8.00 -> 7.85) -> surf west to (55,72) -> land (55,71) -> walk
   into the mouth (55,68) -> Artisan Cave B1F (zone 373) at (8,48) -> walked to (10,46). All 8 checks passed.
+
+## Going up without Waterfall at the two upside-down falls (Discord 2026-11-22) [code]
+- **Report:** in Victory Road before HM07 (and so at the League early with Fly). Victory Road's own falls (B2F, top 24 /
+  foot -8) work as Gen 3's: going down is free, going up needs Waterfall. The way in was Ever Grande: its foot (the sea,
+  -8) is higher than its top (the city's pool, -24), like Route 114's by Meteor Falls (-8 / 24) (the list above), and
+  hm_free.py had switched off CheckAutoTileEvents' party check (a nop at 0x02182902), so a surfer at the foot facing north
+  was carried "down" to the top: Ever Grande, Victory Road and the Fly point without HM07 or the Rain Badge.
+- **Fix** (hm_free.py HoennWaterfallAuto, ITCM): that check now asks the facing. South: nothing needed (Gen 3's
+  MB_WATERFALL is a forced south current). Any other way: the Rain Badge and a Pokémon that knows Waterfall or HM05 in
+  the Bag (Gen 3 GetInteractedWaterScript: FLAG_BADGE08_GET + Waterfall). The heights are unchanged (no world rebuild):
+  going down Ever Grande's and Route 114's falls still doesn't work (their foot is higher; Gen 3 carries you down), an
+  open item that needs their heights swapped (water.py / heights.py, a world rebuild).
+- **League:** our door guards check all eight Badges (Sapphire's and Emerald's check only Winona's, FLAG_BADGE06_GET,
+  as the only skippable one), so the Elite Four stay closed to a player without all eight either way.
+- **Test:** work/agents/discord_fixes/d3/wf.py (Route 114: foot (98,73), north, without and with Waterfall).
+
+## Current art (visuals, 2026-11-22) [code][bytes]
+Discord (Emerald v3.1): "the ocean currents still push the player in different directions, but the waves indicating the
+currents are not visible" (Routes 133/134), the same in the Seafloor Cavern.
+- **Gen 3** [code]: every MB_*_CURRENT tile is drawn with the Pacifidlog tileset's animated water (tileset_anims.c
+  Pacifidlog_WaterCurrents, 8 frames): Routes 132, 133 and 134 (pokeruby west 1,202 / 1,382 / 1,193, north 94 / 107 / 35,
+  south 49 / 60 / 33; pokeemerald about the same, + 5 east on Route 132) and Seafloor Cavern Rooms 6 and 7 (108 / 117
+  tiles, all four directions, the same in both). No other map has currents (a scan of every layout of both decomps).
+- **Cause**: water.py drew current tiles as plain sea (group 'current' = 'sea'), the caves as plain cave water; and no
+  Hoenn area animates a current texture (area 2 = SRT files 0 / 47, the d0 caves' area 332 = file 16: none has one). The
+  v3.1 ROM: 0 Hoenn chunks name a current material (b2tools/visuals_check.py).
+- **Black 2's own** [bytes]: Route 17/18 (areas 122/123, SRT file 44 "out31_ita") lay `sea_nagare01` (16x16, opaque, a
+  light chevron on dark blue, apex at the bottom) in lanes, one repeat a tile, 7 under the water's collision height
+  (chunk 24: sea -24, translucent sea_mizu1_1 -27, sea_nagare01 -31, opaque floor -40), t along the flow in every lane
+  (east, west and south alike: apicula glTF v = DS t grows downstream). File 44's track scrolls t by -0.25 a frame (-60
+  over 240); a falling t moves the pattern towards +t (Black 2's waterfalls: kawa01b's t grows downwards, its track
+  falls too): the chevrons run downstream. One texture serves every direction: the UVs turn with the flow.
+- **Fix**: terrain/water.py draws sea_nagare01 on every Gen 3 current tile (also those whose carry stops early: Gen 3 draws
+  them all) at -15 (7 under the water, between its two layers), u = dz x - dx z, v = -(dx x + dz z) in tiles (DAE v up),
+  rectangles per direction, the cell's own tile coordinates (whole repeats: seamless across cells); set 123's texture
+  merged into area 2's sets (+160 B). models_cave_uw.py does the same in a cave's water (recipe `currents`, texture
+  through the recipes' `look_over` tex_sets, 2 over the water under its sparkles, vertex tint (1, 1, 0.78): the
+  chevrons' mean colour becomes d0_miz's). patches/hoenn_textures.py `current_anims` gives the animations their track:
+  a/0/6/8 has no reserve (its size is in the ROM's file table), so files 0 and 47 give up `kawa01b_1` and file 16
+  `in51_ref01` (no Hoenn model names either: grep of every built world and room) for sea_nagare01, in place (same
+  dictionary size, values over the old arrays; file 16's two fx16 arrays hold one 480-frame fx32 array); the archive's
+  bytes outside those three entries and its length are unchanged. Unova's Route 11 waterfall foot (kawa01b_1) and the
+  cave that used in51_ref01 lose those animations: neither is reachable.
+- **Sizes**: Sapphire world: 22 cells draw it (16 + 6 autumn variants), +100-470 triangles each, largest chunk 94,288 B
+  (cell 12_10) of 110,600; Seafloor Room 6 31,376 -> 36,624 B, Room 7 21,296 -> 26,192 B. Collision unchanged (same
+  .per as before, every cell and both rooms). outdoor_check tex/layer: nothing new from sea_nagare01.
+- **Looks**: work/agents/visuals/r133_ba.png, r134_anim.gif (renderer frames with the track applied),
+  seafloor6_ba.png. As Black 2's Route 17, the chevrons are seen through the sea's translucent sheet: faint in a still,
+  plain when they stream. If they read too faint in game, Y_CURRENT -10 (over the sheet) makes them stronger.
+- **Check**: `HOENN_VERSION=... python3 b2tools/visuals_check.py ROM` (tracks, textures, chunks, area records).

@@ -135,7 +135,8 @@
   `scenes/players_house_2f.inc` Script_21 (Ch0's file), two lines appended to 0620 / 0622 (T(4), T(5)).
 - Lilycove's Wailmer (3 NPCs with Black 2's Wailmer overworld sprite, hidden by FLAG_EVIL_TEAM_ESCAPED_IN_SUBMARINE) and the Aqua grunts
   (hidden by FLAG_HIDE_GRUNTS_LILYCOVE, set by ch8b's AquaHideout_B2F) are Lilycove's; the hideout door's warp (zone 96 warp slot 27)
-  is moved off the map by the zone init once the Mind Badge is owned (Sapphire's RemoveEvilTeamBaseEntrance).
+  is moved off the map by the zone init once the Mind Badge is owned (Sapphire's RemoveEvilTeamBaseEntrance). Sapphire and Ruby
+  only: pokeemerald's Lilycove has no such script, so in Emerald the Aqua Hideout stays open (Discord 2026-11-19, #ifndef HOENN_EMERALD).
 - The Dept Store floors set `VAR_DEPT_STORE_FLOOR` in their zone inits (init files 0393/0395/0399/0401/0403): the elevator reads it.
   The elevator's exit tiles are Black 2's dynamic warp (warp id 256): the attendant sets the target with `FieldSetNextZone`,
   and (discord_fixes 2026-11-10) so does the elevator's zone init (0363) on the way in, from VAR_DEPT_STORE_FLOOR: Black 2's
@@ -271,8 +272,8 @@
   steps aside).
 - Black 2 gaps and stand-ins (all listed in the report): New Mauville's 7 barriers are walked through by script (a step in front of a lowered barrier, facing it,
   carries you across: data/story/ch6.json triggers, 0266 scripts 10-13); braille is shown as its text; the Regi chambers' Dig / Strength / Fly spots use the
-  move for you when you step on the tile; the Island Cave's two-minute wait cannot be interrupted; Mirage Island is not in the map (the watcher in
-  Pacifidlog's house 5 never sees it); Pacifidlog's log-bridge step callback is not done; Route 105's Island Cave door is sealed by a script (its warp, index 3
+  move for you when you step on the tile; the Island Cave's two-minute wait cannot be interrupted; Mirage Island is in the map since postgame_maps (the watcher in
+  Pacifidlog's house 5 asks the island's own check since 2026-11-19: common/mirage_island.inc); Pacifidlog's log-bridge step callback is not done; Route 105's Island Cave door is sealed by a script (its warp, index 3
   of zone 331) plus Black 2's rock model.
 
 ## From ch8b (2026-10-07: Routes 121-123, Safari Zone, Mt. Pyre, the Slateport foreign beats, the Aqua Hideout)
@@ -302,7 +303,7 @@
     camera copy).
 - Safari Zone (Black 2 has no Safari Game): since 2026-11-10 (user: "closer to the original", notes/DECISIONS.md) Sapphire's game in
   Black 2's normal battles. The entrance runs Sapphire's flow ($500, Pokéblock Case = Poffin Case, a free Box slot with a full party,
-  30 Safari Balls as items: Black 2's Safari Ball is a real 1.5x ball) and restarts Black 2's step counter (PedometerEnd, then
+  30 Safari Balls as items; Black 2's own catch code gives the Safari Ball no bonus, x1: GetBallCaptureMod; the Safari battle uses Gen 3's 1.5x, notes/SAFARI_BATTLE.md) and restarts Black 2's step counter (PedometerEnd, then
   PedometerStart: Start alone keeps a running one); the camper inside takes the remaining Balls back when you leave
   (`c8b_take_safari_balls`). Our C (decomp include/hoennb2/safari.h, src/hoennb2/resident/safari.c; three same-size call changes:
   ov036 FieldEventProvider_Grid_CheckForEvent's PleasureBoat_Update, ov167 AISelectAction's TrAI_GetChosenMove, ov286
@@ -326,8 +327,8 @@
   (src/text/overrides.json, system text 0063 line 5). (discord_fixes 2026-11-10: the free-Box check is
   `BoxGetCount v, 5` (kind 4 has no case and always gave 0: "Your PC Box is full" for every full party); the fee takes any
   leftover Safari Balls before giving 30; Emerald's zone 40 lists five generated people first, so the camper's ObjInitNPCGPos
-  index is 5 there (1 left the door open in Emerald v2.1).) Not done (a battle-engine patch): the Safari battle screen with
-  bait and rocks.
+  index is 5 there (1 left the door open in Emerald v2.1).) Since 2026-11-13 (user): Gen 3's Safari battle, notes/SAFARI_BATTLE.md (no own Pokémon; Ball / Pokéblock / Go
+  Near / Run; overlay 350 and src/hoennb2/resident/safari_battle.c).
 - Other Black 2 stand-ins: Route 121's weather, Route 123's rain/sun cycle (10 weather tiles) and Mt. Pyre's fog (fixed zone weather;
   no script command, see ch10's note on `FieldSetWeather`); the Berry Master's wife asks for a phrase with Black 2's word picker
   (`c8b_phrase`), which has no Gen 3 phrase list, so the picked word's id decides: 1 in 8 gives one of the five rare Berries (once

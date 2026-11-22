@@ -1,0 +1,515 @@
+{
+ "_doc": "Example updated teams for Emerald NDS's Gym Leaders, Elite Four and Champion (open question 4, option B; notes/OTHER_REGIONS_PLAN.md section 7). Design draft only, nothing reads it. Each leader keeps their type, team size, order and levels, and their best-known Hoenn Pokemon; one to three members change to Gen 4 or Gen 5 Pokemon of the same type. gen3_level = pokeemerald's (src/data/trainer_parties.h, the first battle), level = HoennB2's after data/level_scaling.json's curve. Moves and held items still to choose (Black 2's learnsets at that level, Emerald's style of a custom set per leader). Rematch teams (Emerald's Match Call rematches) and Sapphire/Ruby's own leaders (Wallace as the 8th Gym, Steven as Champion) would follow the same rule.",
+ "teams": [
+  {
+   "trainer": "Roxanne",
+   "type": "Rock",
+   "id": "TRAINER_ROXANNE_1",
+   "note": "Roggenrola for the second Geodude; option: Dwebble (Bug/Rock)",
+   "party": [
+    {
+     "gen3": "Geodude",
+     "now": "Geodude",
+     "changed": false,
+     "gen3_level": 12,
+     "level": 12
+    },
+    {
+     "gen3": "Geodude",
+     "now": "Roggenrola",
+     "changed": true,
+     "gen3_level": 12,
+     "level": 12
+    },
+    {
+     "gen3": "Nosepass",
+     "now": "Nosepass",
+     "changed": false,
+     "gen3_level": 15,
+     "level": 15
+    }
+   ]
+  },
+  {
+   "trainer": "Brawly",
+   "type": "Fighting",
+   "id": "TRAINER_BRAWLY_1",
+   "note": "Timburr for Machop; options: Riolu, Scraggy (Dark/Fighting), Croagunk (Poison/Fighting)",
+   "party": [
+    {
+     "gen3": "Machop",
+     "now": "Timburr",
+     "changed": true,
+     "gen3_level": 16,
+     "level": 16
+    },
+    {
+     "gen3": "Meditite",
+     "now": "Meditite",
+     "changed": false,
+     "gen3_level": 16,
+     "level": 16
+    },
+    {
+     "gen3": "Makuhita",
+     "now": "Makuhita",
+     "changed": false,
+     "gen3_level": 19,
+     "level": 19
+    }
+   ]
+  },
+  {
+   "trainer": "Wattson",
+   "type": "Electric",
+   "id": "TRAINER_WATTSON_1",
+   "note": "Rotom (the old appliances of New Mauville) for Voltorb; options: Emolga, Joltik, Luxio for Electrike",
+   "party": [
+    {
+     "gen3": "Voltorb",
+     "now": "Rotom",
+     "changed": true,
+     "gen3_level": 20,
+     "level": 20
+    },
+    {
+     "gen3": "Electrike",
+     "now": "Electrike",
+     "changed": false,
+     "gen3_level": 20,
+     "level": 20
+    },
+    {
+     "gen3": "Magneton",
+     "now": "Magneton",
+     "changed": false,
+     "gen3_level": 22,
+     "level": 22
+    },
+    {
+     "gen3": "Manectric",
+     "now": "Manectric",
+     "changed": false,
+     "gen3_level": 24,
+     "level": 24
+    }
+   ]
+  },
+  {
+   "trainer": "Flannery",
+   "type": "Fire",
+   "id": "TRAINER_FLANNERY_1",
+   "note": "Darumaka for Slugma; options: Heatmor, Litwick (Ghost/Fire)",
+   "party": [
+    {
+     "gen3": "Numel",
+     "now": "Numel",
+     "changed": false,
+     "gen3_level": 24,
+     "level": 24
+    },
+    {
+     "gen3": "Slugma",
+     "now": "Darumaka",
+     "changed": true,
+     "gen3_level": 24,
+     "level": 24
+    },
+    {
+     "gen3": "Camerupt",
+     "now": "Camerupt",
+     "changed": false,
+     "gen3_level": 26,
+     "level": 27
+    },
+    {
+     "gen3": "Torkoal",
+     "now": "Torkoal",
+     "changed": false,
+     "gen3_level": 29,
+     "level": 31
+    }
+   ]
+  },
+  {
+   "trainer": "Norman",
+   "type": "Normal",
+   "id": "TRAINER_NORMAN_1",
+   "note": "Herdier for Spinda, Cinccino for Linoone; options: Staravia, Bibarel, Watchog",
+   "party": [
+    {
+     "gen3": "Spinda",
+     "now": "Herdier",
+     "changed": true,
+     "gen3_level": 27,
+     "level": 28
+    },
+    {
+     "gen3": "Vigoroth",
+     "now": "Vigoroth",
+     "changed": false,
+     "gen3_level": 27,
+     "level": 28
+    },
+    {
+     "gen3": "Linoone",
+     "now": "Cinccino",
+     "changed": true,
+     "gen3_level": 29,
+     "level": 31
+    },
+    {
+     "gen3": "Slaking",
+     "now": "Slaking",
+     "changed": false,
+     "gen3_level": 31,
+     "level": 33
+    }
+   ]
+  },
+  {
+   "trainer": "Winona",
+   "type": "Flying",
+   "id": "TRAINER_WINONA_1",
+   "note": "Swanna (Water/Flying) for Pelipper; options: Tranquill or Chatot for Swablu, Drifblim",
+   "party": [
+    {
+     "gen3": "Swablu",
+     "now": "Swablu",
+     "changed": false,
+     "gen3_level": 29,
+     "level": 31
+    },
+    {
+     "gen3": "Tropius",
+     "now": "Tropius",
+     "changed": false,
+     "gen3_level": 29,
+     "level": 31
+    },
+    {
+     "gen3": "Pelipper",
+     "now": "Swanna",
+     "changed": true,
+     "gen3_level": 30,
+     "level": 32
+    },
+    {
+     "gen3": "Skarmory",
+     "now": "Skarmory",
+     "changed": false,
+     "gen3_level": 31,
+     "level": 33
+    },
+    {
+     "gen3": "Altaria",
+     "now": "Altaria",
+     "changed": false,
+     "gen3_level": 33,
+     "level": 35
+    }
+   ]
+  },
+  {
+   "trainer": "Tate & Liza",
+   "type": "Psychic",
+   "id": "TRAINER_TATE_AND_LIZA_1",
+   "note": "Bronzong for Claydol, Sigilyph for Xatu; the twins keep Lunatone and Solrock; options: Reuniclus, Gothitelle, Musharna",
+   "party": [
+    {
+     "gen3": "Claydol",
+     "now": "Bronzong",
+     "changed": true,
+     "gen3_level": 41,
+     "level": 45
+    },
+    {
+     "gen3": "Xatu",
+     "now": "Sigilyph",
+     "changed": true,
+     "gen3_level": 41,
+     "level": 45
+    },
+    {
+     "gen3": "Lunatone",
+     "now": "Lunatone",
+     "changed": false,
+     "gen3_level": 42,
+     "level": 46
+    },
+    {
+     "gen3": "Solrock",
+     "now": "Solrock",
+     "changed": false,
+     "gen3_level": 42,
+     "level": 46
+    }
+   ]
+  },
+  {
+   "trainer": "Juan",
+   "type": "Water",
+   "id": "TRAINER_JUAN_1",
+   "note": "Alomomola (the other heart Pokemon) for Luvdisc, Floatzel for Sealeo; options: Gastrodon, Lumineon, Seismitoad",
+   "party": [
+    {
+     "gen3": "Luvdisc",
+     "now": "Alomomola",
+     "changed": true,
+     "gen3_level": 41,
+     "level": 45
+    },
+    {
+     "gen3": "Whiscash",
+     "now": "Whiscash",
+     "changed": false,
+     "gen3_level": 41,
+     "level": 45
+    },
+    {
+     "gen3": "Sealeo",
+     "now": "Floatzel",
+     "changed": true,
+     "gen3_level": 43,
+     "level": 47
+    },
+    {
+     "gen3": "Crawdaunt",
+     "now": "Crawdaunt",
+     "changed": false,
+     "gen3_level": 43,
+     "level": 47
+    },
+    {
+     "gen3": "Kingdra",
+     "now": "Kingdra",
+     "changed": false,
+     "gen3_level": 46,
+     "level": 51
+    }
+   ]
+  },
+  {
+   "trainer": "Sidney",
+   "type": "Dark",
+   "id": "TRAINER_SIDNEY",
+   "note": "Krookodile for Cacturne, Scrafty for Crawdaunt; options: Honchkrow, Weavile, Liepard, Drapion, Zoroark",
+   "party": [
+    {
+     "gen3": "Mightyena",
+     "now": "Mightyena",
+     "changed": false,
+     "gen3_level": 46,
+     "level": 51
+    },
+    {
+     "gen3": "Shiftry",
+     "now": "Shiftry",
+     "changed": false,
+     "gen3_level": 48,
+     "level": 53
+    },
+    {
+     "gen3": "Cacturne",
+     "now": "Krookodile",
+     "changed": true,
+     "gen3_level": 46,
+     "level": 51
+    },
+    {
+     "gen3": "Crawdaunt",
+     "now": "Scrafty",
+     "changed": true,
+     "gen3_level": 48,
+     "level": 53
+    },
+    {
+     "gen3": "Absol",
+     "now": "Absol",
+     "changed": false,
+     "gen3_level": 49,
+     "level": 54
+    }
+   ]
+  },
+  {
+   "trainer": "Phoebe",
+   "type": "Ghost",
+   "id": "TRAINER_PHOEBE",
+   "note": "the review's own picks: Chandelure and Dusknoir for the two Dusclops, Spiritomb for the second Banette; options: Mismagius, Cofagrigus, Golurk, Froslass, Jellicent",
+   "party": [
+    {
+     "gen3": "Dusclops",
+     "now": "Chandelure",
+     "changed": true,
+     "gen3_level": 48,
+     "level": 53
+    },
+    {
+     "gen3": "Banette",
+     "now": "Banette",
+     "changed": false,
+     "gen3_level": 49,
+     "level": 54
+    },
+    {
+     "gen3": "Sableye",
+     "now": "Sableye",
+     "changed": false,
+     "gen3_level": 50,
+     "level": 55
+    },
+    {
+     "gen3": "Banette",
+     "now": "Spiritomb",
+     "changed": true,
+     "gen3_level": 49,
+     "level": 54
+    },
+    {
+     "gen3": "Dusclops",
+     "now": "Dusknoir",
+     "changed": true,
+     "gen3_level": 51,
+     "level": 56
+    }
+   ]
+  },
+  {
+   "trainer": "Glacia",
+   "type": "Ice",
+   "id": "TRAINER_GLACIA",
+   "note": "Mamoswine and Abomasnow for the two Sealeo, Froslass for the first Glalie; options: Weavile, Beartic, Vanilluxe, Glaceon",
+   "party": [
+    {
+     "gen3": "Sealeo",
+     "now": "Mamoswine",
+     "changed": true,
+     "gen3_level": 50,
+     "level": 55
+    },
+    {
+     "gen3": "Glalie",
+     "now": "Froslass",
+     "changed": true,
+     "gen3_level": 50,
+     "level": 55
+    },
+    {
+     "gen3": "Sealeo",
+     "now": "Abomasnow",
+     "changed": true,
+     "gen3_level": 52,
+     "level": 57
+    },
+    {
+     "gen3": "Glalie",
+     "now": "Glalie",
+     "changed": false,
+     "gen3_level": 52,
+     "level": 57
+    },
+    {
+     "gen3": "Walrein",
+     "now": "Walrein",
+     "changed": false,
+     "gen3_level": 53,
+     "level": 59
+    }
+   ]
+  },
+  {
+   "trainer": "Drake",
+   "type": "Dragon",
+   "id": "TRAINER_DRAKE",
+   "note": "Haxorus for Shelgon, Garchomp for Flygon (or keep Flygon); options: Druddigon, Zweilous",
+   "party": [
+    {
+     "gen3": "Shelgon",
+     "now": "Haxorus",
+     "changed": true,
+     "gen3_level": 52,
+     "level": 57
+    },
+    {
+     "gen3": "Altaria",
+     "now": "Altaria",
+     "changed": false,
+     "gen3_level": 54,
+     "level": 60
+    },
+    {
+     "gen3": "Kingdra",
+     "now": "Kingdra",
+     "changed": false,
+     "gen3_level": 53,
+     "level": 59
+    },
+    {
+     "gen3": "Flygon",
+     "now": "Garchomp",
+     "changed": true,
+     "gen3_level": 53,
+     "level": 59
+    },
+    {
+     "gen3": "Salamence",
+     "now": "Salamence",
+     "changed": false,
+     "gen3_level": 55,
+     "level": 61
+    }
+   ]
+  },
+  {
+   "trainer": "Wallace",
+   "type": "Water (Champion)",
+   "id": "TRAINER_WALLACE",
+   "note": "Jellicent for Tentacruel, Gastrodon for Whiscash; options: Seismitoad, Carracosta, Lumineon",
+   "party": [
+    {
+     "gen3": "Wailord",
+     "now": "Wailord",
+     "changed": false,
+     "gen3_level": 57,
+     "level": 63
+    },
+    {
+     "gen3": "Tentacruel",
+     "now": "Jellicent",
+     "changed": true,
+     "gen3_level": 55,
+     "level": 61
+    },
+    {
+     "gen3": "Ludicolo",
+     "now": "Ludicolo",
+     "changed": false,
+     "gen3_level": 56,
+     "level": 62
+    },
+    {
+     "gen3": "Whiscash",
+     "now": "Gastrodon",
+     "changed": true,
+     "gen3_level": 56,
+     "level": 62
+    },
+    {
+     "gen3": "Gyarados",
+     "now": "Gyarados",
+     "changed": false,
+     "gen3_level": 56,
+     "level": 62
+    },
+    {
+     "gen3": "Milotic",
+     "now": "Milotic",
+     "changed": false,
+     "gen3_level": 58,
+     "level": 64
+    }
+   ]
+  }
+ ]
+}

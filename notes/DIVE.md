@@ -45,8 +45,9 @@ world change was needed (Route 134's westward currents stop on its dive spot, as
   surfacing tile (or Dive from the party menu), with Sapphire's prompt.
 - Without the badge Sapphire says nothing on a dive spot; hm_free's scripts give the "may be able to go underwater"
   line (the same as without a Pokémon).
-- Seafloor Cavern rooms 6/7: Sapphire's currents work (Black 2's current cells 0x94-0x97, as the overworld's) but are drawn
-  as plain cave water (Black 2's caves have no current art).
+- Seafloor Cavern rooms 6/7: Sapphire's currents work (Black 2's current cells 0x94-0x97, as the overworld's) and, since
+  visuals 2026-11-22 (Discord), show Black 2's current art (Route 17/18's sea_nagare01, tinted to the cave water) moving
+  downstream: notes/TERRAIN_WATER.md "Current art" (until then plain cave water: Black 2's caves have no current art).
 - The underwater maps are built from Sapphire's walkable tiles; the raised seabed is one 16-unit tier (two in the small
   nooks), seaweed = the Marine Tube's coral, Sapphire's sunlit dive circles = its sunlight net.
 

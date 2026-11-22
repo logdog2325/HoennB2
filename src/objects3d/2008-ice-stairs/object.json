@@ -1,0 +1,14 @@
+{
+ "code": 8200,
+ "name": "ice-stairs",
+ "what": "the Sootopolis Gym's stairs on an opened ice ramp (Gen 3: metatile 0x207, CheckSetStairMetatiles; drawn with the room's own stairs, Black 2's d5kaidan1): the ramp's two tiles from the top one (b2tools/sootopolis_ice.py)",
+ "record_from": 8201,
+ "record": {
+  "collWidth": 1,
+  "collHeight": 1,
+  "offX": 0,
+  "offY": 0,
+  "offZ": 0
+ },
+ "made_by": "b2tools/sootopolis_ice.py"
+}

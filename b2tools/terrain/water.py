@@ -59,6 +59,7 @@ TEXTURES = {t: 3 for t in ('ike01', 'mizu_sita2', 'shore01', 'gake1_1', 'sea_miz
                            'sea_zanami2', 'sea_jimen', 'kawa01a', 'kawa01b', 'taki_shibu.1', 'mizutama01')}
 TEXTURES.update({'sea_asase02': 67, 'sea_diving': 71})
 TEXTURES.update({'sea_gake01': 3, 'gake1_0': 3})     # (rock banks under water-entrance cave mouths: in set 3, 0 bytes)
+TEXTURES.update({'sea_nagare01': 123})               # current art (Route 17/18 summer set 123, 16x16 16-colour: +160 B)
 # wrap modes as in Black 2's materials (texImageParam repeat bits of the same materials in chunks 2, 15, 53, 72, 247)
 WRAP = {'gake1_1': ('WRAP', 'CLAMP'), 'shore01': ('WRAP', 'CLAMP'), 'sea_simi.1': ('WRAP', 'CLAMP'),
         'sea_zanami2': ('WRAP', 'CLAMP'), 'taki_shibu.1': ('WRAP', 'CLAMP'), 'kawa01a': ('CLAMP', 'WRAP'),
@@ -87,12 +88,25 @@ SOLID = (0, H_GROUND, 0x0001, 0x0081)
 CURRENT = {'current_e': 0x94, 'current_w': 0x95, 'current_n': 0x96, 'current_s': 0x97}
 FLOW = {'current_e': (1, 0), 'current_w': (-1, 0), 'current_n': (0, -1), 'current_s': (0, 1)}
 USE_CURRENTS = os.environ.get('HOENN_WATER_CURRENTS', '1') != '0'
+# Current art (visuals agent 2026-11-22, Discord: "the ocean currents still push the player in different directions, but
+# the waves indicating the currents are not visible"; Routes 132-134). Gen 3 draws every MB_*_CURRENT tile with its
+# animated flowing water (pokeemerald tileset_anims.c Pacifidlog_WaterCurrents, on Routes 132-134 and in the Seafloor
+# Cavern). Black 2's own: Route 17/18's lanes (chunks 22-25) lay sea_nagare01, a 16x16 opaque chevron, one repeat per
+# tile, 7 below the water's collision height (between the translucent sea sheet 3 below and the opaque floor 16 below:
+# chunk 24, sea -24, sea_nagare01 -31) with its t axis along the flow (apicula: t grows downstream in the east, west and
+# south lanes alike, the apex of the chevron leads); its SRT track (file 44) scrolls t by -0.25 a frame, which moves the
+# pattern downstream (patches/hoenn_textures.py current_anims puts that track into area 2's files 0 and 47). One
+# texture serves every direction: each tile's UVs are turned to its flow. Drawn on every Gen 3 current tile, also where
+# the carry stops early (CURRENT above): Gen 3 shows the art there too. HOENN_CURRENT_ART=0 leaves it out (before/after).
+CURRENT_TEX = 'sea_nagare01'
+CURRENT_ART = os.environ.get('HOENN_CURRENT_ART', '1') != '0'
 
 # ---- heights of the layers (model units; land is y 0) -----------------------------------------------------------
 Y_WATER = -8                                    # collision height of surfable water and shoals
 Y_POND, Y_POND_FLOOR = -8, -32                  # ike01 at the collision height, mizu_sita2 24 below (Route 3)
 Y_SEA, Y_SEA_DEEP = -11, -24                    # translucent sea 3 below, opaque sea 16 below (Route 1, Undella)
 Y_DIVE = -14                                    # dark dive-spot art between them (Undella Bay: -94 vs -91 / -104)
+Y_CURRENT = -15                                 # current art, 7 below the water as Route 17's (chunk 24: -31 for -24)
 Y_PUDDLE = 2                                    # Black 2 lays it on the ground (y 0, depth-equal); 1 above flickered in
                                                 # melonDS, 2 is Black 2's own decal spacing (flowers)
 DIVE_UV = (0.84, 0.78)                          # a texel of sea_diving's dark blue band (08395a)
@@ -459,8 +473,10 @@ def draw(m, cell):
                     t = _ground.water_under(world, X + p[0], Z + p[1])        # tile it copies)
                     lo = [hgt(*t)] if t is not None else []
                 if lo and min(lo) < H(p): under[p] = min(lo)        # (the lowest water beside it)
-    def flat(mat, tiles, y, rep, uv=None, src=None):
-        """src: the water tiles a grown floor came from. Its other tiles (under the banks) lie at the nearest water
+    def flat(mat, tiles, y, rep, uv=None, src=None, flow=None):
+        """flow: (dx, dz) of a current: one repeat per tile, t along the flow (u = dz x - dx z, v = -(dx x + dz z) in
+        the DAE's v-up convention), the cell's own tile coordinates (whole repeats per tile: seamless between cells).
+        src: the water tiles a grown floor came from. Its other tiles (under the banks) lie at the nearest water
         tile's level, not their own: world.py lifts every triangle by the height of its tile, so a floor under a
         bank 16 or 32 units higher stood in the bank, and a view through the water's translucent sheet towards the
         bank missed every opaque layer (black in the game; exterior sweep 2026-10-06, exterior_check.py viewholes)."""
@@ -482,6 +498,9 @@ def draw(m, cell):
                 drawn.setdefault((mat, y + t), set()).update(part)    # (final height: seam layers below)
             for x0, z0, x1, z1 in _rects(part):
                 c = [uv] * 4 if uv else [(x0 / rep, -z1 / rep), (x1 / rep, -z1 / rep), (x1 / rep, -z0 / rep), (x0 / rep, -z0 / rep)]
+                if flow:
+                    fx_, fz_ = flow
+                    c = [(fz_ * a - fx_ * b, -(fx_ * a + fz_ * b)) for a, b in ((x0, z1), (x1, z1), (x1, z0), (x0, z0))]
                 yy = y + t - own                     # (world.py adds `own` back)
                 g.poly(mat, [(x0, yy, z1) + c[0], (x1, yy, z1) + c[1], (x1, yy, z0) + c[2], (x0, yy, z0) + c[3]])
     def grow(tiles, r):
@@ -497,6 +516,13 @@ def draw(m, cell):
         flat('sea_mizu1', grow(sea | fall | shoal | deep, 2) - pond, Y_SEA_DEEP, 4, src=sea | fall | shoal | deep)
     if deep:
         flat('sea_diving', deep, Y_DIVE, 1, uv=DIVE_UV)          # flat dark blue of the dive-spot ring (Undella)
+    if CURRENT_ART:                                              # Black 2's current art on Gen 3's current tiles
+        flows = {}
+        for p in group('current'):
+            e = world.get((X + p[0], Z + p[1]))
+            if e is not None and e[1] in FLOW: flows.setdefault(FLOW[e[1]], set()).add(p)
+        for fl, tiles in sorted(flows.items()):
+            flat(CURRENT_TEX, tiles, Y_CURRENT, 1, flow=fl)
     if shoal:
         # (shallows Sapphire draws as sand - the flats round Route 124/125/127's rocks: Black 2's beach sand at the
         #  shallows' height, the shoal band's foam round them as round the others; overworld_polish 2026-10-08)

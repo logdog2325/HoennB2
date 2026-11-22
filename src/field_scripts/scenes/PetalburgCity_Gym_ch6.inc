@@ -6,7 +6,7 @@
 // Ch6_NormanBattle (VAR_PETALBURG_GYM_STATE 6) / Ch6_NormanPostBattle (7); the zone init (Ch1's Script_2) calls
 // Ch6_PG_Init. Text: src/text/script/0187_room_PetalburgCity_Gym.txt lines 16-51 (Ch1's are 0-15).
 // Objects (data/story/ch6.json, uid = Sapphire local id): Mary 2, Randall 3, Parker 4, Lori 5, George 6, Jody 7,
-// Berke 8, the guide 9; the statue signs; a sign on each of the 12 room doors; a step trigger on each room's back exit.
+// Berke 8, the guide 9; the statue signs; a sign on each of the 12 room doors.
 // Room tiles = Sapphire tiles + (1, 0).
 //
 // Black 2 differences (chapter Ch6, 2026-10-07):
@@ -15,9 +15,12 @@
 //   (gyms_league) has a walk-in warp on each door (every door open): the zone init moves those 12 warps off the map
 //   (ObjInitWarpGPos, as the Shoal Cave tides) and the signs do Sapphire's script (fade + MapChangeCore inside the
 //   zone). Sapphire's sliding-door animation (PetalburgGymSlideOpenDoors) is left out: the door models stay shut.
-// - The back exits (Sapphire: the RoomEntrance tiles become south arrow warps when the doors open): the room's
-//   warps there only mark arrivals, so a step trigger on each pair of tiles sends you back to the room you came from
-//   when you step onto it walking south and its door is open (Sapphire: press south while standing on it).
+// - The back exits (Sapphire: the RoomEntrance tiles become south arrow warps when the doors open): the room's warps
+//   there are Black 2 exit mats (type 1, dir 1, b2tools/gyms_league_rooms.py petal_entrances; the Gym's exit mat drawn
+//   on them), taken as Sapphire's arrows: press south while standing on one, however you came onto it. A closed
+//   entrance's two warps leave the map at the zone init (Ch6_PG_Init). Until 2026-11-19 they were step triggers that
+//   fired only when stepped onto walking south, with nothing drawn (Discord: "found the tile to allow me to exit, no
+//   indicator whatsoever"); their script slots 25-36 are kept (unused) so the numbers after them stay.
 // - Enigma Berry (e-Reader, IsEnigmaBerryValid): left out, as Black 2 has no e-Reader (always "not valid").
 #ifdef SCENE_ENTRIES
     ScriptEntry Ch6_PG_Mary         // 4: Mary (object 2, Accuracy Room)
@@ -41,18 +44,18 @@
     ScriptEntry Ch6_PG_DoorOHKOR    // 22: door (1,66) RightOHKORoomDoor
     ScriptEntry Ch6_PG_DoorLeadersL // 23: door (7,14) LeftGymLeadersRoomDoor
     ScriptEntry Ch6_PG_DoorLeadersR // 24: door (1,27) RightGymLeadersRoomDoor
-    ScriptEntry Ch6_PG_BackSpeed    // 25: back exit (6-7,85) -> in front of door (1,105)
-    ScriptEntry Ch6_PG_BackAccuracy // 26: back exit (1-2,98) -> (7,105)
-    ScriptEntry Ch6_PG_BackZeroRed  // 27: back exit (6-7,46) -> (1,79)
-    ScriptEntry Ch6_PG_BackDefenseL // 28: back exit (1-2,59) -> (7,79)
-    ScriptEntry Ch6_PG_BackDefenseR // 29: back exit (6-7,59) -> (1,92)
-    ScriptEntry Ch6_PG_BackRecovery // 30: back exit (1-2,72) -> (7,92)
-    ScriptEntry Ch6_PG_BackStrengthL // 31: back exit (1-2,20) -> (7,40)
-    ScriptEntry Ch6_PG_BackStrengthR // 32: back exit (6-7,20) -> (1,53)
-    ScriptEntry Ch6_PG_BackOHKOL    // 33: back exit (1-2,33) -> (7,53)
-    ScriptEntry Ch6_PG_BackOHKOR    // 34: back exit (6-7,33) -> (1,66)
-    ScriptEntry Ch6_PG_BackLeadersL // 35: back exit (1-2,7) -> (7,14)
-    ScriptEntry Ch6_PG_BackLeadersR // 36: back exit (6-7,7) -> (1,27)
+    ScriptEntry Ch6_PG_Unused       // 25: unused (was the back exit (6-7,85) -> in front of door (1,105); now an exit mat)
+    ScriptEntry Ch6_PG_Unused       // 26: unused (was the back exit (1-2,98) -> (7,105); now an exit mat)
+    ScriptEntry Ch6_PG_Unused       // 27: unused (was the back exit (6-7,46) -> (1,79); now an exit mat)
+    ScriptEntry Ch6_PG_Unused       // 28: unused (was the back exit (1-2,59) -> (7,79); now an exit mat)
+    ScriptEntry Ch6_PG_Unused       // 29: unused (was the back exit (6-7,59) -> (1,92); now an exit mat)
+    ScriptEntry Ch6_PG_Unused       // 30: unused (was the back exit (1-2,72) -> (7,92); now an exit mat)
+    ScriptEntry Ch6_PG_Unused       // 31: unused (was the back exit (1-2,20) -> (7,40); now an exit mat)
+    ScriptEntry Ch6_PG_Unused       // 32: unused (was the back exit (6-7,20) -> (1,53); now an exit mat)
+    ScriptEntry Ch6_PG_Unused       // 33: unused (was the back exit (1-2,33) -> (7,53); now an exit mat)
+    ScriptEntry Ch6_PG_Unused       // 34: unused (was the back exit (6-7,33) -> (1,66); now an exit mat)
+    ScriptEntry Ch6_PG_Unused       // 35: unused (was the back exit (1-2,7) -> (7,14); now an exit mat)
+    ScriptEntry Ch6_PG_Unused       // 36: unused (was the back exit (6-7,7) -> (1,27); now an exit mat)
 #ifdef HOENN_TEST_CH6
     ScriptEntry Test_TeleWattson    // 37: TEST ONLY (HOENN_TEST_CH6): the teleport signs of work/agents/ch6/test_story.json
     ScriptEntry Test_TeleMom        // 38
@@ -108,6 +111,21 @@
 #define PGX(x) ((x) + 1)                            /* Sapphire x -> room tile */
 
 // ---- zone init (called by Ch1's Script_2): the 12 door warps leave the map (the signs open the doors) ----------
+// and so do the two warps of each closed room entrance (Sapphire's Set*RoomDoorMetatiles: the RoomEntrance tiles of the
+// rooms behind a door become south arrow warps when the door opens, i.e. when the room's trainer is beaten). The init
+// runs on every arrival, scripted door warps included, so each entrance is open exactly when Sapphire's would be.
+    .macro pg_entrance trainer, w1, w2              // open once \trainer (the room before's) is beaten
+    h_goto_if_defeated \trainer, .Lpge\@
+    ObjInitWarpGPos \w1, 0, 0, 0
+    ObjInitWarpGPos \w2, 0, 0, 0
+.Lpge\@:
+    .endm
+    .macro pg_entrance_state w1, w2                 // the entrance hall's doors: open from VAR_PETALBURG_GYM_STATE 6
+    h_goto_if_ge VAR_PETALBURG_GYM_STATE, 6, .Lpgs\@
+    ObjInitWarpGPos \w1, 0, 0, 0
+    ObjInitWarpGPos \w2, 0, 0, 0
+.Lpgs\@:
+    .endm
 Ch6_PG_Init:
 #ifdef HOENN_TEST_CH6
     VMCall Test_Ch6Start                            // test builds only (scenes/ch6_test.inc)
@@ -124,6 +142,18 @@ Ch6_PG_Init:
     ObjInitWarpGPos 23, 0, 0, 0                     // (1,66)
     ObjInitWarpGPos 32, 0, 0, 0                     // (7,14)
     ObjInitWarpGPos 33, 0, 0, 0                     // (1,27)
+    pg_entrance_state 3, 4                          // Speed Room (6-7,85) -> the hall, door (1,105) (SetEntranceRoomDoorMetatiles)
+    pg_entrance_state 6, 7                          // Accuracy Room (1-2,98) -> (7,105)
+    pg_entrance TRAINER_RANDALL, 10, 11             // (6-7,46) -> Speed Room, door (1,79) (SetSpeedRoomDoorMetatiles)
+    pg_entrance TRAINER_RANDALL, 12, 13             // (1-2,59) -> (7,79)
+    pg_entrance TRAINER_MARY, 16, 17                // (6-7,59) -> Accuracy Room, door (1,92) (SetAccuracyRoomDoorMetatiles)
+    pg_entrance TRAINER_MARY, 18, 19                // (1-2,72) -> (7,92)
+    pg_entrance TRAINER_PARKER, 24, 25              // (1-2,20) -> door (7,40) (SetConfusionRoomDoorMetatiles)
+    pg_entrance TRAINER_LORI, 26, 27                // (6-7,20) -> door (1,53) (SetDefenseRoomDoorMetatiles)
+    pg_entrance TRAINER_LORI, 28, 29                // (1-2,33) -> door (7,53)
+    pg_entrance TRAINER_GEORGE, 30, 31              // (6-7,33) -> door (1,66) (SetRecoveryRoomDoorMetatiles)
+    pg_entrance TRAINER_JODY, 34, 35                // Norman's room (1-2,7) -> door (7,14) (SetStrengthRoomDoorMetatiles)
+    pg_entrance TRAINER_BERKE, 36, 37               // Norman's room (6-7,7) -> door (1,27) (SetOHKORoomDoorMetatiles)
     VMReturn
 
 // ---- Norman ----------------------------------------------------------------------------------------------------
@@ -336,52 +366,7 @@ L_Ch6_DoorNo:                                       // DontEnterRoom
     h_release
 
 // ---- the back exits: walking south onto a room's entrance tiles returns through its (open) door ----------------
-    .macro pg_back_go x, z
-    h_getplayerfacing 0x8008
-    h_goto_if_ne 0x8008, 1, L_Ch6_BackNone
-    h_lock
-    SEPlay SE_EXIT
-    FadeOutBlack
-    FadeWait
-    MapChangeCore PG_ZONE, PGX(\x), 0, (\z) + 1, 1  // out of the door (x, z), one step south, facing south
-    FadeInBlack
-    FadeWait
-    h_release
-    .endm
-    .macro pg_back_state x, z
-    h_goto_if_lt VAR_PETALBURG_GYM_STATE, 6, L_Ch6_BackNone
-    pg_back_go \x, \z
-    .endm
-    .macro pg_back_trainer trainer, x, z
-    h_goto_if_not_defeated \trainer, L_Ch6_BackNone
-    pg_back_go \x, \z
-    .endm
-
-Ch6_PG_BackSpeed:
-    pg_back_state 1, 105
-Ch6_PG_BackAccuracy:
-    pg_back_state 7, 105
-Ch6_PG_BackZeroRed:
-    pg_back_trainer TRAINER_RANDALL, 1, 79
-Ch6_PG_BackDefenseL:
-    pg_back_trainer TRAINER_RANDALL, 7, 79
-Ch6_PG_BackDefenseR:
-    pg_back_trainer TRAINER_MARY, 1, 92
-Ch6_PG_BackRecovery:
-    pg_back_trainer TRAINER_MARY, 7, 92
-Ch6_PG_BackStrengthL:
-    pg_back_trainer TRAINER_PARKER, 7, 40
-Ch6_PG_BackStrengthR:
-    pg_back_trainer TRAINER_LORI, 1, 53
-Ch6_PG_BackOHKOL:
-    pg_back_trainer TRAINER_LORI, 7, 53
-Ch6_PG_BackOHKOR:
-    pg_back_trainer TRAINER_GEORGE, 1, 66
-Ch6_PG_BackLeadersL:
-    pg_back_trainer TRAINER_JODY, 7, 14
-Ch6_PG_BackLeadersR:
-    pg_back_trainer TRAINER_BERKE, 1, 27
-L_Ch6_BackNone:
+Ch6_PG_Unused:                                      // script slots 25-36 (the back exits before 2026-11-19)
     VMHalt
 
 #ifdef HOENN_TEST_CH6

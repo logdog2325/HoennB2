@@ -93,8 +93,10 @@ L_LC_EmRivalDone:                                       // whose Hall of Fame se
     // data/story/ch8a.json, hidden by FLAG_EVIL_TEAM_ESCAPED_IN_SUBMARINE). RemoveEvilTeamBaseEntrance (Mind Badge):
     // Sapphire walls the cave mouth up; the mouth is terrain here, so its door is moved off the map (Black 2's way to
     // switch a warp off in a zone init, 0240.s ObjInitWarpGPos n, 0, 0, 0)
-    h_goto_if_no_badge 7, L_LC_InitDone
-    ObjInitWarpGPos LC_HIDEOUT_WARP, 0, 0, 0
+#ifndef HOENN_EMERALD                   // Emerald never walls it up (pokeemerald LilycoveCity_OnLoad has no
+    h_goto_if_no_badge 7, L_LC_InitDone // RemoveEvilTeamBaseEntrance): the Aqua Hideout stays open after the Mind Badge,
+    ObjInitWarpGPos LC_HIDEOUT_WARP, 0, 0, 0    // its Master Ball too (Discord 2026-11-19)
+#endif
 L_LC_InitDone:
     VMHalt
 

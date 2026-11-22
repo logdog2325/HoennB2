@@ -177,6 +177,27 @@ def version_keys(o):
     over = {k[:-len(sfx)]: v for k, v in o.items() if k.endswith(sfx) and len(k) > len(sfx)}
     return dict(o, **over) if over else o
 
+def sign_covers(t, s):
+    """Whether sign t answers on hidden item s's tile: Black 2 offers the first sign of the zone's list whose tile (and
+    y, within 2) matches and whose condition is under 3 (ov012 CheckProxyEntityEvent); a found hidden item (cond 2, its
+    flag set) is passed over for the next one."""
+    return t['cond'] < 3 and (t['x'], t['z']) == (s['x'], s['z']) and abs(t['y'] - s['y']) <= 2
+
+def hidden_items_first(signs):
+    """Gen 3's order on a tile that holds a hidden item and a sign or a furniture message (Discord 2026-11-22: the
+    Abandoned Ship's Rm. 6 Key in a trash can at the hidden floor's (1,2) answered "It's empty"): Gen 3 checks a map's
+    bg events, the hidden item among them, before the metatile's own script (field_control_avatar.c
+    TryStartInteractionScript: GetInteractedBackgroundEventScript, then GetInteractedMetatileScript), and a found
+    item passes on to it. Our furniture messages are signs from the room builders, placed before the story's hidden
+    items, so in a zone where a hidden item shares its tile with an earlier sign every hidden item goes to the front of
+    the list (stable; no script moves a sign by index: no ObjInitPointGPos in src/field_scripts). Returns how many
+    moved (0: the list is left as it was)."""
+    if not any(s['cond'] == 2 and any(sign_covers(t, s) for t in signs[:i] if t['cond'] != 2) for i, s in enumerate(signs)):
+        return 0
+    hidden = [s for s in signs if s['cond'] == 2]
+    signs[:] = hidden + [s for s in signs if s['cond'] != 2]
+    return len(hidden)
+
 def apply(files):
     paths = version.overlay(os.path.join(ROOT, 'data', 'story'), '*.json')
     if os.environ.get('HOENN_BERRY_PLANTING', '1') != '0':      # berry planting (notes/BERRY_PLANTING.md): Gen 3's tree actors
@@ -276,9 +297,13 @@ def apply(files):
             raise SystemExit(f'{src}: unknown kind {kind}')
         if 'hidden_slot' in o: HIDDEN_PLACED[o['hidden_slot']] = (zone, x, z, o['_main'])
         done.append(f'{kind} {o.get("map", zone)}->{zone} ({x},{z})')
+    moved = []
     for zone, e in edits.items():
+        n = hidden_items_first(e['signs'])
+        if n: moved.append(f'zone {zone}: {n}')
         ents[headers[zone]['entities']] = build_entities(e, ents[headers[zone]['entities']])
     narcio.save(files, 126, ents)
+    if moved: done.insert(0, f'hidden items moved before the sign on their tile ({", ".join(moved)})')
     return (f'{len(done)} story objects' + (f' ({len(skipped)} optional ones skipped, maps not built: '
             f'{sorted(set(skipped))})' if skipped else '') + ': ' + ', '.join(done[:12]) + (' ...' if len(done) > 12 else ''))
 
@@ -322,7 +347,31 @@ def apply_code(code):
     if os.path.islink(path): os.unlink(path)
     open(path, 'wb').write(d)
     ribbons = ribbon_commands(code)
-    return f'{ribbons}; new-game Bag without the Xtransceiver (PokéNav); hidden-item table: {len(HIDDEN_PLACED)} Hoenn slots placed, {HIDDEN_SLOTS - len(HIDDEN_PLACED)} others off-map; none respawn'
+    box = box_add_command(code)
+    return f'{ribbons}; {box}; new-game Bag without the Xtransceiver (PokéNav); hidden-item table: {len(HIDDEN_PLACED)} Hoenn slots placed, {HIDDEN_SLOTS - len(HIDDEN_PLACED)} others off-map; none respawn'
+
+# ---- a gift Pokémon into the PC (Discord 2026-11-22: Prof. Birch's post-game starters never reached the PC in Emerald) --
+# Black 2's BoxAdd (s0122, command 290) puts a Pokémon into the PC's next free place (GameData_AddBoxPkm); no Black 2
+# script uses it, and in Emerald the Battle Pike took its table slot for its own command (frontier_pike.py PK_Cmd) as the
+# Palace/Arena took BoxAddEx's (291, frontier_palace_arena.py PA_Cmd), so an Emerald script's BoxAdd ran the Pike's
+# command. Every version now has BoxAdd's handler on command 190 as well (Black 2's MapChangeFake, s00BE: no Black 2 or
+# Hoenn script uses it; four 2-byte arguments, as BoxAdd's var, species, form, level), permission 7 as BoxAdd's:
+# h_box_add (src/include/hoenn_story.inc).
+EVCMD_TABLE, EVCMD_PERM_TABLE, BOX_ADD_COMMAND = 0x0216B538, 0x0216B1F0, 190
+MAPCHANGEFAKE, BOXADD = 0x021A7F25, 0x02157025
+
+def box_add_command(code):
+    import struct
+    path = os.path.join(code, 'arm9_ov012.bin')
+    d = bytearray(open(path, 'rb').read())
+    e = EVCMD_TABLE - OV012_BASE + 4 * BOX_ADD_COMMAND
+    old = struct.unpack_from('<I', d, e)[0]
+    assert old in (MAPCHANGEFAKE, BOXADD), f'EVCMD_TABLE[{BOX_ADD_COMMAND}] = {old:#x}: not Black 2\'s (another patch took it?)'
+    struct.pack_into('<I', d, e, BOXADD)
+    d[EVCMD_PERM_TABLE - OV012_BASE + BOX_ADD_COMMAND] = 7
+    if os.path.islink(path): os.unlink(path)
+    open(path, 'wb').write(d)
+    return f'script command {BOX_ADD_COMMAND} = BoxAdd (h_box_add)'
 
 # ---- ribbons (user decision 2026-10-07: Sapphire's ribbons are really given; h_give_ribbon / h_check_ribbon) -------
 # Black 2's scripts can read or set a Pokémon's fields only through two whitelists in ov012: PokePartyGetParam

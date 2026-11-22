@@ -1,0 +1,1086 @@
+{
+ "_doc": "Ruby NDS: derived from other_regions_sapphire.json by swapping the version pairs (its \"pairs\"), notes unchanged (they name the Sapphire side). Checked against Ruby's own tables and post-game slots by work/agents/other_regions/check_draft.py ruby.",
+ "version": "ruby",
+ "pairs": {
+  "_doc": "Sapphire -> Ruby (Sapphire takes White's and Pearl's side, Ruby Black's and Diamond's; Emerald has both). After the Champion each version gets the other one's in some of these slots (as the Gen 3 post-game twins do).",
+  "SPECIES_GLAMEOW": "SPECIES_STUNKY",
+  "SPECIES_THROH": "SPECIES_SAWK",
+  "SPECIES_SOLOSIS": "SPECIES_GOTHITA",
+  "SPECIES_VULLABY": "SPECIES_RUFFLET",
+  "SPECIES_PETILIL": "SPECIES_COTTONEE",
+  "SPECIES_BASCULIN:1": "SPECIES_BASCULIN"
+ },
+ "unchanged": {
+  "_doc": "Places with wild Pokemon this draft leaves as they are, and why",
+  "AlteringCave (all nine)": "Emerald's event cave, its own rotating tables",
+  "Route130 grass": "Mirage Island's Wynaut (its water is edited)",
+  "Route115 surf, Route110 surf, Route117 surf, Route120 surf, Route121 surf, Route123 surf": "the zone is at the DexNav's 12 icons with its land additions",
+  "ShoalCave surf": "Zubat's only surf slot is the 30 % one",
+  "MeteorFalls surf, VictoryRoad_B2F surf": "Golbat / Lunatone only, and the post-game Solrock slots",
+  "Old Rod": "Magikarp everywhere, as in Gen 4 and Gen 5",
+  "Feebas tiles (Route 119), roamers, static Pokemon, Kecleon, legendaries": "not wild-table slots"
+ },
+ "maps": {
+  "Route101": {
+   "note": "Lillipup and Bidoof next to Zigzagoon; Poochyena (the DexNav tutorial) keeps 6 %",
+   "grass": {
+    "3": "SPECIES_LILLIPUP",
+    "5": "SPECIES_BIDOOF",
+    "9": "SPECIES_LILLIPUP"
+   }
+  },
+  "Route102": {
+   "note": "Kricketot and Panpour in the grass, Tympole in the pond; Ralts, Lotad, Surskit kept",
+   "grass": {
+    "2": "SPECIES_KRICKETOT",
+    "3": "SPECIES_PANPOUR",
+    "7": "SPECIES_KRICKETOT"
+   },
+   "surf": {
+    "1": "SPECIES_TYMPOLE"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_BASCULIN"
+   },
+   "fishing": {
+    "2": "SPECIES_BASCULIN"
+   }
+  },
+  "Route103": {
+   "note": "Patrat and Purrloin; West Sea Shellos on the water",
+   "grass": {
+    "3": "SPECIES_PATRAT",
+    "5": "SPECIES_PURRLOIN",
+    "9": "SPECIES_PATRAT"
+   },
+   "surf": {
+    "1": "SPECIES_SHELLOS"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_FINNEON"
+   },
+   "fishing": {
+    "2": "SPECIES_FINNEON",
+    "3": "SPECIES_LUMINEON"
+   }
+  },
+  "Route104": {
+   "note": "Starly beside Taillow, Petilil by the flower shop; Ducklett on the water",
+   "grass": {
+    "2": "SPECIES_COTTONEE",
+    "4": "SPECIES_STARLY",
+    "9": "SPECIES_STARLY"
+   },
+   "surf": {
+    "1": "SPECIES_DUCKLETT"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_FINNEON"
+   },
+   "fishing": {
+    "2": "SPECIES_FINNEON",
+    "3": "SPECIES_LUMINEON"
+   },
+   "after_champion": {
+    "grass": {
+     "9": "SPECIES_PETILIL"
+    }
+   }
+  },
+  "PetalburgWoods": {
+   "note": "Unova's forest bugs (Sewaddle, Venipede) and Plant Cloak Burmy",
+   "grass": {
+    "3": "SPECIES_SEWADDLE",
+    "6": "SPECIES_VENIPEDE",
+    "7": "SPECIES_BURMY"
+   }
+  },
+  "PetalburgCity": {
+   "note": "Tympole in the pond, Basculin on the rods",
+   "surf": {
+    "1": "SPECIES_TYMPOLE"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_BASCULIN"
+   },
+   "fishing": {
+    "2": "SPECIES_BASCULIN"
+   }
+  },
+  "Route116": {
+   "note": "Pidove beside Taillow, Buneary, a rare Minccino beside Skitty",
+   "grass": {
+    "3": "SPECIES_BUNEARY",
+    "5": "SPECIES_PIDOVE",
+    "9": "SPECIES_MINCCINO"
+   }
+  },
+  "RusturfTunnel": {
+   "note": "the tunnel being dug: Drilbur and Timburr",
+   "grass": {
+    "2": "SPECIES_DRILBUR",
+    "5": "SPECIES_TIMBURR",
+    "9": "SPECIES_DRILBUR"
+   }
+  },
+  "GraniteCave_1F": {
+   "note": "Woobat beside Zubat, Roggenrola beside Geodude",
+   "grass": {
+    "3": "SPECIES_WOOBAT",
+    "4": "SPECIES_ROGGENROLA",
+    "9": "SPECIES_ROGGENROLA"
+   }
+  },
+  "GraniteCave_B1F": {
+   "note": "Woobat, Roggenrola, Ferroseed on the ceiling (post-game Mawile slots 9 and 11 untouched)",
+   "grass": {
+    "3": "SPECIES_ROGGENROLA",
+    "4": "SPECIES_WOOBAT",
+    "7": "SPECIES_FERROSEED"
+   }
+  },
+  "GraniteCave_B2F": {
+   "note": "Roggenrola and Ferroseed; Rock Smash: Roggenrola 9 % (post-game Mawile slots untouched)",
+   "grass": {
+    "2": "SPECIES_ROGGENROLA",
+    "3": "SPECIES_FERROSEED",
+    "10": "SPECIES_FERROSEED"
+   },
+   "rock_smash": {
+    "2": "SPECIES_ROGGENROLA",
+    "3": "SPECIES_ROGGENROLA"
+   }
+  },
+  "GraniteCave_StevensRoom": {
+   "note": "as 1F: Woobat and Roggenrola",
+   "grass": {
+    "3": "SPECIES_WOOBAT",
+    "4": "SPECIES_ROGGENROLA",
+    "9": "SPECIES_ROGGENROLA"
+   }
+  },
+  "DewfordTown": {
+   "note": "West Sea Shellos surfing; Finneon (Good / Super Rod), Lumineon (Super Rod)",
+   "surf": {
+    "1": "SPECIES_SHELLOS"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_FINNEON"
+   },
+   "fishing": {
+    "2": "SPECIES_FINNEON",
+    "3": "SPECIES_LUMINEON"
+   }
+  },
+  "SlateportCity": {
+   "note": "West Sea Shellos surfing; Finneon (Good / Super Rod), Lumineon (Super Rod)",
+   "surf": {
+    "1": "SPECIES_SHELLOS"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_FINNEON"
+   },
+   "fishing": {
+    "2": "SPECIES_FINNEON",
+    "3": "SPECIES_LUMINEON"
+   }
+  },
+  "Route105": {
+   "note": "West Sea Shellos surfing; Finneon (Good / Super Rod), Lumineon (Super Rod)",
+   "surf": {
+    "1": "SPECIES_SHELLOS"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_FINNEON"
+   },
+   "fishing": {
+    "2": "SPECIES_FINNEON",
+    "3": "SPECIES_LUMINEON"
+   }
+  },
+  "Route106": {
+   "note": "West Sea Shellos surfing; Finneon (Good / Super Rod), Lumineon (Super Rod)",
+   "surf": {
+    "1": "SPECIES_SHELLOS"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_FINNEON"
+   },
+   "fishing": {
+    "2": "SPECIES_FINNEON",
+    "3": "SPECIES_LUMINEON"
+   }
+  },
+  "Route107": {
+   "note": "West Sea Shellos surfing; Finneon (Good / Super Rod), Lumineon (Super Rod)",
+   "surf": {
+    "1": "SPECIES_SHELLOS"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_FINNEON"
+   },
+   "fishing": {
+    "2": "SPECIES_FINNEON",
+    "3": "SPECIES_LUMINEON"
+   }
+  },
+  "Route108": {
+   "note": "West Sea Shellos surfing; Finneon (Good / Super Rod), Lumineon (Super Rod)",
+   "surf": {
+    "1": "SPECIES_SHELLOS"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_FINNEON"
+   },
+   "fishing": {
+    "2": "SPECIES_FINNEON",
+    "3": "SPECIES_LUMINEON"
+   }
+  },
+  "Route109": {
+   "note": "West Sea Shellos surfing; Finneon (Good / Super Rod), Lumineon (Super Rod)",
+   "surf": {
+    "1": "SPECIES_SHELLOS"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_FINNEON"
+   },
+   "fishing": {
+    "2": "SPECIES_FINNEON",
+    "3": "SPECIES_LUMINEON"
+   }
+  },
+  "Route110": {
+   "note": "Shinx beside Electrike, Pachirisu beside Plusle and Minun (12 DexNav icons: water unchanged)",
+   "grass": {
+    "3": "SPECIES_SHINX",
+    "6": "SPECIES_PACHIRISU",
+    "7": "SPECIES_SHINX",
+    "9": "SPECIES_PACHIRISU"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_FINNEON"
+   },
+   "fishing": {
+    "2": "SPECIES_FINNEON",
+    "3": "SPECIES_LUMINEON"
+   }
+  },
+  "Route117": {
+   "note": "Budew beside Roselia, Combee among Volbeat and Illumise, Trubbish near Mauville (12 icons: pond unchanged)",
+   "grass": {
+    "2": "SPECIES_TRUBBISH",
+    "3": "SPECIES_BUDEW",
+    "7": "SPECIES_COMBEE"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_BASCULIN"
+   },
+   "fishing": {
+    "2": "SPECIES_BASCULIN"
+   }
+  },
+  "NewMauville_Entrance": {
+   "note": "the power plant: Klink and Joltik",
+   "grass": {
+    "2": "SPECIES_KLINK",
+    "5": "SPECIES_JOLTIK",
+    "8": "SPECIES_KLINK"
+   }
+  },
+  "NewMauville_Inside": {
+   "note": "Klink, Joltik and Rotom (4 %); Electrode and Magneton kept at 1 %",
+   "grass": {
+    "2": "SPECIES_KLINK",
+    "5": "SPECIES_JOLTIK",
+    "8": "SPECIES_KLINK",
+    "9": "SPECIES_ROTOM"
+   }
+  },
+  "Route111": {
+   "note": "the desert: Sandile, Maractus, Hippopotas, a rare Gible (1 %); Rock Smash Dwebble; Basculin on the rods",
+   "grass": {
+    "2": "SPECIES_SANDILE",
+    "5": "SPECIES_MARACTUS",
+    "7": "SPECIES_HIPPOPOTAS",
+    "11": "SPECIES_GIBLE"
+   },
+   "rock_smash": {
+    "1": "SPECIES_DWEBBLE"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_BASCULIN"
+   },
+   "fishing": {
+    "2": "SPECIES_BASCULIN"
+   }
+  },
+  "Route112": {
+   "note": "the mountain path: Darumaka, Throh (Sapphire; Sawk in Ruby), Scraggy",
+   "grass": {
+    "3": "SPECIES_DARUMAKA",
+    "4": "SPECIES_SAWK",
+    "9": "SPECIES_SCRAGGY"
+   },
+   "after_champion": {
+    "grass": {
+     "8": "SPECIES_THROH"
+    }
+   }
+  },
+  "FieryPath": {
+   "note": "Heatmor hunting Durant, a rare Larvesta (1 %)",
+   "grass": {
+    "2": "SPECIES_HEATMOR",
+    "6": "SPECIES_DURANT",
+    "7": "SPECIES_DURANT",
+    "11": "SPECIES_LARVESTA"
+   }
+  },
+  "Route113": {
+   "note": "Snover in the ash that looks like snow, Pawniard beside Skarmory, a rare Audino (1 %)",
+   "grass": {
+    "3": "SPECIES_SNOVER",
+    "4": "SPECIES_PAWNIARD",
+    "8": "SPECIES_SNOVER",
+    "10": "SPECIES_AUDINO"
+   },
+   "after_champion": {
+    "grass": {
+     "8": "SPECIES_GLAMEOW"
+    }
+   }
+  },
+  "Route114": {
+   "note": "Glameow (Sapphire; Stunky in Ruby) on the Seviper/Zangoose route; Basculin in the river; Rock Smash Roggenrola (post-game slots 4, 7-10 untouched)",
+   "grass": {
+    "2": "SPECIES_STUNKY",
+    "3": "SPECIES_STUNKY"
+   },
+   "surf": {
+    "1": "SPECIES_BASCULIN"
+   },
+   "rock_smash": {
+    "1": "SPECIES_ROGGENROLA"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_BASCULIN"
+   },
+   "fishing": {
+    "2": "SPECIES_BASCULIN"
+   },
+   "after_champion": {
+    "surf": {
+     "3": "SPECIES_BASCULIN:1"
+    }
+   }
+  },
+  "MeteorFalls_1F_1R": {
+   "note": "Woobat beside Zubat, Elgyem from the meteorites (post-game Solrock slots 6, 7 untouched)",
+   "grass": {
+    "2": "SPECIES_WOOBAT",
+    "3": "SPECIES_ELGYEM",
+    "8": "SPECIES_WOOBAT"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_BASCULIN"
+   },
+   "fishing": {
+    "2": "SPECIES_BASCULIN"
+   }
+  },
+  "MeteorFalls_1F_2R": {
+   "note": "Swoobat and Elgyem (post-game Solrock slots 4, 7 untouched)",
+   "grass": {
+    "2": "SPECIES_SWOOBAT",
+    "6": "SPECIES_ELGYEM",
+    "8": "SPECIES_ELGYEM",
+    "9": "SPECIES_SWOOBAT"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_BASCULIN"
+   },
+   "fishing": {
+    "2": "SPECIES_BASCULIN"
+   }
+  },
+  "MeteorFalls_B1F_1R": {
+   "note": "as 1F_2R",
+   "grass": {
+    "2": "SPECIES_SWOOBAT",
+    "6": "SPECIES_ELGYEM",
+    "8": "SPECIES_ELGYEM",
+    "9": "SPECIES_SWOOBAT"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_BASCULIN"
+   },
+   "fishing": {
+    "2": "SPECIES_BASCULIN"
+   }
+  },
+  "MeteorFalls_B1F_2R": {
+   "note": "Axew in the dragon room beside Bagon (Bagon's slots kept), Elgyem",
+   "grass": {
+    "1": "SPECIES_AXEW",
+    "9": "SPECIES_ELGYEM"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_BASCULIN"
+   },
+   "fishing": {
+    "2": "SPECIES_BASCULIN"
+   }
+  },
+  "JaggedPass": {
+   "note": "Pansear on the volcano, Mienfoo, a Riolu (4 %)",
+   "grass": {
+    "3": "SPECIES_PANSEAR",
+    "5": "SPECIES_MIENFOO",
+    "8": "SPECIES_RIOLU"
+   }
+  },
+  "Route115": {
+   "note": "Munna (Jigglypuff's dreamy hill), Staravia beside Taillow and Swellow, Solosis (Sapphire; Gothita in Ruby)",
+   "grass": {
+    "2": "SPECIES_MUNNA",
+    "4": "SPECIES_STARAVIA",
+    "9": "SPECIES_GOTHITA"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_FINNEON"
+   },
+   "fishing": {
+    "2": "SPECIES_FINNEON",
+    "3": "SPECIES_LUMINEON"
+   },
+   "after_champion": {
+    "grass": {
+     "10": "SPECIES_SOLOSIS"
+    }
+   }
+  },
+  "Route118": {
+   "note": "Luxio beside Manectric, Herdier beside Linoone; East Sea Shellos",
+   "grass": {
+    "2": "SPECIES_HERDIER",
+    "3": "SPECIES_LUXIO",
+    "7": "SPECIES_HERDIER"
+   },
+   "surf": {
+    "1": "SPECIES_SHELLOS:1"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_FINNEON"
+   },
+   "fishing": {
+    "2": "SPECIES_FINNEON",
+    "3": "SPECIES_LUMINEON"
+   }
+  },
+  "Route119": {
+   "note": "the jungle: Pansage (the Leaf Stone is on this route), Chatot beside Tropius, Emolga; Buizel in the river; Basculin on the rods (Feebas tiles untouched)",
+   "grass": {
+    "2": "SPECIES_PANSAGE",
+    "5": "SPECIES_CHATOT",
+    "7": "SPECIES_EMOLGA"
+   },
+   "surf": {
+    "1": "SPECIES_BUIZEL"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_BASCULIN"
+   },
+   "fishing": {
+    "2": "SPECIES_BASCULIN"
+   }
+  },
+  "Route120": {
+   "note": "the rainy marsh: Karrablast and Shelmet (both, so either evolves), Foongus (12 icons: pond unchanged)",
+   "grass": {
+    "2": "SPECIES_KARRABLAST",
+    "5": "SPECIES_SHELMET",
+    "6": "SPECIES_FOONGUS"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_BASCULIN"
+   },
+   "fishing": {
+    "2": "SPECIES_BASCULIN"
+   }
+  },
+  "Route121": {
+   "note": "Liepard and Watchog (12 icons: water unchanged)",
+   "grass": {
+    "3": "SPECIES_LIEPARD",
+    "4": "SPECIES_WATCHOG",
+    "9": "SPECIES_LIEPARD"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_FINNEON"
+   },
+   "fishing": {
+    "2": "SPECIES_FINNEON",
+    "3": "SPECIES_LUMINEON"
+   }
+  },
+  "Route123": {
+   "note": "Cherubi by the Berry Master, Tranquill (12 icons: water unchanged)",
+   "grass": {
+    "3": "SPECIES_CHERUBI",
+    "4": "SPECIES_TRANQUILL",
+    "9": "SPECIES_CHERUBI"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_FINNEON"
+   },
+   "fishing": {
+    "2": "SPECIES_FINNEON",
+    "3": "SPECIES_LUMINEON"
+   }
+  },
+  "Route122": {
+   "note": "Frillish around Mt. Pyre",
+   "surf": {
+    "1": "SPECIES_FRILLISH"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_FINNEON"
+   },
+   "fishing": {
+    "2": "SPECIES_FINNEON",
+    "3": "SPECIES_LUMINEON"
+   }
+  },
+  "MtPyre_Exterior": {
+   "note": "Drifloon and Vullaby (Sapphire; Rufflet in Ruby) over the graves",
+   "grass": {
+    "2": "SPECIES_DRIFLOON",
+    "3": "SPECIES_RUFFLET",
+    "9": "SPECIES_RUFFLET"
+   },
+   "after_champion": {
+    "grass": {
+     "9": "SPECIES_VULLABY"
+    }
+   }
+  },
+  "MtPyre_1F": {
+   "note": "Litwick (candles) and Yamask (masks of the past); also 2F, 3F",
+   "grass": {
+    "2": "SPECIES_LITWICK",
+    "3": "SPECIES_YAMASK",
+    "8": "SPECIES_LITWICK"
+   },
+   "shares": [
+    "MtPyre_2F",
+    "MtPyre_3F"
+   ]
+  },
+  "MtPyre_4F": {
+   "note": "Litwick, Yamask, a rare Spiritomb (1 %); also 5F, 6F",
+   "grass": {
+    "2": "SPECIES_LITWICK",
+    "3": "SPECIES_YAMASK",
+    "7": "SPECIES_LITWICK",
+    "11": "SPECIES_SPIRITOMB"
+   },
+   "shares": [
+    "MtPyre_5F",
+    "MtPyre_6F"
+   ]
+  },
+  "MtPyre_Summit": {
+   "note": "Chingling beside Chimecho, Bronzor by the orbs",
+   "grass": {
+    "3": "SPECIES_CHINGLING",
+    "4": "SPECIES_BRONZOR",
+    "8": "SPECIES_CHINGLING"
+   }
+  },
+  "LilycoveCity": {
+   "note": "East Sea Shellos; Lumineon (Super Rod; Staryu kept)",
+   "surf": {
+    "1": "SPECIES_SHELLOS:1"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_FINNEON"
+   },
+   "fishing": {
+    "3": "SPECIES_LUMINEON"
+   }
+  },
+  "SafariZone_Northwest": {
+   "note": "the savanna: Bouffalant, Skorupi (the Great Marsh's); Palpitoad in the pond; Stunfisk on the Super Rod",
+   "grass": {
+    "2": "SPECIES_BOUFFALANT",
+    "3": "SPECIES_SKORUPI",
+    "7": "SPECIES_BOUFFALANT"
+   },
+   "surf": {
+    "1": "SPECIES_PALPITOAD"
+   },
+   "fishing": {
+    "2": "SPECIES_STUNFISK"
+   }
+  },
+  "SafariZone_Northeast": {
+   "note": "Blitzle and Deerling; Rock Smash Dwebble",
+   "grass": {
+    "2": "SPECIES_BLITZLE",
+    "3": "SPECIES_DEERLING",
+    "7": "SPECIES_BLITZLE"
+   },
+   "rock_smash": {
+    "1": "SPECIES_DWEBBLE"
+   }
+  },
+  "SafariZone_Southwest": {
+   "note": "the marsh: Croagunk, Carnivine; Stunfisk in the pond; Stunfisk on the Super Rod",
+   "grass": {
+    "1": "SPECIES_CROAGUNK",
+    "9": "SPECIES_CARNIVINE"
+   },
+   "surf": {
+    "1": "SPECIES_STUNFISK"
+   },
+   "fishing": {
+    "2": "SPECIES_STUNFISK"
+   }
+  },
+  "SafariZone_Southeast": {
+   "note": "Deerling, Croagunk",
+   "grass": {
+    "1": "SPECIES_DEERLING",
+    "9": "SPECIES_CROAGUNK"
+   }
+  },
+  "AbandonedShip_Rooms_B1F": {
+   "note": "the ghost ship: Frillish on the water and on the rods; also the hidden floor",
+   "surf": {
+    "1": "SPECIES_FRILLISH"
+   },
+   "rippling_fishing": {
+    "4": "SPECIES_FRILLISH"
+   },
+   "fishing": {
+    "3": "SPECIES_FRILLISH"
+   },
+   "shares": [
+    "AbandonedShip_HiddenFloorCorridors"
+   ]
+  },
+  "Route124": {
+   "note": "East Sea Shellos surfing; Finneon, Lumineon",
+   "surf": {
+    "1": "SPECIES_SHELLOS:1"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_FINNEON"
+   },
+   "fishing": {
+    "2": "SPECIES_FINNEON",
+    "3": "SPECIES_LUMINEON"
+   }
+  },
+  "Route125": {
+   "note": "East Sea Shellos surfing; Finneon, Lumineon",
+   "surf": {
+    "1": "SPECIES_SHELLOS:1"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_FINNEON"
+   },
+   "fishing": {
+    "2": "SPECIES_FINNEON",
+    "3": "SPECIES_LUMINEON"
+   }
+  },
+  "Route126": {
+   "note": "East Sea Shellos surfing; Finneon, Lumineon",
+   "surf": {
+    "1": "SPECIES_SHELLOS:1"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_FINNEON"
+   },
+   "fishing": {
+    "2": "SPECIES_FINNEON",
+    "3": "SPECIES_LUMINEON"
+   }
+  },
+  "Route127": {
+   "note": "East Sea Shellos surfing; Finneon, Lumineon",
+   "surf": {
+    "1": "SPECIES_SHELLOS:1"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_FINNEON"
+   },
+   "fishing": {
+    "2": "SPECIES_FINNEON",
+    "3": "SPECIES_LUMINEON"
+   }
+  },
+  "MossdeepCity": {
+   "note": "East Sea Shellos surfing; Finneon, Lumineon",
+   "surf": {
+    "1": "SPECIES_SHELLOS:1"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_FINNEON"
+   },
+   "fishing": {
+    "2": "SPECIES_FINNEON",
+    "3": "SPECIES_LUMINEON"
+   }
+  },
+  "Route129": {
+   "note": "Frillish surfing; Finneon, Lumineon",
+   "surf": {
+    "1": "SPECIES_FRILLISH"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_FINNEON"
+   },
+   "fishing": {
+    "2": "SPECIES_FINNEON",
+    "3": "SPECIES_LUMINEON"
+   }
+  },
+  "Route130": {
+   "note": "Frillish surfing; Finneon, Lumineon (Mirage Island's Wynaut untouched)",
+   "surf": {
+    "1": "SPECIES_FRILLISH"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_FINNEON"
+   },
+   "fishing": {
+    "2": "SPECIES_FINNEON",
+    "3": "SPECIES_LUMINEON"
+   }
+  },
+  "Route131": {
+   "note": "Frillish surfing; Finneon, Lumineon",
+   "surf": {
+    "1": "SPECIES_FRILLISH"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_FINNEON"
+   },
+   "fishing": {
+    "2": "SPECIES_FINNEON",
+    "3": "SPECIES_LUMINEON"
+   }
+  },
+  "PacifidlogTown": {
+   "note": "Frillish surfing; Finneon, Lumineon",
+   "surf": {
+    "1": "SPECIES_FRILLISH"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_FINNEON"
+   },
+   "fishing": {
+    "2": "SPECIES_FINNEON",
+    "3": "SPECIES_LUMINEON"
+   }
+  },
+  "Route132": {
+   "note": "Frillish surfing; Lumineon (Super Rod; Horsea kept), Finneon (Good Rod)",
+   "surf": {
+    "1": "SPECIES_FRILLISH"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_FINNEON"
+   },
+   "fishing": {
+    "3": "SPECIES_LUMINEON"
+   }
+  },
+  "Route133": {
+   "note": "Frillish surfing; Lumineon (Super Rod; Horsea kept), Finneon (Good Rod)",
+   "surf": {
+    "1": "SPECIES_FRILLISH"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_FINNEON"
+   },
+   "fishing": {
+    "3": "SPECIES_LUMINEON"
+   }
+  },
+  "Route134": {
+   "note": "Frillish surfing; Lumineon (Super Rod; Horsea kept), Finneon (Good Rod)",
+   "surf": {
+    "1": "SPECIES_FRILLISH"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_FINNEON"
+   },
+   "fishing": {
+    "3": "SPECIES_LUMINEON"
+   }
+  },
+  "Route128": {
+   "note": "Frillish, a rare Alomomola (1 %) surfing; Alomomola and Lumineon on the Super Rod beside Luvdisc and Corsola; Finneon on the Good Rod",
+   "surf": {
+    "1": "SPECIES_FRILLISH",
+    "4": "SPECIES_ALOMOMOLA"
+   },
+   "rippling_fishing": {
+    "4": "SPECIES_FINNEON"
+   },
+   "fishing": {
+    "3": "SPECIES_ALOMOMOLA",
+    "4": "SPECIES_LUMINEON"
+   }
+  },
+  "EverGrandeCity": {
+   "note": "Frillish, a rare Alomomola (1 %) surfing; Alomomola and Lumineon on the Super Rod beside Luvdisc and Corsola; Finneon on the Good Rod",
+   "surf": {
+    "1": "SPECIES_FRILLISH",
+    "4": "SPECIES_ALOMOMOLA"
+   },
+   "rippling_fishing": {
+    "4": "SPECIES_FINNEON"
+   },
+   "fishing": {
+    "3": "SPECIES_ALOMOMOLA",
+    "4": "SPECIES_LUMINEON"
+   }
+  },
+  "SootopolisCity": {
+   "note": "the crater lake stays Magikarp's: only Finneon on the Good Rod and Lumineon on the Super Rod",
+   "rippling_fishing": {
+    "4": "SPECIES_FINNEON"
+   },
+   "fishing": {
+    "3": "SPECIES_LUMINEON"
+   }
+  },
+  "ShoalCave_LowTideEntranceRoom": {
+   "note": "Vanillite and Cubchoo (water unchanged: Zubat's only surf slot)",
+   "grass": {
+    "2": "SPECIES_VANILLITE",
+    "5": "SPECIES_CUBCHOO",
+    "9": "SPECIES_VANILLITE"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_FINNEON"
+   },
+   "fishing": {
+    "2": "SPECIES_FINNEON",
+    "3": "SPECIES_LUMINEON"
+   }
+  },
+  "ShoalCave_LowTideInnerRoom": {
+   "note": "as the entrance room",
+   "grass": {
+    "2": "SPECIES_VANILLITE",
+    "5": "SPECIES_CUBCHOO",
+    "9": "SPECIES_VANILLITE"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_FINNEON"
+   },
+   "fishing": {
+    "2": "SPECIES_FINNEON",
+    "3": "SPECIES_LUMINEON"
+   }
+  },
+  "ShoalCave_LowTideLowerRoom": {
+   "note": "Vanillite and Cubchoo",
+   "grass": {
+    "2": "SPECIES_VANILLITE",
+    "5": "SPECIES_CUBCHOO",
+    "9": "SPECIES_VANILLITE"
+   }
+  },
+  "ShoalCave_LowTideStairsRoom": {
+   "note": "Vanillite and Cubchoo",
+   "grass": {
+    "2": "SPECIES_VANILLITE",
+    "5": "SPECIES_CUBCHOO",
+    "9": "SPECIES_VANILLITE"
+   }
+  },
+  "ShoalCave_LowTideIceRoom": {
+   "note": "Vanillite, Cubchoo and Cryogonal (5 %) beside Snorunt",
+   "grass": {
+    "2": "SPECIES_VANILLITE",
+    "5": "SPECIES_CUBCHOO",
+    "7": "SPECIES_CRYOGONAL"
+   }
+  },
+  "Underwater1": {
+   "note": "Alomomola (5 %), a rare Tynamo (1 %); Chinchou and Relicanth kept (also Underwater2)",
+   "surf": {
+    "2": "SPECIES_ALOMOMOLA",
+    "4": "SPECIES_TYNAMO"
+   }
+  },
+  "Underwater2": {
+   "note": "as Underwater1",
+   "surf": {
+    "2": "SPECIES_ALOMOMOLA",
+    "4": "SPECIES_TYNAMO"
+   }
+  },
+  "SeafloorCavern_Entrance": {
+   "note": "Frillish (5 %) surfing beside Zubat; Finneon, Lumineon",
+   "surf": {
+    "2": "SPECIES_FRILLISH"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_FINNEON"
+   },
+   "fishing": {
+    "2": "SPECIES_FINNEON",
+    "3": "SPECIES_LUMINEON"
+   }
+  },
+  "CaveOfOrigin_Entrance": {
+   "note": "Boldore and Swoobat; the same file as Seafloor Cavern rooms 1-5 and 8",
+   "grass": {
+    "2": "SPECIES_BOLDORE",
+    "3": "SPECIES_SWOOBAT",
+    "8": "SPECIES_BOLDORE"
+   },
+   "shares": [
+    "SeafloorCavern_Room1",
+    "SeafloorCavern_Room2",
+    "SeafloorCavern_Room3",
+    "SeafloorCavern_Room4",
+    "SeafloorCavern_Room5",
+    "SeafloorCavern_Room8"
+   ]
+  },
+  "SeafloorCavern_Room6": {
+   "note": "Boldore and Swoobat; Frillish (5 %) surfing; also room 7",
+   "grass": {
+    "2": "SPECIES_BOLDORE",
+    "3": "SPECIES_SWOOBAT",
+    "8": "SPECIES_BOLDORE"
+   },
+   "surf": {
+    "2": "SPECIES_FRILLISH"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_FINNEON"
+   },
+   "fishing": {
+    "2": "SPECIES_FINNEON",
+    "3": "SPECIES_LUMINEON"
+   },
+   "shares": [
+    "SeafloorCavern_Room7"
+   ]
+  },
+  "CaveOfOrigin_1F": {
+   "note": "Golett (ancient guardians) and Swoobat (post-game Mawile slot 4 untouched)",
+   "grass": {
+    "2": "SPECIES_GOLETT",
+    "6": "SPECIES_SWOOBAT",
+    "7": "SPECIES_GOLETT",
+    "9": "SPECIES_SWOOBAT"
+   }
+  },
+  "CaveOfOrigin_B1F": {
+   "note": "Golett (ancient guardians) and Swoobat (post-game Mawile slot 4 untouched)",
+   "grass": {
+    "2": "SPECIES_GOLETT",
+    "6": "SPECIES_SWOOBAT",
+    "7": "SPECIES_GOLETT",
+    "9": "SPECIES_SWOOBAT"
+   }
+  },
+  "CaveOfOrigin_B2F": {
+   "note": "Golett (ancient guardians) and Swoobat (post-game Mawile slot 4 untouched)",
+   "grass": {
+    "2": "SPECIES_GOLETT",
+    "6": "SPECIES_SWOOBAT",
+    "7": "SPECIES_GOLETT",
+    "9": "SPECIES_SWOOBAT"
+   }
+  },
+  "CaveOfOrigin_B3F": {
+   "note": "Golett (ancient guardians) and Swoobat (post-game Mawile slot 4 untouched)",
+   "grass": {
+    "2": "SPECIES_GOLETT",
+    "6": "SPECIES_SWOOBAT",
+    "7": "SPECIES_GOLETT",
+    "9": "SPECIES_SWOOBAT"
+   }
+  },
+  "VictoryRoad_1F": {
+   "note": "Boldore, Gurdurr, a rare Druddigon (1 %); every Gen 3 species kept",
+   "grass": {
+    "0": "SPECIES_BOLDORE",
+    "7": "SPECIES_GURDURR",
+    "10": "SPECIES_DRUDDIGON"
+   }
+  },
+  "VictoryRoad_B1F": {
+   "note": "Excadrill, Throh (Sapphire; Sawk in Ruby), a rare Deino (1 %); Rock Smash Crustle 9 %",
+   "grass": {
+    "4": "SPECIES_EXCADRILL",
+    "5": "SPECIES_SAWK",
+    "8": "SPECIES_EXCADRILL",
+    "10": "SPECIES_DEINO"
+   },
+   "rock_smash": {
+    "2": "SPECIES_CRUSTLE",
+    "3": "SPECIES_CRUSTLE"
+   },
+   "after_champion": {
+    "grass": {
+     "11": "SPECIES_THROH"
+    }
+   }
+  },
+  "VictoryRoad_B2F": {
+   "note": "Fraxure and Mienfoo (post-game Mawile slots 5, 7 untouched); Basculin on the rods",
+   "grass": {
+    "4": "SPECIES_FRAXURE",
+    "6": "SPECIES_MIENFOO",
+    "8": "SPECIES_FRAXURE",
+    "9": "SPECIES_MIENFOO"
+   },
+   "rippling_fishing": {
+    "3": "SPECIES_BASCULIN"
+   },
+   "fishing": {
+    "2": "SPECIES_BASCULIN"
+   }
+  },
+  "SkyPillar_1F": {
+   "note": "the ancient tower: Bronzong and Golurk (post-game Mawile slot 3 untouched)",
+   "grass": {
+    "2": "SPECIES_BRONZONG",
+    "6": "SPECIES_GOLURK",
+    "7": "SPECIES_GOLURK",
+    "9": "SPECIES_BRONZONG"
+   }
+  },
+  "SkyPillar_3F": {
+   "note": "the ancient tower: Bronzong and Golurk (post-game Mawile slot 3 untouched)",
+   "grass": {
+    "2": "SPECIES_BRONZONG",
+    "6": "SPECIES_GOLURK",
+    "7": "SPECIES_GOLURK",
+    "9": "SPECIES_BRONZONG"
+   }
+  },
+  "SkyPillar_5F": {
+   "note": "Bronzong, Golurk, Sigilyph near the top; Altaria kept",
+   "grass": {
+    "2": "SPECIES_BRONZONG",
+    "6": "SPECIES_GOLURK",
+    "7": "SPECIES_SIGILYPH",
+    "8": "SPECIES_GOLURK"
+   }
+  }
+ }
+}

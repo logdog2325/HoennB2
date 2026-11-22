@@ -201,57 +201,6 @@
    ]
   }
  ],
- "alt_of": "MauvilleCity_Gym",
- "unblock": [
-  [
-   4,
-   7
-  ],
-  [
-   5,
-   7
-  ],
-  [
-   6,
-   9
-  ],
-  [
-   6,
-   10
-  ],
-  [
-   1,
-   11
-  ],
-  [
-   2,
-   11
-  ],
-  [
-   4,
-   14
-  ],
-  [
-   5,
-   14
-  ]
- ],
- "mats": [
-  {
-   "tex": "in70_mat1",
-   "src": 351,
-   "border": 0.25,
-   "border_units": 3,
-   "y": 0,
-   "rect": [
-    4,
-    20,
-    5,
-    20
-   ],
-   "_what": "exit mat (Sapphire's Gym entrance mat)"
-  }
- ],
  "floor_tex": [
   {
    "tex": "g3sw_0_15",
@@ -308,6 +257,57 @@
     9
    ],
    "stretch": true
+  }
+ ],
+ "alt_of": "MauvilleCity_Gym",
+ "unblock": [
+  [
+   4,
+   7
+  ],
+  [
+   5,
+   7
+  ],
+  [
+   6,
+   9
+  ],
+  [
+   6,
+   10
+  ],
+  [
+   1,
+   11
+  ],
+  [
+   2,
+   11
+  ],
+  [
+   4,
+   14
+  ],
+  [
+   5,
+   14
+  ]
+ ],
+ "mats": [
+  {
+   "tex": "in70_mat1",
+   "src": 351,
+   "border": 0.25,
+   "border_units": 3,
+   "y": 0,
+   "rect": [
+    4,
+    20,
+    5,
+    20
+   ],
+   "_what": "exit mat (Sapphire's Gym entrance mat)"
   }
  ]
 }

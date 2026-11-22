@@ -36,7 +36,8 @@
     593,
     0
    ],
-   "what": "Sapphire warp 1 -> SingleBattleColosseum 0 (Cable Club door: a solid tile, reached only by script in Sapphire)"
+   "what": "Sapphire warp 1 -> SingleBattleColosseum 0 (Cable Club door: a solid tile, reached only by script in Sapphire; dir 0: never fires)",
+   "dir": 0
   },
   {
    "at": [
@@ -48,7 +49,8 @@
     58,
     0
    ],
-   "what": "Sapphire warp 2 -> TradeCenter 0 (Cable Club door: a solid tile, reached only by script in Sapphire)"
+   "what": "Sapphire warp 2 -> TradeCenter 0 (Cable Club door: a solid tile, reached only by script in Sapphire; dir 0: never fires)",
+   "dir": 0
   }
  ],
  "npcs": [

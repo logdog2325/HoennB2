@@ -89,11 +89,26 @@ def check_safari():
     assert var == c['HOENNB2_VAR_SAFARI_ZONE_STATE'], f'VAR_SAFARI_ZONE_STATE {var:#x} is not safari.h\'s'
     entries = re.findall(r'^\s*ScriptEntry (\w+)', open(source_for(1260)).read(), re.M)
     for name, key in (('Script_SafariTimesUp', 'HOENNB2_SCRID_SAFARI_TIMES_UP'),
-                      ('Script_SafariOutOfBalls', 'HOENNB2_SCRID_SAFARI_OUT_OF_BALLS')):
+                      ('Script_SafariOutOfBalls', 'HOENNB2_SCRID_SAFARI_OUT_OF_BALLS'),
+                      ('Script_SafariOutOfBallsSilent', 'HOENNB2_SCRID_SAFARI_OUT_OF_BALLS_SILENT')):
         assert 10380 + entries.index(name) == c[key], f'{name} is not global script {c[key]}'
-    lines = json.load(open(os.path.join(ROOT, 'src', 'text', 'overrides_safari.json'), encoding='utf-8'))['system/0001.txt']
+    overrides = json.load(open(os.path.join(ROOT, 'src', 'text', 'overrides_safari.json'), encoding='utf-8'))
+    lines = overrides['system/0001.txt']
     for key in ('HOENNB2_MSG_SAFARI_BALLS_ONLY', 'HOENNB2_MSG_SAFARI_BALLS_OUTSIDE'):
         assert str(c[key]) in lines, f'{key} {c[key]} is not a line of overrides_safari.json'
+    # the Safari battle's lines (include/hoennb2/safari_battle.h, notes/SAFARI_BATTLE.md): text 434's, in this order
+    hdr2 = os.path.join(DECOMP, 'include', 'hoennb2', 'safari_battle.h')
+    if os.path.exists(hdr2):
+        b = {k: int(v, 0) for k, v in re.findall(r'^#define (HOENNB2_\w+) (0x[0-9A-Fa-f]+|\d+)', open(hdr2).read(), re.M)}
+        assert b['HOENNB2_SAFARI_TEXT_FILE'] == 434, 'the Safari battle reads text 434 (overrides_safari.json)'
+        script = overrides['script/0434.txt']
+        for key, words in (('THREW_POKEBLOCK', 'threw a Pokéblock'), ('CURIOUS', 'curious'), ('CREPT_CLOSER', 'crept closer'),
+                           ('CANT_GET_CLOSER', 'get any closer'), ('WATCHING', 'watching'),
+                           ('OUT_OF_BALLS', 'out of'), ('BOX_FULL', 'Box is full')):
+            n = b['HOENNB2_SAFARI_TEXT_' + key]
+            assert words in script.get(str(n), ''), f'HOENNB2_SAFARI_TEXT_{key} {n}: not its line in overrides_safari.json'
+        for n, words in ((b['HOENNB2_SAFARI_TEXT_CURIOUS'] + 1, 'enthralled'), (b['HOENNB2_SAFARI_TEXT_CURIOUS'] + 2, 'ignored')):
+            assert words in script.get(str(n), ''), f'text 434 line {n} is not the "{words}" line'
 
 def apply(files):
     check_local_works()

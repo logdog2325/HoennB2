@@ -62,7 +62,8 @@ def apply(files):
     decals = seasonal_decals(files, sets, pack)
     narcio.save(files, 14, sets)
     return (f'{len(adds)} textures added to set {HOENN_SET}: {before} -> {len(sets[HOENN_SET])} B; with building '
-            f'textures {len(sets[HOENN_SET]) + pack} B of ~200 KB; ' + seasons + '; ' + decals + '; ' + autumn_leaves(files))
+            f'textures {len(sets[HOENN_SET]) + pack} B of ~200 KB; ' + seasons + '; ' + decals + '; ' + autumn_leaves(files)
+            + '; ' + current_anims(files))
 
 def season_source(raw, load, ts, name, pal, season):
     """The Black 2 map set to take texture `name` (palette `pal`) from for `season` when it comes from set `ts` in
@@ -202,3 +203,78 @@ def autumn_leaves(files):
     if os.path.islink(rp): os.unlink(rp)
     open(rp, 'wb').write(raw)
     return f'autumn: area {HOENN_AREA} record {HOENN_AREA + 2} srt {AUTUMN_SRT} (Route 20\'s falling leaves; {fixed} sea tracks set to file 0\'s)'
+
+# Water currents (visuals agent, 2026-11-22; notes/TERRAIN_WATER.md "Current art"): the overworld's and the Seafloor
+# Cavern's current tiles draw Black 2's own current art, sea_nagare01 (Route 17/18: a 16x16 chevron, one per tile, its t
+# axis along the flow), which moves by its terrain SRT track: Route 17/18's file 44 scrolls t by -0.25 a frame (-60 over
+# 240 frames), and Black 2's waterfalls show that a falling t moves the pattern towards +t: downstream. Area 2 (files 0 /
+# 47) and the d0 caves' area 332 (file 16) have no such track. a/0/6/8 has no reserve (its size is in the ROM's file
+# table: savestates), so each file gives up one track no Hoenn model names - kawa01b_1 (Route 11's waterfall foot) in
+# files 0 and 47, in51_ref01 (another cave's water reflection) in file 16 - for sea_nagare01, in place: same dictionary
+# size (one name changed), the values written over the old track's arrays (file 16: its two 960-byte fx16 arrays hold one
+# 480-frame fx32 array). Every other byte stays; the archive's size does not change.
+CURRENT_SRT_SOURCE = 44                                   # Route 17/18's out31_ita: sea_nagare01
+CURRENT_SRT = {0: 'kawa01b_1', AUTUMN_SRT: 'kawa01b_1', 16: 'in51_ref01'}   # file -> the track it gives up
+CURRENT_MAT = 'sea_nagare01'
+
+def current_anims(files):
+    import struct
+    from b2files import arc_path
+    p = arc_path(files, 68)
+    d = bytearray(open(p, 'rb').read())
+    size0 = len(d)
+    hdr = struct.unpack_from('<H', d, 0xC)[0]
+    n = struct.unpack_from('<H', d, hdr + 8)[0]
+    spans = [struct.unpack_from('<II', d, hdr + 12 + 8 * i) for i in range(n)]
+    gmif = hdr + struct.unpack_from('<I', d, hdr + 4)[0]
+    gmif += struct.unpack_from('<I', d, gmif + 4)[0]
+    assert d[gmif:gmif + 4] == b'GMIF'
+    base = gmif + 8
+    def anim(i):                     # (absolute anim offset, frames, [(material, 40-byte entry)]) of file i's one anim
+        e0 = base + spans[i][0]
+        srt = e0 + struct.unpack_from('<I', d, e0 + 0x10)[0]
+        assert d[srt:srt + 4] == b'SRT0', i
+        (_, ent), = nsbtx._dict(d, srt + 8)
+        a = srt + struct.unpack_from('<I', ent, 0)[0]
+        assert d[a:a + 4] == b'M\0AT', i
+        return a, struct.unpack_from('<H', d, a + 4)[0], nsbtx._dict(d, a + 8)
+    def tracks(ent):
+        return [struct.unpack_from('<II', ent, 8 * k) for k in range(5)]
+    def nbytes(info, frames):        # bytes of a track's value array (info: bit 29 constant, 28 fx16, 30-31 step)
+        if info & 0x20000000: return 0
+        return ((frames >> (info >> 30 & 3)) + (1 if info >> 30 & 3 else 0)) * (2 if info >> 28 & 1 else 4)
+    a44, n44, e44 = anim(CURRENT_SRT_SOURCE)
+    src = tracks(dict(e44)[CURRENT_MAT])
+    info, off = src[4]
+    assert info & 0xF0000000 == 0 and info & 0xFFFF == n44, hex(info)          # tT: fx32, every frame
+    vals = struct.unpack_from(f'<{n44}i', d, a44 + off)
+    step = vals[0]
+    assert step == -1024 and all(v == step * (f + 1) for f, v in enumerate(vals)), 'file 44 is not Route 17/18\'s'
+    assert all(i & 0x20000000 for i, _ in src[:4]), 'sea_nagare01: scale, rotation and tS constant'
+    done = []
+    for f, gone in CURRENT_SRT.items():
+        a, frames, ents = anim(f)
+        names = [m for m, _ in ents]
+        if CURRENT_MAT in names:                                # (already done: a rebuild of the same files)
+            done.append(f'{f} has it'); continue
+        k = names.index(gone)
+        old = [(o, nbytes(i, frames)) for i, o in tracks(ents[k][1]) if not i & 0x20000000]
+        start, end = min(o for o, _ in old), max(o + s for o, s in old)
+        assert sum(s for _, s in old) == end - start, f'file {f} {gone}: its arrays are not one block'
+        assert 4 * frames <= end - start, f'file {f} {gone}: {end - start} bytes < {4 * frames}'
+        for o, s in old:                                         # (no other track reads these bytes)
+            assert all(o2 + s2 <= start or o2 >= end for m, e in ents if m != gone
+                       for i2, o2 in tracks(e) if not i2 & 0x20000000 for s2 in [nbytes(i2, frames)]), (f, gone)
+        new = [((i & 0xFFFF0000) | frames, v) for i, v in src[:4]] + [((info & 0xFFFF0000) | frames, start)]
+        ents[k] = (CURRENT_MAT, b''.join(struct.pack('<II', *t) for t in new))
+        dsz = struct.unpack_from('<H', d, a + 8 + 2)[0]
+        nd = nsbtx.dict_build(ents, 40)
+        assert len(nd) == dsz, (f, len(nd), dsz)
+        d[a + 8:a + 8 + dsz] = nd
+        d[a + start:a + start + 4 * frames] = struct.pack(f'<{frames}i', *(step * (j + 1) for j in range(frames)))
+        d[a + start + 4 * frames:a + end] = bytes(end - start - 4 * frames)
+        done.append(f'{f} {gone} -> {CURRENT_MAT} ({frames} frames)')
+    assert len(d) == size0
+    if os.path.islink(p): os.unlink(p)
+    open(p, 'wb').write(d)
+    return 'current art animation: SRT ' + ', '.join(done)

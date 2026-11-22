@@ -9,7 +9,8 @@ Pages (a page per version where the versions differ):
                              Good / Super Rod split (patches/rods.py) and the Rock Smash tables (patches/hm_free.py);
                              the post-game twins' tables "after the Champion" (data/hoenn_postgame_encounters.json);
                              the Safari Zone's rules (the gate's scripts, the decomp's include/hoennb2/safari.h and
-                             resident/safari.c; left out, like dexnav.md, without our C)
+                             resident/safari.c, and its battle's C: safari_battle.h, resident/safari_battle.c,
+                             safari_battle/safari_logic.c and safari_scene.c; left out, like dexnav.md, without our C)
   items-<version>.md         item balls, hidden items and the berry trees per area (data/hoenn_items.json ...)
   trainers-<version>.md      Gym Leaders, Elite Four, Champion, rivals, Wally and the team bosses (data/*/hoenn_trainer_data.json)
   tms-and-hms.md             Gen 3's TMs and HMs and the TM each one is here (converter/gen_items.py, patches/new_tms.py),
@@ -265,24 +266,65 @@ def postgame_new(areas):
     return out
 
 def safari_rules(names):
-    """The Safari Zone's game (user decision 2026-11-10, notes/DECISIONS.md; notes/STORY_HANDOFFS.md "Safari Zone"), as
-    the gate's scripts (1138, scenes/SafariZone_Southeast.inc), the announcements (1260, src/text/overrides_safari.json)
-    and our C (decomp include/hoennb2/safari.h, src/hoennb2/resident/safari.c) have it: the wild page's section's lines,
-    or None without our C (the public snapshot)."""
+    """The Safari Zone's game (user decision 2026-11-10, notes/DECISIONS.md; notes/STORY_HANDOFFS.md "Safari Zone") and its
+    battle (user decision 2026-11-13 "Safari battle design", notes/SAFARI_BATTLE.md), as the gate's scripts (1138,
+    scenes/SafariZone_Southeast.inc), the announcements (1260, src/text/overrides_safari.json) and our C have them: the
+    game in decomp include/hoennb2/safari.h and src/hoennb2/resident/safari.c, the battle in include/hoennb2/safari_battle.h,
+    src/hoennb2/resident/safari_battle.c (the event), src/hoennb2/safari_battle/safari_logic.c (Gen 3's rules) and
+    safari_scene.c (the screen), the switch in src/ov012/event_battle.c, the DexNav's battle in src/hoennb2/resident/dexnav.c.
+    The wild page's section's lines, or None without our C (the public snapshot)."""
     if not has_our_c():
         print(f'{version.NAME}: the Safari Zone rules left out of wild-pokemon-{version.VERSION}.md (the decomp tree has no HoennB2 C)')
         return None
     rel_h, rel_c = 'include/hoennb2/safari.h', 'src/hoennb2/resident/safari.c'
+    rel_logic, rel_scene = 'src/hoennb2/safari_battle/safari_logic.c', 'src/hoennb2/safari_battle/safari_scene.c'
+    rel_event, rel_switch = 'src/hoennb2/resident/safari_battle.c', 'src/ov012/event_battle.c'
+    rel_bh, rel_dexnav = 'include/hoennb2/safari_battle.h', 'src/hoennb2/resident/dexnav.c'
     h, c = _decomp_c(rel_h), _decomp_c(rel_c)
-    steps, flee = _c_define(h, 'HOENNB2_SAFARI_STEPS', rel_h), _c_define(h, 'HOENNB2_SAFARI_FLEE_PERCENT', rel_h)
-    for t in ('script = HOENNB2_SCRID_SAFARI_OUT_OF_BALLS;', 'PlayerSave_GetStepCounter(playerSave) >= HOENNB2_SAFARI_STEPS',
-              'if (!sInSafari && zone != HOENNB2_SAFARI_GATE_ZONE) {', 'TakeSafariBalls(gameData);',
-              'GFL_RandomMTRange(100) < HOENNB2_SAFARI_FLEE_PERCENT', '(param->item == ITEM_SAFARI_BALL) != (sInSafari != FALSE)',
-              'return zone == HOENNB2_SAFARI_REST_HOUSE_ZONE || GetZoneMatrixId(zone) == GetZoneMatrixId(HOENNB2_SAFARI_MATRIX_ZONE);',
-              'return HOENNB2_TRAP_NONE;', 'BOOL HoennB2_Safari_CheckSureEscape('):
-        if t not in c: raise SystemExit(f'gen_docs: {rel_c} no longer has {t!r}: update safari_rules')
+    logic, scene, event, switch, bh, dexnav = (_decomp_c(r) for r in (rel_logic, rel_scene, rel_event, rel_switch, rel_bh, rel_dexnav))
+
+    def need(src, rel, *texts):
+        for t in texts:
+            if t not in src: raise SystemExit(f'gen_docs: {rel} no longer has {t!r}: update safari_rules')
+
+    def number(src, rel, pattern):
+        m = re.search(pattern, src)
+        if not m: raise SystemExit(f'gen_docs: {rel} no longer matches {pattern!r}: update safari_rules')
+        return [int(x) for x in m.groups()]
+
+    steps = _c_define(h, 'HOENNB2_SAFARI_STEPS', rel_h)
+    # the game: its end (steps, the last ball), Fly / Teleport (outside the zone and its gate), the balls taken back
+    need(c, rel_c, 'script = HoennB2_SafariBattle_TakeBallsOutAnnounced() ? HOENNB2_SCRID_SAFARI_OUT_OF_BALLS_SILENT',
+         ': HOENNB2_SCRID_SAFARI_OUT_OF_BALLS;', 'PlayerSave_GetStepCounter(playerSave) >= HOENNB2_SAFARI_STEPS',
+         'if (!sInSafari && zone != HOENNB2_SAFARI_GATE_ZONE) {', 'TakeSafariBalls(gameData);',
+         'return zone == HOENNB2_SAFARI_REST_HOUSE_ZONE || GetZoneMatrixId(zone) == GetZoneMatrixId(HOENNB2_SAFARI_MATRIX_ZONE);')
+    need(h, rel_h, 'Teleport, a whiteout')
     if "Emerald's two expansion parts share it" not in h:
         raise SystemExit(f"gen_docs: {rel_h}: Emerald's Safari expansion is no longer in the game: update safari_rules")
+    # the battle: every wild battle of the game (the DexNav's too, with its bonuses) is Gen 3's Safari battle
+    need(switch, rel_switch, 'HoennB2_SafariBattle_CreateEvent(gsys, NULL, EventBattleCall_Callback, sizeof(EventBattleCallWork));',
+         'GameEvent *event = GameEvent_Create(gsys, NULL, EventWildBattleCall_Callback, sizeof(EventWildBattleCallWork));')
+    need(event, rel_event, 'if (!HoennB2_Safari_InGame(GSYS_GetGameData(gsys))) {')
+    need(dexnav, rel_dexnav, 'ApplyBonuses(PokeParty_GetPkm(BtlSetup_GetParty(setup, 1), 0));',
+         'work->battle = EventWildBattleCall_CreateCore(system->gsys, system->field, setup, 0, 0, 0xff);')
+    # Gen 3's rules
+    escape0, = number(logic, rel_logic, r'param->safariEscapeFactor = (\d+);')
+    per, = number(logic, rel_logic, r'return random100 < \(u32\)param->safariEscapeFactor \* (\d+);')
+    num, den = number(logic, rel_logic, r'u32 odds = catchRate \* (\d+) / (\d+) / 3;')
+    near_max, = number(logic, rel_logic, r'if \(param->safariGoNearCounter < (\d+)\) \{')
+    block_max, = number(logic, rel_logic, r'if \(param->safariPkblThrowCounter < (\d+)\) \{')
+    near_catch = number(logic, rel_logic, r'sGoNearCatch\[4\] = \{ (\d+), (\d+), (\d+), (\d+) \};')
+    need(logic, rel_logic, "Gen 3's bug", 'param->safariEscapeFactor -= (u8)change;', '(catchFactor > 20 ? 20 : catchFactor)',
+         'static const u8 sGoNearEscape[4] = { 4, 4, 4, 4 };', '{ 0, 0, 0 }, { 3, 5, 0 }, { 2, 3, 0 }, { 1, 2, 0 }, { 1, 1, 0 },',
+         "u32 result = gain == 0 ? 0 : gain > 0 ? 1 : 2;")
+    need(scene, rel_scene, 'total += values[flavor] * sNatureFlavor[nature][flavor];')
+    if near_catch != sorted(near_catch, reverse=True) or near_max != 3 or block_max != 3:
+        raise SystemExit(f'gen_docs: {rel_logic}: Go Near or the Pokéblocks changed: update safari_rules')
+    need(scene, rel_scene, 'case S_RUN:', 'param->result = SAFARI_RESULT_RAN;', 'the Case left with B: the menu again, the turn not used',
+         'BagSave_SubItem(GameData_GetBag(param->gameData), ITEM_SAFARI_BALL, 1, wk->heapId);',
+         'param->wildFlees = (u8)SafariLogic_FleeRoll(param, GFL_RandomMTRange(100));')
+    for n in ('THREW_POKEBLOCK', 'CURIOUS', 'CREPT_CLOSER', 'CANT_GET_CLOSER', 'WATCHING', 'OUT_OF_BALLS'):
+        _c_define(bh, f'HOENNB2_SAFARI_TEXT_{n}', rel_bh)
     gate = '1138_room_Route121_SafariZoneEntrance.s'
     fee, balls = _define(gate, 'SZE_FEE'), _define(gate, 'SZE_BALLS')
     _need(gate, 'h_checkitem ITEM_POKEBLOCK_CASE, 1, C8B_SEL', 'PokePartyGetCount C8B_A, 0', 'BoxGetCount C8B_A, 5',
@@ -291,27 +333,51 @@ def safari_rules(names):
     _need('scenes/SafariZone_Southeast.inc', 'h_setvar VAR_SAFARI_ZONE_STATE, 3', 'SZSE_Camper:', 'h_yesno T_CamperAsk, C8B_SEL')
     _need('1260_global_pokedex_rating.s', 'SystemMsg T_SafariTimesUp, 2', 'SystemMsg T_SafariOutOfBalls, 2')
     over = json.load(open(os.path.join(ROOT, 'src', 'text', 'overrides_safari.json'), encoding='utf-8'))
-    def line(f, n):
-        return '"' + over[f][str(n)].replace('\\n', ' ').replace('’', "'") + '"'
+    def line(f, n, **names_):
+        t = over[f][str(n)].replace('\\n', ' ').replace('’', "'")
+        for k, v in names_.items(): t = re.sub(r'\{0' + k + r':\d\}', v, t)
+        if '{' in t: raise SystemExit(f'gen_docs: {f} line {n} has a name the guide does not fill: update safari_rules')
+        return '"' + t + '"'
     times_up = line('script/0434.txt', _define('1260_global_pokedex_rating.s', 'T_SafariTimesUp'))
     no_balls = line('script/0434.txt', _define('1260_global_pokedex_rating.s', 'T_SafariOutOfBalls'))
-    only = line('system/0001.txt', _c_define(h, 'HOENNB2_MSG_SAFARI_BALLS_ONLY', rel_h))
-    outside = line('system/0001.txt', _c_define(h, 'HOENNB2_MSG_SAFARI_BALLS_OUTSIDE', rel_h))
+    T = lambda n: _c_define(bh, f'HOENNB2_SAFARI_TEXT_{n}', rel_bh)
+    announcer = line('script/0434.txt', T('OUT_OF_BALLS'))
+    curious, enthralled, ignored = (line('script/0434.txt', T('CURIOUS') + k, **{'102': 'Oddish', '109': 'Sweet'})
+                                    for k in range(3))
+    closer = line('script/0434.txt', T('CREPT_CLOSER'), **{'100': 'You', '102': 'Oddish'})
+    no_closer = line('script/0434.txt', T('CANT_GET_CLOSER'), **{'100': 'You'})
     case = names.item(_key_item('ITEM_POKEBLOCK_CASE'))
     ball = names.item('ITEM_SAFARI_BALL')
+    ordinal = lambda n: {2: 'second', 3: 'third', 4: 'fourth'}[n]   # (both counts are 3: checked above)
     return ['## Safari Zone rules\n',
             'The Safari Zone, north of Route 121, is a game as in Gen 3:\n',
             f'- **Entering:** the gate on Route 121 charges ${fee:,} and gives you {balls} {ball}s. You need the {case}, and '
             "with a full party a free place in your PC's Boxes (a Pokémon you catch goes there).",
             f'- **The game** lasts {steps} steps. It is over when you have walked them ({times_up}) or when your {ball}s '
-            f'run out, after the battle in which you threw the last one ({no_balls}). Then you are back at the gate. The '
-            'attendant by the door inside lets you leave sooner.',
-            f'- **Leftover {ball}s** are taken back when the game ends. Flying away, Teleport or blacking out ends the game '
-            'too, and takes the balls.',
-            f'- **Battles** are normal battles: your Pokémon fight as anywhere else (there is no bait or rock). Only {ball}s '
-            f"can be thrown ({only}), and they can't be used anywhere else ({outside}). Each turn, the wild Pokémon runs "
-            f'away {flee}% of the time. You can always run, as in Gen 3: no ability such as Shadow Tag stops you.',
-            '- The DexNav works here too: a search costs only the steps you walk, and its Pokémon follow the same rules.'
+            f'run out: after the battle in which you threw the last one ({no_balls}), or at once when the last one '
+            f'misses ({announcer}). Then you are back at the gate. The attendant by the door inside lets you leave sooner.',
+            f'- **Leftover {ball}s** are taken back when the game ends. Flying away or using Teleport ends the game too, '
+            'and takes the balls.',
+            f"- **Battles** are Gen 3's Safari battles: your Pokémon stay in their balls, and each turn you choose one of "
+            'four things:',
+            f'  - **Ball** throws a {ball}. It works {num / den:g} times as well as a Poké Ball, as in Gen 3, and the wild '
+            'Pokémon is always at full health, so Pokémon that are easy to catch anywhere are easy here.',
+            f'  - **Pokéblock** opens your {case}: pick a Pokéblock and throw it. A Pokémon whose nature likes its flavours '
+            f'is enthralled (for example {enthralled}) and becomes much less likely to run away; one that doesn\'t mind '
+            f'it is curious ({curious}) and becomes less likely to run away; one that dislikes it ignores it '
+            f'({ignored}), and nothing changes. The Pokéblock is used up. In a battle each throw helps a little less than '
+            f'the one before, down to the {ordinal(block_max)}; later ones help as much as that one. Closing the Case '
+            'without throwing one costs no turn.',
+            f'  - **Go Near** ({closer}) makes the Pokémon easier to catch (by less each time) but more likely to run '
+            f'away. After the {ordinal(near_max)} try you can\'t get any closer ({no_closer}), though each try still makes it a little '
+            'easier to catch and more likely to run away, as in Gen 3.',
+            '  - **Run** leaves the battle. It always works.',
+            f'- **The wild Pokémon** watches you after your turn, or runs away: {escape0 * per}% of the time at first. '
+            'Go Near and Pokéblocks change that from the next turn on. As in Gen 3, a Pokéblock that takes away exactly '
+            'what is left of that chance makes the Pokémon stop running away at all, until you Go Near.',
+            '- **The DexNav** works here too: a search costs only the steps you walk, its Pokémon are Safari battles '
+            'like the others, and a Pokémon you catch keeps what the DexNav gave it (its IVs, egg move, hidden ability '
+            'or shininess).'
             + (" Emerald's two new areas (after the Hall of Fame) are part of the game." if version.is_emerald() else '')]
 
 def wild_page(names):
@@ -472,6 +538,9 @@ def tms_page(names):
     L += ['', '## Field moves without HMs\n',
           'Obstacles are still there, but you don\'t have to teach an HM. As in Ruby and Sapphire, a field move needs '
           'its Hoenn badge; then either a Pokémon that knows the move or the move\'s TM/HM in your Bag is enough.\n',
+          'Fly works from two places: the Town Map in your Key Items, and the party menu. With the Feather Badge and HM02 '
+          'in your Bag, every Pokémon that could learn Fly from HM02 shows Fly in its party menu, even if it doesn\'t '
+          'know the move. Picking it opens the Fly map, the same as for a Pokémon that knows Fly.\n',
           '| Move | Item in the Bag | Badge |', '|---|---|---|']
     for mv, item, badge in (('Cut', 'ITEM_HM01', 'Stone'), ('Flash', 'ITEM_TM70', 'Knuckle'), ('Rock Smash', 'ITEM_TM94', 'Dynamo'),
                             ('Strength', 'ITEM_HM04', 'Heat'), ('Surf', 'ITEM_HM03', 'Balance'), ('Fly', 'ITEM_HM02', 'Feather'),
@@ -662,7 +731,8 @@ def dexnav_page(names):
               'sSearch.item = (u16)PML_PersonalGetParamSingle(sSearch.species, sSearch.form, PERSONAL_ITEM_2);',
               'return hidden != 0 && hidden != PML_PersonalGetParamSingle(species, form, PERSONAL_ABILITY_1)',
               'slot = i;       // the first empty slot, else the first move\'s', 'PokeParty_SetParam(pkm, PKM_PARAM_IV_HP + k, 31);',
-              'if (mon->group == DEXNAV_GROUP_WATER && ExState(field) != FLD_PLAYER_EXSTATE_SURF) {',
+              'if (mon->group == DEXNAV_GROUP_WATER && ExState(field) != FLD_PLAYER_EXSTATE_SURF &&',
+              'ExState(field) != FLD_PLAYER_EXSTATE_DIVE) {',
               '} else if (!sSearch.tutorial && PlayerRunsOrRides(system->field)) {', 'EventWildBattleCall_CreateCore(system->gsys, system->field, setup, 0, 0, 0xff)',
               'sSearch.eggMove = CFG->tutorialMoves[GFL_RandomLC(3)];', 'kind = 4;'):
         if t not in c: raise SystemExit(f'gen_docs: {rel_c} no longer has {t!r}: update dexnav_page')
@@ -744,10 +814,10 @@ def dexnav_page(names):
          'The bonuses are decided when the search starts, so the battle\'s Pokémon is the one the screen shows.\n',
          '## Searching\n',
          '1. Tap a Pokémon on the area map, then SEARCH. Pokémon of the ground need you on foot; for one of the water you '
-         f'must be surfing ({say("TXT_NEED_SURF")}).',
+         f'must be surfing, or diving underwater ({say("TXT_NEED_SURF")}).',
          f'2. The DexNav hides it {spot_near} to {spot_max} steps away ({spot_min} when there is no room further out), in '
-         'a spot you can walk (or surf) to: shaking tall grass, a dust cloud on a cave floor or in the desert sand, or '
-         f'rippling water. {say("TXT_ACTIVE")} When there is nowhere to put it: {say("TXT_NOT_FOUND")}',
+         'a spot you can walk (or surf) to: shaking tall grass, a dust cloud on a cave floor or in the desert sand, '
+         f'rippling water, or rustling seaweed underwater. {say("TXT_ACTIVE")} When there is nowhere to put it: {say("TXT_NOT_FOUND")}',
          '3. Walk onto the spot: a wild battle with that Pokémon starts, with the normal wild battle music. Catch it or '
          'knock it out.\n',
          '- While it hides, no other wild Pokémon jump out at you.',
@@ -785,8 +855,9 @@ def dexnav_page(names):
     L += [f'| {ch} | ' + ' | '.join(one_in(rolls(lv, ch)) for lv in levels) + ' |' for ch in chains]
     L += ['', '## Good to know\n',
           '- It works with saves from older versions: talk to Prof. Birch to get it ([above](#getting-it)).',
-          '- In the Safari Zone a search costs only the steps you walk, and the Pokémon it finds follow the Safari Zone\'s '
-          'rules (' + ', '.join(f'[{VNAME[v]}](wild-pokemon-{v}.md#safari-zone-rules)' for v in version.VERSIONS) + ').',
+          '- In the Safari Zone a search costs only the steps you walk, and the Pokémon it finds is a Safari battle like '
+          'the others there (Ball, Pokéblock, Go Near, Run); one you catch keeps its bonuses (' +
+          ', '.join(f'[{VNAME[v]}](wild-pokemon-{v}.md#safari-zone-rules)' for v in version.VERSIONS) + ').',
           '- Searching never changes the normal wild Pokémon: walking in the grass without a search is as before, and '
           'the [wild Pokémon pages](README.md) show the same tables.', '']
     return '\n'.join(L)
@@ -964,25 +1035,26 @@ def deep_sea_line(names, areas):
         if not mons: raise SystemExit(f'gen_docs: no wild Pokémon holds the {item} in {version.NAME}: update deep_sea_line')
         hows = sorted({h for m in mons for h in wild[m]})
         parts.append(f'the {names.item(item)} {_join(mons)} ({_join(hows)})')
-        findable += [m for m in mons if wild[m] & {'on foot', 'surfing'}]
+        findable += [m for m in mons if wild[m] & {'on foot', 'surfing', 'underwater'}]   # (the DexNav searches diving too)
     line = (f'{names.species("CLAMPERL")} evolves into {names.species("HUNTAIL")} when you use a '
             f'{names.item("ITEM_DEEP_SEA_TOOTH")} from the Bag, and into {names.species("GOREBYSS")} with a '
             f'{names.item("ITEM_DEEP_SEA_SCALE")} ([trade evolutions](evolutions.md)). Capt. Stern at Slateport City\'s '
             'harbor gives you one of the two for the Scanner. Wild Pokémon hold the other one 5% of the time: '
             f'{_join(parts)}. Catch one that holds it.')
-    if findable:
-        line += f' The [DexNav](dexnav.md)\'s rare-held-item bonus raises that chance for {_join(findable)}.'
-    elif has_our_c():
+    if has_our_c():   # the DexNav's water group is searched surfing or diving (2026-11-22, Discord), never fishing
         c, rel = _decomp_c('src/hoennb2/resident/dexnav.c'), 'src/hoennb2/resident/dexnav.c'
         for t in ('enc->grass, 12, DEXNAV_GROUP_LAND', 'enc->surf, 5, DEXNAV_GROUP_WATER',
-                  'if (mon->group == DEXNAV_GROUP_WATER && ExState(field) != FLD_PLAYER_EXSTATE_SURF) {'):
+                  'if (mon->group == DEXNAV_GROUP_WATER && ExState(field) != FLD_PLAYER_EXSTATE_SURF &&',
+                  'ExState(field) != FLD_PLAYER_EXSTATE_DIVE) {'):
             if t not in c: raise SystemExit(f'gen_docs: {rel} no longer has {t!r}: update deep_sea_line')
         if 'FLD_PLAYER_EXSTATE_DIVE = ' not in _decomp_c('include/field/player_state.h'):
             raise SystemExit('gen_docs: diving is no longer its own player state: update deep_sea_line')
         if len(re.findall(r'\bAddSlots\(list, ', c)) != 2 or 'ENCTYPE_FISHING' in c:
             raise SystemExit(f'gen_docs: {rel} lists fished Pokémon now: update deep_sea_line')
-        line += (' The DexNav can\'t help with these: it doesn\'t list fished Pokémon, and it searches the water only '
-                 'while you surf, not while you dive.')
+    if findable:
+        line += f' The [DexNav](dexnav.md)\'s rare-held-item bonus raises that chance for {_join(findable)}.'
+    elif has_our_c():
+        line += ' The DexNav can\'t help with these: it doesn\'t list fished Pokémon.'
     return line
 
 def postgame_page(names):
@@ -1028,7 +1100,7 @@ def postgame_page(names):
     lv_celebi = _define('scenes/postgame_lib.inc', 'PG_CELEBI_LEVEL')
     lv_beldum = _num('scenes/MossdeepCity_StevensHouse_Ch13.inc', r'PokePartyAdd \w+, SPECIES_BELDUM, 0, (\d+)')
     lv_regi = _level_in('scenes/ch12_lib.inc', re.search(r'CallWildBattle \\species, (\w+), 1', _src('scenes/ch12_lib.inc')).group(1))
-    mirage = _define('scenes/Route130.inc', 'MI_MASK') + 1
+    mirage = _define('common/mirage_island.inc', 'MI_MASK') + 1     # (Route 130's and the Pacifidlog watcher's check)
     steps = [int(x) for x in re.findall(r'L_BE_Max\d+:\s*\n\s*h_goto_if_gt BE_STEPS, (\d+)', _src('scenes/BirthIsland_Exterior_rock.inc'))]
     # Birth Island's walkthrough (played in the emulator 2026-11-05 on the step-count fix 93bee0e): the side to talk from
     # after each jump. Checked here against the triangle's places and step limits: each walk is exactly the limit.
@@ -1202,7 +1274,7 @@ def postgame_page(names):
     if not pg_new: raise SystemExit('gen_docs: no post-game wild Pokémon any more: update postgame_page')
     _need('0792_birch_lab.s', 'VMCall PG_LabStartersDue', 'h_goto_if_eq HLIB_TMP, 1, PG_LabStarters')
     _need('scenes/BirchLab_Postgame.inc', 'h_goto_if_unset FLAG_SYS_GAME_CLEAR, L_PGS_DueDone', 'L_PGS_Full:',
-          'h_goto_if_eq VAR_DEX_UPGRADE_JOHTO_STARTER_STATE, 1, L_PGS_DueDone', 'BoxAdd PGS_TMP, PGS_SPECIES, 0, 5',
+          'h_goto_if_eq VAR_DEX_UPGRADE_JOHTO_STARTER_STATE, 1, L_PGS_DueDone', 'h_box_add PGS_TMP, PGS_SPECIES, 0, 5',
           'h_goto_if_lt VAR_BIRCH_OTHER_STARTERS, 2, L_PGS_Give')
     lv_starters = _num('scenes/BirchLab_Postgame.inc', r'PokePartyAdd PGS_SLOT, PGS_SPECIES, 0, (\d+)')
     _need('0114_room_EverGrandeCity_HallOfFame.s', 'VMCall HF_ResetLostLegends', '#include "scenes/postgame_legends.inc"')
@@ -1488,7 +1560,8 @@ def postgame_page(names):
           'Not tied to the Hall of Fame: the island shows on Route 130 (between Route 129 and Route 131) on days when the '
           f'day\'s number matches a Pokémon in your party (Eggs too). That is 1 in {mirage} for each Pokémon each day, '
           f'about 1 in {round(1 / six)} days with six. The number changes once a day. On the island: '
-          f'{_join(f"{n} (Lv {l})" for n, l, _ in wynaut)} in the tall grass, and a {names.item("ITEM_LIECHI_BERRY")} tree.\n']
+          f'{_join(f"{n} (Lv {l})" for n, l, _ in wynaut)} in the tall grass, and a {names.item("ITEM_LIECHI_BERRY")} tree. '
+          'The old man in the easternmost house of Pacifidlog Town tells you whether he can see it today.\n']
     sp_climb = [   # the Sky Pillar's floors once they are cracked (Sapphire / Ruby after the Hall of Fame, Emerald after Sootopolis)
         '- **Cracked floors (2F and 4F):** walking onto a crack drops you to the floor below. Ride your Bicycle over them. '
         'Here any riding crosses them, slow or fast (in Gen 3 it took the Mach Bike at full speed).',

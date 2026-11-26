@@ -1,5 +1,5 @@
 """Release kit (from freeze_fix's tests/mk_boot.py): cold boot -> Birch's six questions (answers given) -> truck -> base_house.
-    python mk_boot.py ROM OUTDIR yes|no yes|no hoenn|unova [classic|new] [seasons yes|no] [expshare yes|no] [boy|girl] [follower yes|no]
+    python mk_boot.py ROM OUTDIR yes|no yes|no hoenn|unova [classic|new] [seasons yes|no] [expshare yes|no] [boy|girl] [follower yes|no] [other yes|no]
     (Fairy, modern split = yes, music, sprite style: notes/FAIRY.md "Birch's questions"; the 4th defaults to classic;
     the 5th, seasons (2026-10-18, notes/SEASONS.md), defaults to no; the 6th, the Exp. Share from the start
     (2026-10-19, notes/RESEARCH_EXPSHARE_HM.md), defaults to no = today's game. A ROM from before the 6th question
@@ -22,6 +22,8 @@ assert expshare in ('yes', 'no'), expshare
 gender = sys.argv[9] if len(sys.argv) > 9 else 'boy'
 follower = sys.argv[10] if len(sys.argv) > 10 else 'no'    # the 7th question (2026-11-01, notes/FOLLOWERS.md); no = today's game
 assert follower in ('yes', 'no'), follower
+other = sys.argv[11] if len(sys.argv) > 11 else 'no'       # the 8th: Pokémon from other regions (2026-11-22,
+assert other in ('yes', 'no'), other                        # notes/OTHER_REGIONS_PLAN.md); no = today's game
 assert gender in ('boy', 'girl'), gender
 GIRL_Q = 'Or are you a girl?'.encode('utf-16-le')     # Birch's question (system text 0054), decoded in a string buffer
 
@@ -66,11 +68,26 @@ try:                                                                    # (the 7
     n += F.to_next_menu(e, 20); shots.append(F.answer(e, follower == 'yes'))
 except SystemExit:
     n += 20; print('no 7th question (a ROM without the followers)', flush=True); assert follower == 'no', 'no followers question'
+try:                                                                    # (the 8th: Pokémon from other regions)
+    n += F.to_next_menu(e, 20); shots.append(F.answer(e, other == 'yes'))
+except SystemExit:
+    n += 20; print('no 8th question (a ROM without the other regions)', flush=True); assert other == 'no', 'no other-regions question'
 cfg = F.config(e); print('presses', n, 'config', hex(cfg) if cfg is not None else None, flush=True)
 F.sheet(shots, OUT + '/questions.png', 2)
 for i, im in enumerate(shots): im.save(f'{OUT}/question_{i + 1}.png')     # 256x384 each
 for _ in range(max(10, 140 - n - 5)): e.press('A', 6, 40)
-e.run(900); e.shot(OUT + '/truck.png', 'top'); e.save_state(OUT + '/base_truck.dst')
+e.run(900)
+# (map_polish 2026-11-22) with the 8th question Birch's last lines take more presses than the 140-press budget left:
+# the state came out at his last line and the truck calibration failed. A until the player stands in the truck, then
+# the rest of the ride (the door opens when the truck has stopped)
+extra = False
+for k in range(10):
+    if e.calibrate(10, 10): break
+    print('not in the truck yet: more A', flush=True); extra = True
+    for _ in range(6): e.press('A', 6, 40)
+    e.run(600)
+if extra: e.run(900)
+e.shot(OUT + '/truck.png', 'top'); e.save_state(OUT + '/base_truck.dst')
 assert e.calibrate(10, 10), 'truck calibration'
 e.hold('RIGHT', 16); e.run(4); e.run(300)
 for _ in range(26): e.press('A', 6, 30); e.run(50)

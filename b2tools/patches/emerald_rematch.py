@@ -22,7 +22,8 @@ apply_code(code):
   4. frontier_area.install (the area's loader: the first user installs it);
   5. arm9 TrainerData_ReadTrainerData (0x020306e0) and TrainerData_ReadParty (0x02030724): the first 8 bytes become
      `ldr r3, [pc]; bx r3; .word EM_RmRead*` (both checked to be Black 2's bytes first): every reader of trainer data
-     goes through these two;
+     goes through these two; EM_RmReadParty reads a party that is not a rematch slot through what TrainerData_ReadParty
+     called (party_reader: the decomp's HoennB2_TrainerPartyRead with our C, Birch's other-regions parties);
   6. the battle's trainer-line call (trainers.py's rewrite of ov167 0x021d0288: the one bl that is not one of the
      rewrite's three other calls; frontier_pike / frontier_pyramid point it at their hooks) -> EM_RmMsgLoad, which
      calls on to what the call pointed at (NEXT_MSGLD, read in apply and checked again here);
@@ -75,6 +76,22 @@ def msg_call(ov167):
     assert len(sites) == 1, f'ov167 {BTL_TRAINER_MSG:#x}: {[(hex(a), hex(t)) for a, t in sites]} (trainers patch first)'
     return sites[0]
 
+GFL_ARCSYSREAD = 0x0204A928
+# The decomp's TrainerData_ReadParty with our C (src/system/tr_tool.c, Birch's "other regions" answer): a veneer to
+# HoennB2_TrainerPartyRead(party, ARCID_TRPOKE, trainerId): ldr r3, [pc, #8]; adds r2, r0, #0; adds r0, r1, #0;
+# movs r1, #92; bx r3; nop; .word HoennB2_TrainerPartyRead | 1
+PARTY_VENEER = bytes.fromhex('024b021c081c5c211847c046')
+
+def party_reader(arm9):
+    """What TrainerData_ReadParty calls in this arm9 (before step 5 replaces its first 8 bytes): HoennB2_TrainerPartyRead's
+    address when it is the decomp's veneer (our C: the other-regions parties), else Black 2's GFL_ArcSysRead. EM_RmReadParty
+    calls it for every read that is not a rematch slot (OTHER_REGIONS_PLAN test, 2026-11-22: the jump had bypassed it, so
+    Emerald's Leaders kept their own parties with the answer)."""
+    o = READ_PARTY - ARM9
+    if bytes(arm9[o:o + 12]) == PARTY_VENEER:
+        return struct.unpack_from('<I', arm9, o + 12)[0] & ~1
+    return GFL_ARCSYSREAD
+
 def data_header(rows, next_msgld):
     done = [_hoenn_h(f'VAR_EM_REMATCH_DONE_{i}') for i in range(5)]
     first = [_hoenn_h(f'VAR_EM_REMATCH_FIRST_{i}') for i in range(5)]   # beaten for the first time today (RM_BEATEN)
@@ -92,6 +109,7 @@ def data_header(rows, next_msgld):
         f'#define W_LEADERS {_hoenn_h("VAR_EM_REMATCH_LEADERS"):#x}', f'#define W_POSTGAME {_hoenn_h("VAR_EM_REMATCH_POSTGAME"):#x}',
         f'#define MSG_DEFEAT {MSG["defeat"]}',
         f'#define MSG_INTRO {MSG["intro"]}', f'#define MSG_INTRO2 {MSG["intro2"]}', f'#define NEXT_MSGLD {next_msgld:#x}',
+        f'#define PARTY_READ {STATE["party_read"]:#x}',
         'static const u16 kDoneWork[] = {' + ', '.join(f'{w:#x}' for w in done) + '};',
         'static const u16 kFirstWork[] = {' + ', '.join(f'{w:#x}' for w in first) + '};',
         'static const RmRow kRows[N_ROWS] = {\n    ' + ',\n    '.join(row(r) for r in rows) + '};']) + '\n'
@@ -160,7 +178,8 @@ def apply(files):
     # the battle trainer-line call's present target (frontier_pyramid's hook in the full list), for EM_RmMsgLoad to chain to
     ov167 = open(os.path.join(os.path.dirname(files), 'code', 'arm9_ov167.bin'), 'rb').read()
     site, nxt = msg_call(ov167)
-    STATE.update(rows=rows, next_msgld=nxt, msg_site=site)
+    arm9 = open(os.path.join(os.path.dirname(files), 'code', 'arm9.bin'), 'rb').read()
+    STATE.update(rows=rows, next_msgld=nxt, msg_site=site, party_read=party_reader(arm9))
     syms, base, size = frontier_area.add(files, 'emerald_rematch', build)
     STATE.update(syms=syms, base=base, size=size)
     where = placed(files, rows)
@@ -188,6 +207,11 @@ def apply_code(code):
     loader = frontier_area.install(code)
     vanilla = open(os.path.join(ROOT, 'external', 'pokebw2', 'build', 'b2_us', 'build', 'arm9.bin'), 'rb').read()
     p9, arm9 = _load(code, 'arm9.bin')
+    assert party_reader(arm9) == STATE['party_read'], 'arm9 TrainerData_ReadParty changed since apply()'
+    import decomp_build
+    hook = decomp_build.symbol('HoennB2_TrainerPartyRead', code)
+    assert hook is None or STATE['party_read'] == hook, \
+        f'TrainerData_ReadParty calls {STATE["party_read"]:#x}, the link has HoennB2_TrainerPartyRead at {hook:#x}'
     for at, name in ((READ_TRDATA, 'EM_RmReadTrainerData'), (READ_PARTY, 'EM_RmReadParty')):
         o = at - ARM9
         assert not at & 3 and bytes(arm9[o:o + 8]) == vanilla[o:o + 8], f'arm9 {at:#x}: not Black 2\'s code (another patch?)'
@@ -204,13 +228,13 @@ def apply_code(code):
     struct.pack_into('<I', ov12, e, sym['EM_RmCmd'] | 1)
     _save(p12, ov12)
     return (f'emerald_rematch: TrainerData_ReadTrainerData/_ReadParty -> {sym["EM_RmReadTrainerData"]:#x}/'
-            f'{sym["EM_RmReadParty"]:#x}; battle line call {site:#x} -> {sym["EM_RmMsgLoad"]:#x} (then {nxt:#x}); '
+            f'{sym["EM_RmReadParty"]:#x} (other reads -> {STATE["party_read"]:#x}); battle line call {site:#x} -> {sym["EM_RmMsgLoad"]:#x} (then {nxt:#x}); '
             f'command {COMMAND} EmRematch -> {sym["EM_RmCmd"]:#x}; {loader}')
 
 if __name__ == '__main__':          # python3 emerald_rematch.py: the code's size at the area's base (no ROM needed)
     os.environ.setdefault('HOENN_VERSION', 'emerald')
     import tempfile, frontier_area
-    STATE.update(rows=json.load(open(DATA))['rows'], next_msgld=0x02164839)
+    STATE.update(rows=json.load(open(DATA))['rows'], next_msgld=0x02164839, party_read=GFL_ARCSYSREAD)
     with tempfile.TemporaryDirectory() as tmp:
         blob, sym = build(frontier_area.FRAM_BASE, tmp)
     print(len(blob), {k: hex(v) for k, v in sym.items() if k.startswith('EM_')})

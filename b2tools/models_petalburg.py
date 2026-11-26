@@ -15,7 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from exterior_layers import separate
 from dae import Model
-from buildings import Region, rect, decal, box_walls, hip_roof, gable_roof, face, slope, shadow, DOOR_WALL, pc_door_hood, cull_unseen, dark_doorway
+from buildings import Region, rect, decal, box_walls, hip_roof, gable_roof, face, slope, shadow, DOOR_WALL, pc_door_hood, AUTO_DOOR, GYM_DOOR, cull_unseen, dark_doorway
 
 TEX = os.path.join(HERE, '..', 'work', 'tex')
 UP, E, S = (0, 1, 0), (1, 0, 0), (0, 0, 1)
@@ -124,7 +124,7 @@ def gym():
         cx, cz = (xa + xb) / 2 + nx * 1.0, (za + zb) / 2 + nz * 1.0
         decal(m, GLASS, (cx, 11, cz), (ux, 0, uz), UP, 7, 14)
     rect(m, BLUE, (fl[0], H - 2, F + 1.0), E, UP, fr[0] - fl[0], 2, rep=(UW, 2))      # blue lintel band
-    pc_door_hood(m, WHITE, BLUE, 8, F - 4, 31, 34, band_rep=(UW, 8))  # canopy over the door
+    pc_door_hood(m, WHITE, BLUE, 8, F - 4, 31, 34, band_rep=(UW, 8), door=GYM_DOOR)  # canopy over the door
     # porch roof: flat orange slab with a little overhang, meeting the main roof's eave
     top = [(fl[0] - 2, F + 2), (fr[0] + 2, F + 2), (br[0] + 2, FM - 4), (bl[0] - 2, FM - 4)]
     wface(m, 'yane_001', (0, H + 1, 0), E, (0, 0, -1), [(x, -z) for x, z in top], (16, 32))
@@ -233,7 +233,7 @@ def gym2():
         cx, cz = (xa + xb) / 2 + nx * 1.0, (za + zb) / 2 + nz * 1.0
         decal(m, GLASS, (cx, 11, cz), (ux, 0, uz), UP, 7, 14)
     rect(m, BLUE, (fl[0], H - 2, F + 1.0), E, UP, fr[0] - fl[0], 2, rep=(UW, 2))
-    pc_door_hood(m, WHITE, BLUE, 8, F - 4, 31, 34, band_rep=(UW, 8))
+    pc_door_hood(m, WHITE, BLUE, 8, F - 4, 31, 34, band_rep=(UW, 8), door=GYM_DOOR)
     top = [(fl[0] - 2, F + 2), (fr[0] + 2, F + 2), (br[0] + 2, FM - 4), (bl[0] - 2, FM - 4)]
     wface(m, 'yane_001', (0, H + 1, 0), E, (0, 0, -1), [(x, -z) for x, z in top], (16, 32))
     rect(m, WHITE, (fl[0] - 2, H, F + 2), E, UP, fr[0] - fl[0] + 4, 1, rep=(UW, 1))

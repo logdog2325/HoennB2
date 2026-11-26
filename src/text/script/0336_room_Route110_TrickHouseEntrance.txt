@@ -18,3 +18,8 @@ Hah? What?!\nOh, it’s you!{be01}\nI’m in the midst of devising new tricky\nc
 Ah, it’s you! You’re here to accept the\nreward from before, isn’t that right?{be00}\nYes, right I am!{be01}\nHere!\nI’ll give it to you now!
 Hah?\nDid you not come to claim your reward?
 Too bad!\nThe Bag is full...
+Mechadoll 5 I Am!\nIf Reward Is Not Taken By You,{be00}\nThen Trick Master You Cannot Follow.
+Then Farewell.
+Your PC Status: Full Again.\nMean, You Are.
+Red Tent
+Blue Tent

@@ -33,6 +33,7 @@
     ScriptEntry EM_LabChikorita     // 18
 #endif
 #endif
+    ScriptEntry Script_OtherRegions // 15 (Emerald: 19): NPC: the other regions' lab worker (data/story/other_regions; else unused)
     ScriptEntriesEnd
 
 Script_1:
@@ -176,6 +177,45 @@ L_FollowerEnd:
     h_release
 #else
 Script_9:
+    VMHalt
+#endif
+
+#ifdef HOENN_OTHER_REGIONS
+// Pokémon from other regions on and off (notes/OTHER_REGIONS_PLAN.md): for saves from before Birch's eighth question, and
+// new saves that want to change their answer. Only the flag changes: the wild tables follow at the next zone the player
+// walks into (EncData_Load), the leaders' parties at their next battle (the decomp's postgame_enc.c)
+#ifdef HOENN_EMERALD
+#define OR_T 64                                   // text 0625: Emerald's rows after its Johto and post-game lines
+#else
+#define OR_T 53                                   // text 0625: after the post-game starters' lines (44-52)
+#endif
+#define LAB_OTHER_TMP 0x8011
+Script_OtherRegions:
+    ActorsPauseAll
+    SEPlay SEQ_SE_MESSAGE
+    h_faceplayer
+    h_goto_if_set FLAG_OTHER_REGIONS, L_OtherOn
+    h_yesno OR_T, LAB_OTHER_TMP                   // Pokémon from faraway regions ... meet them on your journey?
+    h_goto_if_ne LAB_OTHER_TMP, 0, L_OtherNotNow
+    FlagSet FLAG_OTHER_REGIONS
+    h_msgbox (OR_T+1)
+    VMJump L_OtherEnd
+L_OtherNotNow:
+    h_msgbox (OR_T+2)
+    VMJump L_OtherEnd
+L_OtherOn:
+    h_yesno (OR_T+3), LAB_OTHER_TMP             // should only Hoenn's own Pokémon appear again?
+    h_goto_if_ne LAB_OTHER_TMP, 0, L_OtherStays
+    FlagReset FLAG_OTHER_REGIONS
+    h_msgbox (OR_T+4)
+    VMJump L_OtherEnd
+L_OtherStays:
+    h_msgbox (OR_T+5)
+L_OtherEnd:
+    ActorMsgClose
+    h_release
+#else
+Script_OtherRegions:
     VMHalt
 #endif
 

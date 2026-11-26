@@ -18,7 +18,7 @@ import os, sys, math
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from dae import Model
-from buildings import shadow, DOOR_WALL, pc_door_hood
+from buildings import shadow, DOOR_WALL, pc_door_hood, AUTO_DOOR, GYM_DOOR
 from models_slateport import (UP, E, N, PINK, GOLD, GOLD_REP, GREY, POST, BEAM, GLASS, CREST, VENT, TRIM, face, rect,
                               decal, window, walls, flat, rectangle, box_walls, gable_house, gable_ends, gable_roof,
                               barrel, write_models)
@@ -55,7 +55,7 @@ def gamecorner():
     decal(m, CREST, (0, H + 4, Z1 + 4.3), E, UP, 8, 8)
     # canopy over the game's curved sliding door (door_pc 93, its arc's ends on the porch front at z 24): the door
     # stood 10 units out in front of the porch band with nothing over it (door_fix 2026-10-11)
-    pc_door_hood(m, PINK, PINK, 0, Z1, H - 1, H + 2, band_rep=(16, 64))
+    pc_door_hood(m, PINK, PINK, 0, Z1, H - 1, H + 2, band_rep=(16, 64), door=AUTO_DOOR)
     # barrel roof over the whole box, then a row of small windows near the crest
     z0, z1, h = Z0 - 6, Z1 + 4, 22
     barrel(m, PINK, -X - 3, X + 3, z0, z1, H - 2, h, segs=6)

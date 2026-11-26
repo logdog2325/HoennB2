@@ -127,16 +127,35 @@ def shadow(m, x0, x1, z0, z1, y=2.0):
 # door_pc (93) y 2.9 to 29.8, 26.4 wide and bulging 13.8 forward (apicula bounds). Black 2's houses carry 2-6 units of
 # wall over these doors and keep eaves, awnings and skirt roofs above them (b2tools/door_check.py b2). Ours had walls of
 # 22-34 with eaves at 22-32 right in front of the doors: the doors stood in the roof (door_fix, 2026-10-11).
-DOOR_TOP = {259: 32, 260: 32, 261: 32, 164: 32, 165: 33, 236: 33, 93: 29.8, 101: 30.1}
+DOOR_TOP = {259: 32, 260: 32, 261: 32, 164: 32, 165: 33, 236: 33, 93: 29.8, 101: 30.1, 264: 32, 444: 32}
+# Doors that tell buildings apart (map_polish 2026-11-22, user decision 2026-11-22, notes/MAP_POLISH.md point 2): every
+# Center, Mart, Gym and big building had door_pc. Centers keep it; Gyms get Black 2's Humilau Gym door (door_c14_gym,
+# res 444, pack 57: two glass leaves in a shallow V, x -4..20, y 4..32, faces z 15.2-18 from its origin) and Marts and the
+# big buildings Black 2's automatic glass door (door_auto01, res 264, pack 8: a plate x -17..1, y 6..32, face z 2, as the
+# house doors). Both are copied into pack 0 with their records (animations) by data/buildings/polish.json.
+PC_DOOR, AUTO_DOOR, GYM_DOOR = 93, 264, 444
+DOOR_FRONT = {264: 2.0, 444: 18.0}        # the door's front (z from its origin) at its middle
+
+def door_origin_for(door, ox, oz):
+    """(dx, dz) of door model `door` set in the wall that door_pc with origin (ox, oz) stands on: door_pc's origin is
+    the door's centre and 4 units behind its wall (its arc's ends on the wall); a plate (264) stands at wall + 2 with its
+    origin at the plate's right edge (x -17..1: centre + 8), the Gym door at wall - 11 (its leaves 4.2-7 in front of the
+    wall: room for the dark doorway quad 2 units from both) with its origin 8 left of its centre."""
+    if door in (None, PC_DOOR): return ox, oz
+    wall = oz + 4
+    if door == AUTO_DOOR: return ox + 8, wall + 2
+    if door == GYM_DOOR: return ox - 8, wall - 11
+    raise ValueError(door)
 DOOR_WALL = 38            # wall height that holds a 32/33-unit house door with Black 2's lintel over it
 PC_DOOR_ARC = [(-13.2, 4.2), (-10.2, 9.6), (-4.9, 13.0), (0.0, 13.8), (4.9, 13.0), (10.2, 9.6), (13.2, 4.2)]
 PC_DOOR_BACK = 4.2        # door_pc's arc ends stand 4.2 in front of its origin: dz = front wall z - 4 sets them on the wall
 
-def pc_door_hood(m, band, cap, ox, oz, y0=31.0, y1=36.0, out=1.5, band_rep=None):
-    """Canopy over the curved sliding door (door_pc, res 93) whose origin is (ox, oz): a band following the door's arc
+def pc_door_hood(m, band, cap, ox, oz, y0=31.0, y1=36.0, out=1.5, band_rep=None, door=PC_DOOR):
+    """(door other than door_pc: flat_door_hood, same span, map_polish 2026-11-22.) Canopy over the curved sliding door (door_pc, res 93) whose origin is (ox, oz): a band following the door's arc
     `out` units outside it from y0 to y1 and a flat cap at y1 back to the arc's ends (on the wall), as Black 2's own
     Pokemon Center holds this door under its vestibule's canopy. band, cap: Regions; the cap is one copy of its region
     stretched over it and each band segment one cell (16 triangles in all: pack 0 is loaded whole into the field heap)."""
+    if door not in (None, PC_DOOR): return flat_door_hood(m, band, cap, door, ox, oz, y0, y1, out, band_rep)
     pts = arc_offset(ox, oz, out)
     for (xa, za), (xb, zb) in zip(pts, pts[1:]):
         L = math.hypot(xb - xa, zb - za)
@@ -145,6 +164,24 @@ def pc_door_hood(m, band, cap, ox, oz, y0=31.0, y1=36.0, out=1.5, band_rep=None)
     x0, x1 = min(p[0] for p in pts), max(p[0] for p in pts)
     z0, z1 = min(p[1] for p in pts), max(p[1] for p in pts)
     face(m, cap, (x0, y1, 0), (1, 0, 0), (0, 0, -1), [(px - x0, -pz) for px, pz in pts], (x1 - x0, z1 - z0 + 1))
+
+def flat_door_hood(m, band, cap, door, ox, oz, y0, y1, out=1.5, band_rep=None):
+    """A box canopy over a flat door (264 / 444) in the wall door_pc's hood would stand on (door_pc origin (ox, oz)):
+    as wide as that hood (the models' eave bands and panes leave its span free), from the wall out to `out` in front
+    of the door, its underside 2+ over the door's top (b2tools/door_check.py clear), a band on its front and sides and a
+    flat cap (cameras look down: no underside)."""
+    pts = arc_offset(ox, oz, out)
+    x0, x1 = min(p[0] for p in pts), max(p[0] for p in pts)
+    wall = oz + PC_DOOR_BACK
+    dx, dz = door_origin_for(door, ox, oz)
+    front = dz + DOOR_FRONT[door] + out
+    y0 = max(y0, DOOR_TOP[door] + 2.0); y1 = max(y1, y0 + 3.0)
+    h, w, d = y1 - y0, x1 - x0, front - wall
+    rep = lambda L: (max(L, (band_rep or (L, 0))[0]), max(h, (band_rep or (0, h))[1]))
+    rect(m, band, (x0, y0, front), (1, 0, 0), (0, 1, 0), w, h, rep(w))            # front
+    rect(m, band, (x0, y0, wall), (0, 0, 1), (0, 1, 0), d, h, rep(d))             # west side
+    rect(m, band, (x1, y0, front), (0, 0, -1), (0, 1, 0), d, h, rep(d))           # east side
+    rect(m, cap, (x0, y1, front), (1, 0, 0), (0, 0, -1), w, d, (w, d + 1))        # top
 
 def arc_offset(ox, oz, out):
     """door_pc's front arc (left to right) at door origin (ox, oz), pushed `out` units outwards (vertex normals);
@@ -231,9 +268,14 @@ DOOR_PARTS = {        # the closed door's opaque faces (door coordinates, quads 
             ((-20, 30.1, 1.9), (0, 30.1, 1.9), (0, 30.1, -0.2), (-20, 30.1, -0.2))],
     'pc': [((x0, 2.9, z0), (x1, 2.9, z1), (x1, 29.8, z1), (x0, 29.8, z0))
            for (x0, z0), (x1, z1) in zip(PC_DOOR_ARC, PC_DOOR_ARC[1:])],
+    'auto': [((-17, 6, 2), (1, 6, 2), (1, 32, 2), (-17, 32, 2))],                       # door_auto01 (264): one plane
+    'c14gym': [((-4, 4, 15.23), (8, 4, 18), (8, 32, 18), (-4, 32, 15.23)),             # door_c14_gym (444): two leaves
+               ((8, 4, 18), (20, 4, 15.23), (20, 32, 15.23), (8, 32, 18))],
 }
-DOOR_SHAPE = {259: 'plate', 260: 'plate', 261: 'plate', 164: 't1_01', 165: 't1_02', 236: 't1_02', 101: 'r34', 93: 'pc'}
-DOOR_ZFACES = {'plate': (2.0,), 't1_01': (2.0, -1.0), 't1_02': (2.0, 0.0), 'r34': (1.9,), 'pc': (13.0,)}   # (its faces
+DOOR_SHAPE = {259: 'plate', 260: 'plate', 261: 'plate', 164: 't1_01', 165: 't1_02', 236: 't1_02', 101: 'r34', 93: 'pc',
+              264: 'auto', 444: 'c14gym'}
+DOOR_ZFACES = {'plate': (2.0,), 't1_01': (2.0, -1.0), 't1_02': (2.0, 0.0), 'r34': (1.9,), 'pc': (13.0,), 'auto': (2.0,),
+               'c14gym': (15.23,)}   # (its faces
                       # that face the camera within 11 degrees, exterior_check's layers rule: the arc's middle for door_pc)
 DOOR_GLASS = {'t1_01', 't1_02'}
 LAYER_GAP = 2.0            # exterior_layers.MIN_GAP

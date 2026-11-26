@@ -38,6 +38,7 @@ def apply(files):
     mods = []                                    # (src, name, palette, Black 2 set) of the terrain modules' textures
     for f in terrain.modules():
         for name, ts in getattr(f, 'TEXTURES', {}).items():
+            if str(ts).startswith('derived:'): continue     # (made from Black 2's art: patches/polish_textures.py)
             if not isinstance(ts, int):          # 'ext<N>': exterior building texture set a/1/7/4 N (terrain/ship.py)
                 bsets = bsets or narcio.load(files, 174)
             src = sets[ts] if isinstance(ts, int) else bsets[int(ts[3:])]

@@ -369,7 +369,11 @@ waits for that.
   builder key `unblock` (models_interior.py): tiles walkable although Sapphire's collision blocks them. The interiors
   patch leaves out alternate rooms not built in its interiors folder. Black 2 draws a swapped matrix only on a map
   change (its scripts follow MapReplaceSetEvent with MapChangeCore; MapChangeCore takes constants only), so the switch
-  and Wattson scripts end with a fade and a map change to the player's own tile (0478 Sub_MG_Redraw).
+  scripts end with a fade and a map change to the player's own tile (0478 Sub_MG_Redraw). Wattson's win no longer
+  redraws (the v17.0.1 / Emerald v1.0.4 hotfix: that map change left melonDS/Delta black): the beams stay until you
+  leave, and the zone init loads the "off" room on every entry after his defeat (field_bugs 2026-11-25: the hotfix had
+  dropped that too, and Mauville City's OnTransition resets the switch state, so the next visit walled Wattson off with
+  every switch dead: no rematch, no post-battle talk, no TM if the Bag was full).
 - **White dividers** (Dewford Hall, Rustboro Flat 2 1F-3F, Wanda's house: Sapphire tiles 2d7 2df 2e7 2f8 300 308 310):
   they were non-floor tiles inside the room, so the builder put walls round them with Black 2's black wall cap, a black
   slab from the camera. converter/gen_interior_recipes_houses.py now makes them floor + a wall-high block (sides in the

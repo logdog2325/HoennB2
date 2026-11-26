@@ -20,18 +20,18 @@
   {
    "res": 382,
    "model": "work/buildings/lilycove/dept.nsbmd",
-   "door": 93,
-   "dx": 0,
-   "dz": 16,
-   "what": "Lilycove Department Store (9 wide, tall, door in the middle)"
+   "door": 264,
+   "dx": 8,
+   "dz": 22,
+   "what": "Lilycove Department Store (9 wide, tall, door in the middle); map_polish 2026-11-22: Black 2's automatic glass door 264"
   },
   {
    "res": 383,
    "model": "work/buildings/lilycove/contest.nsbmd",
-   "door": 93,
-   "dx": 0,
-   "dz": 16,
-   "what": "Lilycove Contest Hall (7 wide, door in the middle)"
+   "door": 264,
+   "dx": 8,
+   "dz": 22,
+   "what": "Lilycove Contest Hall (7 wide, door in the middle); map_polish 2026-11-22: Black 2's automatic glass door 264"
   },
   {
    "res": 384,
@@ -68,10 +68,10 @@
   {
    "res": 388,
    "model": "work/buildings/mossdeep/space.nsbmd",
-   "door": 93,
-   "dx": 0,
-   "dz": 20,
-   "what": "Mossdeep Space Center (9 wide, 8 rows, door in the middle)"
+   "door": 264,
+   "dx": 8,
+   "dz": 26,
+   "what": "Mossdeep Space Center (9 wide, 8 rows, door in the middle); map_polish 2026-11-22: Black 2's automatic glass door 264"
   },
   {
    "res": 389,

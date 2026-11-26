@@ -67,9 +67,14 @@ Script_None:
 
     .macro MG_SHOW_LAYOUT reload        // the layout for the current state (zone init: reload 0; a switch: 1)
 #if defined(MG_EVENT_ALT) && defined(MG_EVENT_OFF)
-#if 0                                   // hotfix (Emerald v1.0.4 2026-10-14, all versions v17.0.1 2026-10-15; Discord: black screen
-    h_goto_if_set FLAG_DEFEATED_MAUVILLE_GYM, .Lmg_off\@   // after Wattson's TM on melonDS/Delta): the all-beams-off layout is never used;
-#endif                                  // the beams stay as they were
+// Wattson beaten: every beam off (OnLoad -> MauvilleGymDeactivatePuzzle / MauvilleGymSpecial3), set by the zone init on
+// every later entry, before the field opens (field_bugs 2026-11-25). The v17.0.1 / Emerald v1.0.4 hotfix had turned this
+// off together with the post-win redraw (the black screen after Wattson's TM on melonDS/Delta), so the beams stayed as
+// they were; but Mauville City's OnTransition clears FLAG_MAUVILLE_GYM_BARRIERS_STATE, so on the next visit the Gym
+// came back in its first layout, which walls Wattson off, with every switch dead (Discord: "Wattson's rematch: the
+// gates don't switch"). Only the zone init reaches this branch (the switches do nothing once he is beaten, and the
+// win itself leaves the layout alone: L_MG_SetGymTrainers).
+    h_goto_if_set FLAG_DEFEATED_MAUVILLE_GYM, .Lmg_off\@
     MapReplaceSetEvent MG_EVENT_OFF, 0, 0
     h_goto_if_set FLAG_MAUVILLE_GYM_BARRIERS_STATE, .Lmg_alt\@
     MapReplaceSetEvent MG_EVENT_ALT, 0, \reload
@@ -120,8 +125,10 @@ MG_Wattson:                         // trainerbattle_single TRAINER_WATTSON, ...
     h_setflag FLAG_PETALBURG_MART_EXPANDED_ITEMS
 L_MG_SetGymTrainers:
     h_set_gym_trainers 3            // Kirk, Shawn, Ben and Vivian count as beaten
-    MG_SHOW_LAYOUT 1                // MauvilleGymSpecial3 (every beam off) + DrawWholeMapView (drawn at the end:
-    h_playse SE_UNLOCK              // Sub_MG_Redraw)
+    // MauvilleGymSpecial3 (every beam off) + DrawWholeMapView: Black 2 would draw it only after a map change, and the
+    // redraw map change here was the black screen (hotfix): the beams stay as they are until you leave (the layout
+    // that let you reach Wattson leads back to the door); the zone init shows every beam off from the next entry on
+    h_playse SE_UNLOCK
     WorkSetConst MG_REDRAW, 1
 L_MG_GiveShockWave:                 // MauvilleCity_Gym_EventScript_GiveShockWave
     h_giveitem ITEM_TM101           // Gen 3 TM34 Shock Wave: the new TM101 (b2tools/patches/new_tms.py)

@@ -1,12 +1,147 @@
-# Map polish: audit and plan (map_polish agent, 2026-11-22)
+# Map polish: audit, plan and fixes (map_polish agent, 2026-11-22)
 
 Why: a public video review of Emerald NDS v3.1 ("A Flawed Masterpiece", 2026-11-19) called rough mapping the game's
-biggest flaw. This is phase 1: find, measure, rank. Nothing in the game data was changed. Measured on the released
+biggest flaw. Phase 1 (from "In plain words" on): find, measure, rank, nothing changed. Phase 2 (next): the fixes. Measured on the released
 v20.2 (Sapphire/Ruby, sr-next 8a411487, ~/HoennB2_lead/work/world_rel) and Emerald v3.2 (main e73bc25a,
 ~/HoennB2_em/work/world_emerald) builds; screenshots from APFS clones of release/Pokemon_Emerald_NDS_v3.2.nds and
 release/Pokemon_Sapphire_NDS_v20.2.nds in headless DeSmuME (muted). Ruby shares Sapphire's world (notes/RUBY.md).
 
-## In plain words
+## Phase 2: the fixes (branch map-polish, ~/HoennB2_polish, 2026-11-22)
+
+The user's answers: notes/DECISIONS.md (64019ddf). Done for all three versions (Ruby uses Sapphire's world and building
+pack). No ROM was built: the worktree rebuilt the building models, both worlds (work/world_rel, work/world_emerald) and
+the four waterfall caves; the two code patches were tested by patching RAM in DeSmuME on clones of the v20.2 / v3.2
+ROMs. Everything below is in the builder, the building pack, the world/rooms inputs and two new patch files; nothing
+in src/field_scripts, scenes, water.py or the ice/current textures.
+
+### In plain words
+- **People stay on screen at the invisible weather lines** (Routes 123, 119, 113, 111, Jagged Pass, Mt. Pyre, Emerald's
+  Safari Zone): nobody vanishes and comes back any more. Weather, music and the banner still change there.
+- **Twelve busy area lines moved** a few tiles to where nobody is on screen when you cross them (Rustboro/104,
+  Routes 121/122, Mauville/110 and /111, Routes 133/134, Slateport/109 and /110, Verdanturf/117, Mossdeep/125,
+  Fallarbor/114, Fortree/120, Oldale/101). The banner, music and wild Pokémon change a few tiles earlier or later there.
+- **Doors**: every Gym has Humilau Gym's door, every Mart and big building (Department Store, Museum, Game Corner,
+  Contest Hall, Space Center, Devon, Safari Zone, League, Battle Tower, PWT) Black 2's automatic glass door, with a flat
+  canopy; Centers keep their Poké Ball door. The Mart's roof no longer has the Center's Poké Ball.
+- **Signs are one tile wide**: you can no longer stand inside a signboard.
+- **Sand and desert meet grass softly**: Black 2's grass-tuft edge strip, drawn from Black 2's own path-edge art in
+  each season's colours, instead of a hard stair-step line (sand towns and paths, beaches, Route 111's desert).
+- **Cave waterfalls** (Meteor Falls, Victory Road) are Black 2's waterfall sheet with side streaks, spray at the foot
+  and falling drops, not a blue wall. Meteor Falls' entrance has no white slab and shows less black beside it.
+- **Riding the Bike**, map pieces load four times faster, so buildings no longer pop in at the top of the screen.
+- Smaller: Route 109's beach chairs are low enough to walk over; walkable rock (Route 117) has no rock drawn on it;
+  rocks keep 2 units off cliff faces (melonDS flicker).
+
+### What changed (commits on map-polish)
+| Fix (plan #) | Commit | Where | Checked |
+|---|---|---|---|
+| A1 weather lines keep their people | 9f645f89 | b2tools/patches/zone_keep_people.py + .c (ITCM, 128 B: two bl's in ov036 Field_SwapZoneByMatrix; same entity file as the zone left = keep the actors, no respawn), rebuild_slice.sh | DeSmuME RAM test on a v20.2 clone: Route 123's line keeps the man and all berry trees (after_p4_weather_line_route123_s202.png); a round trip keeps the actors' spawn zone; talking unchanged |
+| A2 twelve lines moved | 8ec993d2 | data/zone_edge_moves.json (per version), world.py zone_edge_moves (first in zone_rects, so ZoneLookup and every converter see them), outdoor_check `zone` accepts them; HOENN_ZONE_MOVES=0 turns them off | line_moves.py (no event, sign, trigger, warp or tall grass of the old zone in a moved band; every band holds one zone only); popin_npc.py before/after below |
+| B doors, B2 Mart emblem | 3731675b | buildings.py (door_origin_for, flat_door_hood), models_*.py, data/buildings/*.json, polish.json imports door_auto01 (264, pack 8) and door_c14_gym (444, pack 57) into pack 0, area2_buildings.py | door_check: 0 findings (3 porch doors accepted); outdoor_check bld 0; pack 0 381,772 B, menu-save field heap keeps ~19,936 B (> 10 KB); the imported records carry no texture-pattern animation (anim_tex_check unaffected); after_p2_doors_models_offline.png (door_check's renders; the area previews draw the imported doors black, a gap of that offline renderer) |
+| C one-tile signboards | 3731675b, 8ec993d2 | models_polish.py: sign01/02/04 (151/152/154), board and shadow 22 units wide on the tile's centre (Black 2's board 26, x -13..13: 5 units over each neighbour), same res ids | walkthrough_check: sign tiles 198 -> 0 (S/R), 234 -> 0 (Emerald) |
+| D1 soft sand/desert edges | 1e672f3c, 8ec993d2 | terrain/ground.py draw_grass_edges (a decal 4 units over the sand, 2 clear of the shadows and tall-grass layers at 2 and 6, drawn 1.5 further south so the camera sees it where a decal at 2 would be; straight runs one quad, corners 2x2 as Black 2's path_tile), patches/polish_textures.py (michi01a_es / _ed in area 2's four seasonal sets, made from Black 2's michi01a and the sand), world.py chunk_fit (below) | outdoor_check fast kinds clean (tex 1: Sky Pillar's, as before); layer: the decals clear of the shadows (below); previews after_p2_petalburg_doors_signs_edges_sr.png, after_p2_route111_desert_edges_sr.png |
+| E1 cave waterfalls, E3 Meteor Falls entrance | 64cad1a0 | models_cave.py, models_cave_levels.py, data/cave_layouts/_looks.json (d0), MeteorFalls_1F_1R(_Emerald).json | caves_check: the same findings as before on all four caves (a stretched rock-face texture, small holes: pre-existing); chunks <= 110,148 B; after_p5_meteorfalls_fall_offline_sr.png |
+| F rock cards off cliffs | 8ec993d2 | world.py clear_tree_layers moves rock01 / searock1.1 cards like tree parts | outdoor_check layer (below) |
+| G beach chairs, walkable rock | 1e672f3c | terrain/ground.py | walkthrough_check: chairs 6 -> 0 / 17 -> 0, rocks 7 -> 4 / 11 -> 8 (S/R / Emerald; the rest: Route 125's low sea rocks) |
+| H chunk streaming | 75b0dc20 | patches/chunk_stream.py: streamerBufSize 0x800 -> 0x2000 (one byte in ov036) | DeSmuME RAM test on a v3.2 clone, Route 117 -> Mauville on the Bike: the Gym and Game Corner scroll in (after_p4_bike_chunk_stream_e32.png) |
+
+**The chunk buffer and the cracks fix.** The edge decals cost triangles, and the fullest cells (Mossdeep, Route 120/121)
+went over 110,600 B, where world.py chunk_fit gives back crack protection. The decals now yield first: they are left
+out of terrain/tjunction.py's splits (a crack in a decal shows the sand under it), and a cell over the limit draws its
+corner tiles as one quad (or one triangle) each, then drops its water seams (the least of the cracks fix, which always
+went first), then draws no edges at all, and only then gives back T-junction splits or the under-floor as before
+(a cell that must give those back anyway keeps cheap edges if they fit there). World reports, against v20.2 / v3.2:
+
+| Cell | Sapphire/Ruby | Emerald |
+|---|---|---|
+| Route 119 (10, 2), Route 112 (7, 3) | as before (no T-junction splits, no under-floor); cheap edges | the same |
+| Route 120 north (13, 2) | cheap edges, **no water seams** (v20.2: full) | cheap edges, full |
+| Route 120/121 (13, 4) | as before (no water seams); **no sand edges** | the same |
+| Route 111 (8, 5) | - | as before (no T-junction splits); cheap edges |
+| Mossdeep (22, 5) | full; **no sand edges** | full; **no sand edges** |
+| Mossdeep (23, 5) | as before (no T-junction splits); **no sand edges** | as before; cheap edges |
+| Mossdeep (22, 6), Sootopolis (1, 1) | as before | as before |
+
+So the crack protection is the same as in the releases everywhere except Sapphire/Ruby's Route 120 north cell, which
+gives its water seams to the edges; and the sand edges are missing in the middle of Mossdeep (one cell in Emerald,
+two in Sapphire/Ruby) and in one cell of Route 120/121, where nothing is left in the chunk buffer even for the cheap
+ones. Those cells need a leaner ground mesh (also what would give the other cells their crack protection back).
+
+### Numbers before / after (the same tools as phase 1, work/agents/map_polish/out/*_after.*)
+| | Sapphire/Ruby v20.2 -> map-polish | Emerald v3.2 -> map-polish | Tool |
+|---|---|---|---|
+| Zone lines (directed) where people pop in view | 98 -> 71 (87 found, 16 of them weather lines kept by zone_keep_people) | 104 -> 74 (94, 20 weather lines) | popin_npc.py |
+| ... map-edge lines with 4+ people on screen | 9 -> 6 | 12 -> 6 | popin_npc.py |
+| People vanishing at the worst weather line (Route 123) | 26 -> 0 | 30 -> 0 | DeSmuME RAM test (S/R), same patch |
+| Non-Center buildings with the Center's door | 30 -> 0 | 33 -> 0 | data/buildings (door 93: only the Center model) |
+| Signboard tiles you can stand in | 198 -> 0 | 234 -> 0 | walkthrough_check.py |
+| Beach chairs / rocks you walk through | 6 / 7 -> 0 / 4 | 17 / 11 -> 0 / 8 | walkthrough_check.py |
+| melonDS: surfaces under 2 units apart (outdoor_check layer, open) | 66 -> 65 | 108 -> 106 | outdoor_check.py layer |
+| Cells that give back crack protection | 6 -> 7 (one gives water seams only) | 8 -> 8 (same levels) | world reports chunk_fit |
+| Chunk streaming per frame | 2 KB -> 8 KB | the same | patches/chunk_stream.py |
+
+The layer list in detail. Gone: a signboard against a Mauville house wall (176, 214), a sign's shadow in Route 111's
+tall grass (232, 66). Fewer samples, same spots: a signboard by Dewford Gym's roof (60 -> 30, gap 0.69), two
+planters (20 -> 10), Petalburg Woods' sign shadows in tall grass (18 -> 8), Emerald's Battle Tower sign by its wall
+(10 -> 5). The rock card at Route 103: 0.66 -> 1.69 from its cliff. The water-seam sheets at
+Route 120 (416, 78) are gone with that cell's water seams (S/R, above). New and small: a signboard 0.31 from
+Slateport's pier (261, 371) and 1.31 from a cliff at Lilycove (546, 137) (Emerald also (174, 203)), one tree shadow
+over a sand edge on Route 117 (227, 209, 8 samples). Holes 9 / 10 and back faces 254 / 320: as before.
+Outputs: work/agents/map_polish/out/*_after.* (main repo).
+
+### Not done, and why
+- **E2 tall outdoor waterfalls** (Route 114, Route 119, Ever Grande, Emerald's Frontier and Safari Zone). Raising the
+  rivers is fine by the user, but the levels are not just low, they are inverted: the water above Route 114's fall is
+  at -8 and the pool below at 24, Ever Grande's -24 above / -8 below; Route 119 and the Frontier are 8 / 8; only the
+  Safari Zone drops (56 -> 24). terrain/heights.py solves each water body to its shores (level_water), so a real drop
+  means new rules there for the banks, the paths down to them and the surf-start limits, then walk_diff and surf/
+  Waterfall tests on a ROM in every version. That is its own M-L job with ROM tests; the plan is in the fix table (E2).
+- **Water-layer flicker** (waterfall pieces 0.5-1.5 over the ground, foam over rock tops, sea_mizu1 sheets 1 apart):
+  terrain/water.py, which the currents/ice work is changing now; left for after that merges.
+- **D2 rock tops, D3 map-edge clean-up, A3 sprite preload**: not in this round's list.
+- **Crack protection back in the full cells** (F), and the sand edges in Mossdeep's middle: both need a leaner ground
+  mesh in those 7-8 cells (the T-junction splits alone add ~330 triangles to Mossdeep's (22, 5)); not started. This
+  round makes the new edges yield to the cracks fix everywhere but one cell's water seams.
+- **House backs on walk-behind roof rows**: by design: the player walks behind the house there, as in Gen 3, and the
+  house hides the back. **Emerald's Frontier stand-ins**: the proper Frontier models are planned separately.
+  **Route 125's low sea rocks** (4 tiles of foam you can wade through): kept as Sapphire draws them.
+- Lines not moved: Slateport/134, Lilycove/124, Littleroot/101 and Pacifidlog/131 are crossed on the water or by
+  Littleroot's own people, so no band a few tiles deep empties the screen (line_moves.py: no gain or 1).
+
+### Test plan for the combined builds
+Static (no emulator): build_rom's own checks, plus outdoor_check (fast kinds, layer, view), door_check, walk_diff,
+caves_check (MeteorFalls_1F_1R, VictoryRoad_B2F and _Emerald), rooms_check, script_check, anim_tex_check, npc_check, the
+field-heap line (> 10 KB) and the world reports' chunk_fit lines (as above). walk_diff, rooms_check, script_check,
+anim_tex_check and npc_check read a ROM, so they were not run here (the worktree builds none); outdoor_check,
+door_check (models) and caves_check were. Expected: zone_keep_people and chunk_stream applied in the patch log (both
+check their bytes and refuse to patch otherwise). In game (DeSmuME first, then melonDS):
+1. Every weather line both ways, standing still on it and walking: Route 123 (berry trees, the man), Route 119 both
+   parts (Kecleon and the weather), Route 113's ash line, Route 111's sandstorm, Jagged Pass, Mt. Pyre outside,
+   Emerald's Safari Zone (the step counter). Save on a part, reload, cross again; Fly in and out.
+2. The twelve moved lines both ways: the banner and music change, the wild Pokémon of the right route in the grass
+   beyond, no person or sign lost (Rustboro/104, Routes 121/122, Mauville/110 and /111, Routes 133/134, Slateport/109
+   and /110, Verdanturf/117, Mossdeep/125, Fallarbor/114, Fortree/120, Oldale/101).
+3. Doors: enter and leave a Center, a Mart, a Gym, the Department Store, the Museum, the Contest Hall, the League,
+   the Battle Tower: the door opens and closes, no gap or black square round it.
+4. Signs: read one from below; walk beside a few (Mauville, Rustboro). Sand edges by the Centers and signs
+   (Petalburg, Dewford, Slateport's beach): no flicker in melonDS.
+5. Meteor Falls 1F (both ways through the Route 114 entrance, up the falls with Waterfall) and Victory Road B2F.
+6. Bike east from Route 117 into Mauville, down Route 110's Cycling Road, Route 119: nothing pops in; no slowdown.
+
+### For the user's eye in melonDS
+- The sand edges: Petalburg, Dewford, Mossdeep, Route 109's beach, Route 111's desert, in each season (the tufts take
+  each season's colours). Does the strip read like Black 2's path edges? Any line or flicker along it?
+- The cave waterfall: Black 2's cave area has no animation for this sheet, so it stands still while the drops and
+  spray move. Acceptable, or would you rather keep the old blue pool sheet in caves?
+- The new doors' look and their open/close animation; the Mart without the emblem.
+- Riding the Bike past big towns (the 8 KB-a-frame streaming): any slowdown or stutter in melonDS / on a DS.
+- Flicker and cracks where it was reported (Route 103's rock by the cliff, Slateport's square), along the water at
+  Route 120's north end in Sapphire/Ruby (its water seams gave way to the sand edges), and the few signboards still
+  close to a roof, planter or pier (Dewford Gym, Petalburg, Slateport's beach).
+- Mossdeep: its middle has no sand edges (no room in the chunk buffer) while the rest of the town and the other sand
+  towns have them. Does it read uneven, or is it fine?
+
+## In plain words (phase 1: the audit)
 
 What the reviewer saw is real, and we found what causes each part:
 

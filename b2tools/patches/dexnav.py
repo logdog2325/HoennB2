@@ -15,7 +15,9 @@ apply_code(code): the config: the text file, the views' and snapshots' first fil
 
 The save's order (a search-level byte per species in the Dream Radar block's unused bytes, include/save/cygnus_save_control.h):
 the Hoenn Pokédex #1-#202, then EXTRAS. Saved bytes follow this order, so it never changes: a new wild species outside the
-Hoenn dex is APPENDED to EXTRAS (the build stops on one that is missing). 230 at most.
+Hoenn dex is APPENDED to EXTRAS (the build stops on one that is missing). 230 at most. The other-regions Pokémon (Gen 4
+and 5, converter/gen_other_regions.py's twins; ~110 species, more than the 10 bytes left) are outside it: no saved search
+level, so they always search at level 0 (dexnav.c SaveIndex -1; notes/OTHER_REGIONS_PLAN.md "As built").
 """
 import glob, json, os, re, struct, sys
 
@@ -109,6 +111,8 @@ def save_order():
     species = _generated('species')
     wild = set()
     for p in version.overlay(os.path.join(ROOT, 'src', 'encounters'), '*.s'):
+        if re.search(r'_(or|orpg)_', os.path.basename(p)):
+            continue                    # (other regions: their Gen 4/5 species have no saved search level, they search at 0)
         group = None
         for line in open(p):
             line = line.strip()

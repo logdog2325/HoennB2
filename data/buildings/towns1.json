@@ -4,10 +4,10 @@
   {
    "res": 320,
    "model": "work/buildings/petalburg/gym.nsbmd",
-   "door": 93,
-   "dx": 8,
-   "dz": 20,
-   "what": "Gym (generic, every Hoenn town; place with front 24)"
+   "door": 444,
+   "dx": 0,
+   "dz": 13,
+   "what": "Gym (generic, every Hoenn town; place with front 24); map_polish 2026-11-22: Black 2's Humilau Gym door 444"
   },
   {
    "res": 321,
@@ -76,10 +76,10 @@
   {
    "res": 329,
    "model": "work/buildings/rustboro/devon.nsbmd",
-   "door": 93,
-   "dx": 0,
-   "dz": 0,
-   "what": "Devon Corporation (placed as a prop: no plan footprint)"
+   "door": 264,
+   "dx": 8,
+   "dz": 6,
+   "what": "Devon Corporation (placed as a prop: no plan footprint); map_polish 2026-11-22: Black 2's automatic glass door 264"
   },
   {
    "res": 330,

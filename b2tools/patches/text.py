@@ -27,7 +27,8 @@ def apply(files):
     extras += [p for p in os.environ.get('HOENN_EXTRA_TEXT', '').split(':') if p]   # converter/gen_key_items.py
     if not b2decomp.c_on():                                                   # the followers' question and lines need
         extras = [p for p in extras if os.path.basename(p) not in   # our C (notes/FOLLOWERS.md, notes/DEXNAV.md; the
-                  ('overrides_followers.json', 'overrides_dexnav.json', 'overrides_safari.json')]   # Safari Zone's: 1138's header)
+                  ('overrides_followers.json', 'overrides_dexnav.json', 'overrides_safari.json',   # Safari Zone's: 1138's header;
+                   'overrides_other_regions.json')]                     # Birch's eighth question: notes/OTHER_REGIONS_PLAN.md)
     for extra in extras:                                                      # --install); HOENN_EXTRA_TEXT=a.json:b.json
         for name, lines in json.load(open(extra, encoding='utf-8')).items():  # adds files for a test build
             if name != '_doc': overrides.setdefault(name, {}).update(lines)
@@ -104,7 +105,8 @@ def fixed_slots(files):
     for i, (e, v) in enumerate(zip(entries, vanilla)):
         slot = (len(v) + 64 + len(v) // 16 + 3) & ~3
         slot += SLOT_EXTRA.get(i, 0)
-        if i == 54 and b2decomp.c_on(): slot += 128   # the seventh question (overrides_followers.json); off: the old layout
+        if i == 54 and b2decomp.c_on(): slot += 128 + 384   # the seventh and eighth questions (overrides_followers.json,
+        # overrides_other_regions.json: notes/OTHER_REGIONS_PLAN.md); off: the old layout
         if len(e) > slot: over.append(f'{i:04d}: {len(e)} B > slot {slot}')
         else: entries[i] = e + bytes(slot - len(e))
     if over:

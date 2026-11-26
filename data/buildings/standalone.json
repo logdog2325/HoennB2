@@ -28,18 +28,18 @@
   {
    "res": 473,
    "model": "work/buildings/standalone/btower.nsbmd",
-   "door": 93,
-   "dx": 0,
-   "dz": 16,
-   "what": "Battle Tower (13 wide, sliding door in the middle)"
+   "door": 264,
+   "dx": 8,
+   "dz": 22,
+   "what": "Battle Tower (13 wide, sliding door in the middle); map_polish 2026-11-22: Black 2's automatic glass door 264"
   },
   {
    "res": 474,
    "model": "work/buildings/standalone/safari.nsbmd",
-   "door": 93,
-   "dx": -40,
-   "dz": 16,
-   "what": "Safari Zone entrance from inside the zone (10 wide, door in column 2)"
+   "door": 264,
+   "dx": -32,
+   "dz": 22,
+   "what": "Safari Zone entrance from inside the zone (10 wide, door in column 2); map_polish 2026-11-22: Black 2's automatic glass door 264"
   },
   {
    "res": 475,
@@ -148,10 +148,10 @@
   {
    "res": 488,
    "model": "work/buildings/standalone/pwt.nsbmd",
-   "door": 93,
-   "dx": 0,
-   "dz": 20,
-   "what": "The PWT's entrance on the Battle Tower island (3 wide, sliding door in the middle; its door leads into Black 2's PWT lobby, zone 192; battle_tower 2026-10-08)"
+   "door": 264,
+   "dx": 8,
+   "dz": 26,
+   "what": "The PWT's entrance on the Battle Tower island (3 wide, sliding door in the middle; its door leads into Black 2's PWT lobby, zone 192; battle_tower 2026-10-08); map_polish 2026-11-22: Black 2's automatic glass door 264"
   }
  ]
 }

@@ -109,16 +109,27 @@ def _pack0_records():
         out[res] = (dict(door=door, dx=dx, dy=dy, dz=dz), secs[n + i])
     return out
 
-def _retail_dae(res, bmd):
-    """Black 2's own pack-0 model res as DAE (apicula, cached)."""
+def _pack_record(pack, res):
+    """(info dict, bmd bytes) of res in Black 2's exterior pack `pack`."""
     import b2files
-    d = os.path.join(CACHE, f'p0_{res}')
+    packs = b2files.narc_entries(b2files.arc_path(FILES, 225))
+    _, secs = b2files.gf_container(packs[pack]); n = len(secs) // 2
+    for i in range(n):
+        r, typ, door, dx, dy, dz = struct.unpack_from('<HHHhhh', secs[i], 0)
+        if r == res: return dict(door=door, dx=dx, dy=dy, dz=dz), secs[n + i]
+    raise KeyError((pack, res))
+
+def _retail_dae(res, bmd, pack=0):
+    """Black 2's own pack-0 model res as DAE (apicula, cached); pack: a model imported from another exterior pack
+    (data/buildings/*.json "imports", map_polish 2026-11-22), with that pack's textures."""
+    import b2files
+    d = os.path.join(CACHE, f'p0_{res}' if not pack else f'p{pack}_{res}')
     dae = [os.path.join(d, 'dae', f) for f in (os.listdir(os.path.join(d, 'dae')) if os.path.isdir(os.path.join(d, 'dae')) else [])
            if f.endswith('.dae')]
     if dae: return dae[0]
     os.makedirs(d, exist_ok=True)
     open(os.path.join(d, 'm.nsbmd'), 'wb').write(bmd)
-    open(os.path.join(d, 't.nsbtx'), 'wb').write(b2files.building_textures(FILES, 0))
+    open(os.path.join(d, 't.nsbtx'), 'wb').write(b2files.building_textures(FILES, pack))
     subprocess.run([APICULA, 'convert', os.path.join(d, 'm.nsbmd'), os.path.join(d, 't.nsbtx'), '-o',
                     os.path.join(d, 'dae'), '-f', 'dae', '--overwrite'], capture_output=True)   # (an emptied cache dir: apicula
                                                                                    # refuses to write into it otherwise)
@@ -135,6 +146,10 @@ def registry():
     for res, (info, bmd) in retail.items():
         _MODELS[res] = dict(retail=True, bmd=bmd, door=info['door'], dx=info['dx'], dz=info['dz'], what=f'retail {res}')
     for g in groups():
+        for imp in json.load(open(os.path.join(ROOT, 'data', 'buildings', f'{g}.json'))).get('imports', []):
+            info, bmd = _pack_record(imp['pack'], imp['res'])          # (another pack's Black 2 model, map_polish)
+            _MODELS[imp['res']] = dict(retail=True, bmd=bmd, pack=imp['pack'], door=info['door'], dx=info['dx'],
+                                       dz=info['dz'], what=imp.get('what', f"pack {imp['pack']} res {imp['res']}"))
         for m in json.load(open(os.path.join(ROOT, 'data', 'buildings', f'{g}.json')))['models']:
             path = m['model'][:-5] + 'dae'                 # (HOENN_BUILDINGS_DIR: models built elsewhere)
             if os.environ.get('HOENN_BUILDINGS_DIR'): path = path.replace('work/buildings', os.environ['HOENN_BUILDINGS_DIR'])
@@ -147,7 +162,7 @@ def model_parts(res):
     if res in _PARTS: return _PARTS[res]
     r = registry().get(res)
     if r is None: _PARTS[res] = []; return []
-    path = r['dae'] if not r['retail'] else _retail_dae(res, r['bmd'])
+    path = r['dae'] if not r['retail'] else _retail_dae(res, r['bmd'], r.get('pack', 0))
     _PARTS[res] = load_dae(path) if path and os.path.exists(path) else []
     return _PARTS[res]
 

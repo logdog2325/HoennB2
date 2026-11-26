@@ -14,7 +14,7 @@ import os, sys, math
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from dae import Model
-from buildings import Region, rect, decal, box_walls, face, slope, gable_roof, skirt_roof, shadow, DOOR_WALL, pc_door_hood
+from buildings import Region, rect, decal, box_walls, face, slope, gable_roof, skirt_roof, shadow, DOOR_WALL, pc_door_hood, AUTO_DOOR, GYM_DOOR
 from models_lilycove import (UP, E, UW, GLASS, CREST, GREY, WHITE, PURE, DARK, wrect, wface, flat, walls, polygon,
                              wfrustum, write_models)
 
@@ -94,7 +94,7 @@ def space_center():
     rect(m, GREY, (-18, 30, T), E, UP, 36, 6, rep=(36, 4))
     rect(m, GREY, (18, 0, T), (0, 0, -1), UP, 4, 36, rep=(4, 34)); rect(m, GREY, (-18, 0, F), (0, 0, 1), UP, 4, 36, rep=(4, 34))
     flat(m, GREY, [(-18, T), (18, T), (18, F), (-18, F)], 36, rep=(36, 4))
-    pc_door_hood(m, GREY, GREY, 0, T - 4, 31, 35, band_rep=(36, 4))
+    pc_door_hood(m, GREY, GREY, 0, T - 4, 31, 35, band_rep=(36, 4), door=AUTO_DOOR)
     # roof: green panes, grey rim, two dishes
     flat(m, ROOFPANE, [(-hw, F), (hw, F), (hw, B), (-hw, B)], H, rep=(46, 54))
     rect(m, GREY, (-hw - 1, H - 2, F + 1.0), E, UP, 2 * hw + 2, 4, rep=(40, 4))

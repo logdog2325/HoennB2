@@ -1,0 +1,55 @@
+{
+ "_doc": "map_polish (2026-11-22; notes/MAP_POLISH.md, user decision 2026-11-22 in notes/DECISIONS.md): doors that tell buildings apart and one-tile signboards. imports: Black 2 models of other exterior packs copied into pack 0 with their records (patches/area2_buildings.py): door_auto01 (264, pack 8: the automatic glass door of Black 2's labs and Pal Park) for Marts and the big buildings, door_c14_gym (444, pack 57: Humilau Gym's door) for Gyms; their textures below. The buildings' registries (slice, towns1-5, standalone) point their door records at them (buildings.door_origin_for). models: Black 2's signboards sign01/02/04 (151, 152, 154) centred and 22 units wide instead of 30 (b2tools/models_polish.py), same res ids.",
+ "models": [
+  {
+   "res": 151,
+   "model": "work/buildings/polish/sign01.nsbmd",
+   "door": 65535,
+   "dx": 0,
+   "dz": 0,
+   "what": "Black 2's sign01 one tile wide (b2tools/models_polish.py; map_polish 2026-11-22)"
+  },
+  {
+   "res": 152,
+   "model": "work/buildings/polish/sign02.nsbmd",
+   "door": 65535,
+   "dx": 0,
+   "dz": 0,
+   "what": "Black 2's sign02 one tile wide (b2tools/models_polish.py; map_polish 2026-11-22)"
+  },
+  {
+   "res": 154,
+   "model": "work/buildings/polish/sign04.nsbmd",
+   "door": 65535,
+   "dx": 0,
+   "dz": 0,
+   "what": "Black 2's sign04 one tile wide (b2tools/models_polish.py; map_polish 2026-11-22)"
+  }
+ ],
+ "imports": [
+  {
+   "res": 264,
+   "pack": 8,
+   "what": "door_auto01: Black 2's automatic glass door"
+  },
+  {
+   "res": 444,
+   "pack": 57,
+   "what": "door_c14_gym: Humilau Gym's door"
+  }
+ ],
+ "textures": [
+  [
+   "ext08",
+   "door_auto01"
+  ],
+  [
+   "ext57",
+   "door_c14gym1"
+  ],
+  [
+   "ext57",
+   "door_c14gym2"
+  ]
+ ]
+}

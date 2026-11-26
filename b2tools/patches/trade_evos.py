@@ -159,7 +159,20 @@ def apply(files):
         raise SystemExit(f'trade_evos: shop list {shop["id"]} is not Sapphire\'s {shop["label"]}: put trade_evos '
                          f'after shops in the patch list')
     lists[f] = struct.pack(f'<{len(cur)}H', *cur)
-    cnt = bytearray(counts[0]); cnt[f] = len(cur); counts[0] = bytes(cnt)
+    cnt = bytearray(counts[0]); cnt[f] = len(cur)
+    # with Birch's "other regions" answer the clerk sells shop "other_regions" id (b2tools/shops_rooms.py: by
+    # FLAG_OTHER_REGIONS, as Sapphire's bigger marts by their flags): this list + its items (notes/OTHER_REGIONS_PLAN.md)
+    other = shop.get('other_regions')
+    if other:
+        fo = other['id'] + 6
+        assert 32 < fo < 79 and fo != 77 and not lists[fo] and cnt[fo] == 0, \
+            f'trade_evos: shop id {other["id"]}: list file {fo} is not an empty one (77 and 79 are fairy.py\'s)'
+        more = cur + [C[x] for x in other['add']]
+        assert len(more) <= 45 - 2, f'trade_evos: {len(more)} items (+2 Fairy items): the shop screen shows 45 at most'
+        lists[fo] = struct.pack(f'<{len(more)}H', *more)
+        cnt[fo] = len(more)
+        out.append(f'shop {other["id"]} (the same clerk with the other regions) = shop {shop["id"]} + {other["add"]}')
+    counts[0] = bytes(cnt)
     narcio.save(files, ARC_SHOP, lists); narcio.save(files, ARC_SHOP_COUNT, counts)
     size0 = os.path.getsize(arc_path(VANILLA, ARC_SHOP))
     # this list (evo_items 2026-11-01) and an Emerald build's own lists (shops.py "extra": frontier_center 2026-10-20) grow

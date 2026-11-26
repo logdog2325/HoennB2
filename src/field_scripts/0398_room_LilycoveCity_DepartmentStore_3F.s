@@ -72,6 +72,16 @@ Script_5:                                      // clerk woman_4 (10,2), Sapphire
     VMStackPush 0x8000
     VMStackPush 0x8001
     WorkSet 0x8000, 15                  // LilycoveCity_DepartmentStore_3F_Pokemart_StatBoosters
+#ifdef HOENN_OTHER_REGIONS                 // (data/trade_evos.json "other_regions"; notes/OTHER_REGIONS_PLAN.md)
+    VMStackPushFlag FLAG_OTHER_REGIONS
+    VMStackPushConst 1
+    VMStackCmp CMP_NE                   // (CMP_STACK jumps when the compare is false: NE = flag set)
+    VMJumpIf CMP_STACK, L_Shop5_Other
+    VMJump L_Shop5_OtherOpen
+L_Shop5_Other:
+    WorkSet 0x8000, 72                 // LilycoveCity_DepartmentStore_3F_Pokemart_StatBoosters + the other regions' items
+L_Shop5_OtherOpen:
+#endif
     WorkSet 0x8001, 1
     RTCallGlobal 10110
     VMStackPop 0x8001

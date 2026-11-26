@@ -63,7 +63,11 @@ User request: "build the Trick House for all three versions, faithful per versio
   until VAR_TRICK_HOUSE_PUZZLE_n_STATE is 2 (ObjInitWarpGPos), and moved back when the lock opens.
 - **End room**: arrival door (10,1) is arrival-only (it "closes" in Gen 3). The hidden Nugget's flag (2858) is set
   on every entry while the Trick Master is there (SetTrickHouseEndRoomFlag) and cleared after puzzle 8.
-- **Tents**: Black 2 has no decorations (DECISIONS 2026-10-06 / Sootopolis' Wailmer Doll): his lines play, no item.
+- **Tents** (since Secret Bases, notes/SECRET_BASES.md): sb_givedecoration 31/32 (Ruby Red, Sapphire Blue, Emerald's
+  Red/Blue list). His balloon is shut before the give (its "Obtained" line is a system window: a waited-on balloon left
+  open there crashed Emerald v3.2 on either tent, field_bugs 2026-11-25). No room in the PC (30 ornaments): NoRoomInPC,
+  VAR_TRICK_HOUSE_PRIZE_PICKUP 1, and Mechadoll 5 (his object, in front of the scroll: entrance state 6) hands it over
+  on the next visit from Route 110 (MechadollReward; "full again" keeps him there).
 - **Trainers**: eye-contact trainer NPCs (global script 3000 + id, evtype 1, Sapphire's sight), parties already in
   data/hoenn_trainer_data.json on the level curve.
 - **Mechanics per puzzle**

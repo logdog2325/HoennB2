@@ -4,6 +4,7 @@
 #include "hoenn.h"
 #include "hoenn_trainers.h"
 #include "hoenn_story.inc"
+#include "common/secret_base_defs.inc"  // Secret Bases (notes/SECRET_BASES.md)
 #include "scenes/trick_house_lib.inc"
 
     ScriptEntry Script_None
@@ -44,6 +45,11 @@ Script_None:
 #define T_AcceptReward 17
 #define T_NotClaim 18
 #define T_BagFull 19
+#define T_MechadollTent 20
+#define T_Farewell 21
+#define T_PCFullAgain 22
+#define T_RedTent 23
+#define T_BlueTent 24
 
 TH_E_Init:                               // zone init: Route110_TrickHouseEntrance_OnTransition + the OnWarp object setup
     h_setflag FLAG_LANDMARK_TRICK_HOUSE
@@ -253,7 +259,8 @@ TH_E_TrickMaster:                        // Route110_TrickHouseEntrance_EventScr
     h_goto_if_eq VAR_TRICK_HOUSE_ENTRANCE_STATE_3, 0, L_THE_FoundHim
     h_goto_if_eq VAR_TRICK_HOUSE_ENTRANCE_STATE_3, 2, L_THE_GiveReward
     h_goto_if_eq VAR_TRICK_HOUSE_ENTRANCE_STATE_3, 3, L_THE_StillMaking
-    h_release                            // (6: Mechadoll 5's tent: a tent never fills a PC here, see the end room)
+    h_goto_if_eq VAR_TRICK_HOUSE_ENTRANCE_STATE_3, 6, L_THE_MechadollReward
+    h_release
 L_THE_FoundHim:                          // FoundTrickMaster
     ActorCmdExec 255, Mv_TH_Exclaim
     ActorCmdWait
@@ -351,6 +358,45 @@ L_THE_GotReward:
     ActorCmdExec TH_TM, Mv_THE_TurnUp
     ActorCmdWait
     h_release
+L_THE_MechadollReward:                   // MechadollReward: the PC was full after puzzle 8, Mechadoll 5 kept the tent
+    ActorSetEyeToEye                     // Common_Movement_FacePlayer
+    h_msgbox T_MechadollTent
+#ifdef HOENN_EMERALD
+    VMCall L_TH_ChooseTent
+#else
+    h_closemessage                       // (shut before the give's own window: see the end room)
+#ifdef HOENN_RUBY
+    sb_givedecoration 31, TH_TMP                    // givedecoration DECOR_RED_TENT
+#else
+    sb_givedecoration 32, TH_TMP                    // givedecoration DECOR_BLUE_TENT
+#endif
+#endif
+    h_goto_if_eq TH_TMP, 1, L_THE_ReceivedTent
+    h_msgbox T_PCFullAgain               // (after Common_EventScript_NoRoomForDecor: the give's own "no room" line)
+    h_release
+L_THE_ReceivedTent:                      // ReceivedTent
+    h_msgbox T_Farewell
+    h_closemessage
+    ActorCmdExec TH_TM, Mv_THE_Shake     // Movement_MechadollShake
+    ActorCmdWait
+    th_vanish TH_TM, FLAG_HIDE_TRICKMASTER_ENTRANCE
+    h_setvar VAR_TRICK_HOUSE_PRIZE_PICKUP, 0
+    h_setvar VAR_TRICK_HOUSE_ENTRANCE_STATE_3, 5
+    h_release
+#ifdef HOENN_EMERALD
+L_TH_ChooseTent:                         // ChooseTent: multichoice 0, 0, MULTI_TENT, TRUE (RED TENT / BLUE TENT)
+    ListMenu_AnchorTopRight 31, 7, 0, 0, TH_TMP
+    ListMenuAdd T_RedTent, 65535, 0
+    ListMenuAdd T_BlueTent, 65535, 1
+    ListMenuShow
+    h_closemessage
+    h_goto_if_eq TH_TMP, 1, L_TH_GiveBlueTent
+    sb_givedecoration 31, TH_TMP                    // GiveRedTent: givedecoration DECOR_RED_TENT
+    VMReturn
+L_TH_GiveBlueTent:                       // GiveBlueTent
+    sb_givedecoration 32, TH_TMP                    // givedecoration DECOR_BLUE_TENT
+    VMReturn
+#endif
 
 TH_E_Scroll:                             // Route110_TrickHouseEntrance_EventScript_Door (the scroll, read facing north)
     h_lock
@@ -435,6 +481,33 @@ Mv_THE_FaceLeft:
     .balign 4, 0
 Mv_THE_TurnUp:
     walk_in_place_fastest_up
+    step_end
+    .balign 4, 0
+Mv_THE_Shake:                            // Movement_MechadollShake (Route110_TrickHousePuzzle5's)
+    face_left
+    delay_2
+    face_right
+    delay_2
+    face_left
+    delay_2
+    face_right
+    delay_2
+    face_left
+    delay_2
+    face_right
+    delay_2
+    face_left
+    delay_2
+    face_right
+    delay_2
+    face_left
+    delay_2
+    face_right
+    delay_2
+    face_left
+    delay_2
+    face_right
+    delay_2
     step_end
     .balign 4, 0
 Mv_THE_IntoHole:                         // Common_Movement_WalkUp + Movement_EnterRoom

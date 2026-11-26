@@ -528,7 +528,11 @@ def habitat(files):
 # call HabitatVisited. HabitatDiscover also sets 0x987 when the Bag holds HM03 and 0x985 with any rod (Black 2's
 # meaning of the two flags). The unknown-zone page of func_ov302_021add74 (Black 2's page 24) is the empty filler.
 ARC_HLIST, HLIST_PLACES, HLIST_FILES, HLIST_MAX = 296, 57, 58, 30
-HLIST_LEFT_OUT = ('MAPSEC_EVER_GRANDE_CITY',)
+# Places left out of the 57 (Black 2's table is fixed: four overlays' copies), each only if every Pokémon and kind of it is
+# on a listed place too (habitat_list checks): Ever Grande City's water (Route 128's), Mauville City's (map polish
+# 2026-11-22, data/zone_edge_moves.json: a band of Route 110's and Route 111's water tiles is in Mauville's zone now,
+# so gen_encounters.py gives Mauville Route 110's surf and rods: all of them Route 110's)
+HLIST_LEFT_OUT = ('MAPSEC_EVER_GRANDE_CITY', 'MAPSEC_MAUVILLE_CITY')
 HLIST_PICTURE = {**{s: 3 for s in ('GRANITE_CAVE', 'METEOR_FALLS', 'RUSTURF_TUNNEL', 'VICTORY_ROAD', 'SHOAL_CAVE',
                                    'SEAFLOOR_CAVERN', 'CAVE_OF_ORIGIN', 'ALTERING_CAVE', 'FIERY_PATH', 'NEW_MAUVILLE',
                                    'ABANDONED_SHIP')},
@@ -557,6 +561,12 @@ def habitat_list(files, tm, hab, slot_of, rzones, ztab):
     secs = sorted((sec for sec, k in sec_slot.items() if k in used and sec not in HLIST_LEFT_OUT),
                   key=lambda sec: order.index(sec) if sec in order else len(order))
     assert len(secs) <= HLIST_PLACES, (len(secs), secs)
+    kinds = lambda b: {j for j, m in enumerate((0x07, 0x18, 0x60)) if b & m}     # walking, surfing, fishing
+    listed = {(spc, j) for spc, h in hab.items() for sec in secs for j in kinds(h[0][sec_slot[sec]])}
+    for sec in HLIST_LEFT_OUT:                     # (a left-out place may only hold what a listed place shows too)
+        if sec not in sec_slot: continue
+        alone = sorted((spc, j) for spc, h in hab.items() for j in kinds(h[0][sec_slot[sec]]) if (spc, j) not in listed)
+        assert not alone, f'Habitat list: {sec} is left out, but its (species, kind) {alone} are on no listed place'
     pages, places = [], []
     for i, sec in enumerate(secs):
         k = sec_slot[sec]

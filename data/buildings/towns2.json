@@ -28,10 +28,10 @@
   {
    "res": 343,
    "model": "work/buildings/slateport/museum.nsbmd",
-   "door": 93,
-   "dx": 0,
-   "dz": 16,
-   "what": "Oceanic Museum (6 wide, sliding door between the two door tiles)"
+   "door": 264,
+   "dx": 8,
+   "dz": 22,
+   "what": "Oceanic Museum (6 wide, sliding door between the two door tiles); map_polish 2026-11-22: Black 2's automatic glass door 264"
   },
   {
    "res": 344,
@@ -76,10 +76,10 @@
   {
    "res": 349,
    "model": "work/buildings/mauville/gamecorner.nsbmd",
-   "door": 93,
-   "dx": 0,
-   "dz": 20,
-   "what": "Game Corner (7 wide, door in the middle)"
+   "door": 264,
+   "dx": 8,
+   "dz": 26,
+   "what": "Game Corner (7 wide, door in the middle); map_polish 2026-11-22: Black 2's automatic glass door 264"
   },
   {
    "res": 350,

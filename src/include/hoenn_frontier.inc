@@ -197,13 +197,19 @@
 // The party menu (emerald_mech's EmPickParty: Black 2's battle-entry screen, numbered picks, CONFIRM / CANCEL) with
 // the Frontier's rule: exactly `need` Pokémon, Lv. 50 = level 50 or less (FR_LVL_MODE), no species or held item
 // twice, the banned list. The picks go to FR_PARTY (and FR_PICK + 1 .. + 3); B / CANCEL -> `cancel`.
-    .macro fr_pick_party need, cancel
+// scaled = 1 (fr_lobby_attendant: the Tower, Dome, Palace and Arena, user 2026-11-25): Lv. 50 takes any level, as
+// Open Level, and the facility's battle lowers a Pokémon above Lv. 50 to Lv. 50 in its battle copy (notes/FRONTIER.md 2.4)
+    .macro fr_pick_party need, cancel, scaled=0
     FrGet FR_LVL_MODE, FR_T0
+    .if \scaled
+    WorkSetConst FR_PICK, 0x20 | (\need)
+    .else
     WorkSetConst FR_PICK, 0x20 | 0x10 | (\need)
     WorkCmpConst FR_T0, FR_LVL_50
     VMJumpIf CMP_EQ, .Lfrpp_go\@
     WorkSetConst FR_PICK, 0x20 | (\need)
 .Lfrpp_go\@:
+    .endif
     EmPickParty FR_PICK
     WorkCmpConst FR_PICK, \need
     VMJumpIf CMP_NE, \cancel
@@ -278,7 +284,11 @@
     VMJumpIf CMP_GT, .Lfrla_cancel\@
     .if \pick
     WorkSet FR_T2, FR_T0
+    .if (\fac) <= FRONTIER_FACILITY_ARENA          // fr_pick_party's scaled facilities: Lv. 50 takes any level
+    fr_check_party FR_LVL_OPEN, FR_T1
+    .else
     fr_check_party FR_T2, FR_T1
+    .endif
     WorkSet FR_T0, FR_T2
     WorkCmpConst FR_T1, \pick
     VMJumpIf CMP_LT, .Lfrla_ineligible\@
@@ -293,7 +303,7 @@
     .if \pick
     h_msgbox (\tb) + FRT_CHOOSE
     h_closemessage
-    fr_pick_party \pick, .Lfrla_cancel\@
+    fr_pick_party \pick, .Lfrla_cancel\@, ((\fac)<=FRONTIER_FACILITY_ARENA)
     .endif
     .endif
     h_yesno (\tb) + FRT_SAVE_BEFORE, FR_T1
@@ -319,8 +329,12 @@
     VMJump .Lfrla_cancel\@
 .Lfrla_ineligible\@:
     FrGet FR_GET_BANNED_NAMES | 1, FR_T3    // word 1: "Eggs{0100:1} ineligible." as Emerald (", Mew and Mewtwo are")
+    .if (\fac) > FRONTIER_FACILITY_ARENA           // (scaled facilities: the Open Level line, it names no level)
     WorkCmpConst FR_T0, FR_LVL_50
     VMJumpIf CMP_NE, .Lfrla_inopen\@
+    .else
+    VMJump .Lfrla_inopen\@
+    .endif
     h_msgbox (\tb) + FRT_NOT_ENOUGH_50
     h_closemessage
     h_release

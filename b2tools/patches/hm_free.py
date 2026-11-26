@@ -844,6 +844,12 @@ def rock_smash_wild_asm():
     parts = version.load_json(os.path.join(D, 'hoenn_weather.json')).get('parts', {})
     curve = json.load(open(os.path.join(D, 'level_scaling.json')))['curve']['table']
     species = {'GEODUDE': 74, 'GRAVELER': 75, 'NOSEPASS': 299, 'SHUCKLE': 213}
+    # Birch's "other regions" answer (FLAG_OTHER_REGIONS; converter/gen_other_regions.py, data/hoenn_other_regions.json
+    # "rock_smash"): a map with edits gets a second table, picked by the flag
+    sys.path.insert(0, os.path.join(ROOT, 'converter'))
+    import gen_other_regions as GOR
+    other_rock = GOR.rock_smash()
+    or_ids = GOR.species_ids()
     out = ['L_RS_Wild:', '    RTGetZoneID 0x8034']
     blocks = []
     for e in groups['wild_encounter_groups'][0]['encounters']:
@@ -858,27 +864,40 @@ def rock_smash_wild_asm():
         for k, zz in enumerate(zs):
             out += [f'    VMStackPush 0x8034', f'    VMStackPushConst {zz}', '    VMStackCmp CMP_EQ',
                     f'    VMJumpIf CMP_STACK, L_RSZ_{t}_{k}', f'    VMJump L_RST_{t}', f'L_RSZ_{t}_{k}:']
-        b = [f'L_RST_{t}:                          // {name} (zones {zs})', '    Random 0x8035, 2880',
-             '    VMStackPush 0x8035', f'    VMStackPushConst {2880 if os.environ.get("HOENN_TEST_RS") else e["rock_smash_mons"]["encounter_rate"] * 16}',
-             '    VMStackCmp CMP_LT', '    VMJumpIf CMP_STACK, L_RS_None', '    Random 0x8036, 100']
-        cum = 0
-        mons = e['rock_smash_mons']['mons']
-        for si, (m, pct) in enumerate(zip(mons, RS_SLOTS)):
-            cum += pct
-            if si < len(mons) - 1:
-                b += ['    VMStackPush 0x8036', f'    VMStackPushConst {cum}', '    VMStackCmp CMP_LT',
-                      f'    VMJumpIf CMP_STACK, L_RST_{t}_s{si + 1}']
-            sp = species[m['species'][8:]]
-            lv = list(range(m['min_level'], m['max_level'] + 1))
-            b += [f'    Random 0x8037, {len(lv)}']
-            for li, L in enumerate(lv):
-                L2 = int(curve[str(L)])
-                if li < len(lv) - 1:
-                    b += ['    VMStackPush 0x8037', f'    VMStackPushConst {li}', '    VMStackCmp CMP_EQ',
-                          f'    VMJumpIf CMP_STACK, L_RST_{t}_s{si}_l{li + 1}']
-                b += [f'    CallWildBattle {sp}, {L2}, 0', '    VMJump L_RS_After']
-                if li < len(lv) - 1: b += [f'L_RST_{t}_s{si}_l{li + 1}:']
-            if si < len(mons) - 1: b += [f'L_RST_{t}_s{si + 1}:']
+        rate = 2880 if os.environ.get("HOENN_TEST_RS") else e["rock_smash_mons"]["encounter_rate"] * 16
+        def block(lbl, mons):
+            b = ['    Random 0x8035, 2880', '    VMStackPush 0x8035', f'    VMStackPushConst {rate}',
+                 '    VMStackCmp CMP_LT', '    VMJumpIf CMP_STACK, L_RS_None', '    Random 0x8036, 100']
+            cum = 0
+            for si, (m, pct) in enumerate(zip(mons, RS_SLOTS)):
+                cum += pct
+                if si < len(mons) - 1:
+                    b += ['    VMStackPush 0x8036', f'    VMStackPushConst {cum}', '    VMStackCmp CMP_LT',
+                          f'    VMJumpIf CMP_STACK, {lbl}_s{si + 1}']
+                sp = m['number']
+                lv = list(range(m['min_level'], m['max_level'] + 1))
+                b += [f'    Random 0x8037, {len(lv)}']
+                for li, L in enumerate(lv):
+                    L2 = int(curve[str(L)])
+                    if li < len(lv) - 1:
+                        b += ['    VMStackPush 0x8037', f'    VMStackPushConst {li}', '    VMStackCmp CMP_EQ',
+                              f'    VMJumpIf CMP_STACK, {lbl}_s{si}_l{li + 1}']
+                    b += [f'    CallWildBattle {sp}, {L2}, 0', '    VMJump L_RS_After']
+                    if li < len(lv) - 1: b += [f'{lbl}_s{si}_l{li + 1}:']
+                if si < len(mons) - 1: b += [f'{lbl}_s{si + 1}:']
+            return b
+        mons = [dict(m, number=species[m['species'][8:]]) for m in e['rock_smash_mons']['mons']]
+        other = other_rock.get(name)
+        b = [f'L_RST_{t}:                          // {name} (zones {zs})']
+        if other:                                   # Birch's "other regions" answer: the same table with its edits
+            b += ['    VMStackPushFlag FLAG_OTHER_REGIONS', '    VMStackPushConst 1', '    VMStackCmp CMP_NE',
+                  f'    VMJumpIf CMP_STACK, L_RSO_{t}']        # (jumps when the flag is set: hoenn_story.inc h_goto_if_set)
+        b += block(f'L_RST_{t}', mons)
+        if other:
+            omons = [dict(m, species=other[i][0], number=or_ids[other[i][0]]) if i in other else m
+                     for i, m in enumerate(mons)]
+            b += [f'L_RSO_{t}:                          // {name}, other regions (data/hoenn_other_regions.json)']
+            b += block(f'L_RSO_{t}', omons)
         blocks += b
     out += ['    VMReturn'] + blocks + [
         'L_RS_After:', '    WildBattleIsVictory 0x8010', '    VMStackPush 0x8010', '    VMStackPushConst 1',

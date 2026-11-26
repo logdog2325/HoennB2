@@ -10,14 +10,21 @@ Pages (a page per version where the versions differ):
                              the post-game twins' tables "after the Champion" (data/hoenn_postgame_encounters.json);
                              the Safari Zone's rules (the gate's scripts, the decomp's include/hoennb2/safari.h and
                              resident/safari.c, and its battle's C: safari_battle.h, resident/safari_battle.c,
-                             safari_battle/safari_logic.c and safari_scene.c; left out, like dexnav.md, without our C)
+                             safari_battle/safari_logic.c and safari_scene.c; left out, like dexnav.md, without our C);
+                             with our C, the other regions' tables (Birch's eighth question, notes/OTHER_REGIONS_PLAN.md:
+                             the NNNN_or_* / NNNN_orpg_* twins and Rock Smash edits of converter/gen_other_regions.py, as
+                             patches/postgame_encounters.py pairs them) after each area's own, and the six starter spots
   items-<version>.md         item balls, hidden items and the berry trees per area (data/hoenn_items.json ...)
-  trainers-<version>.md      Gym Leaders, Elite Four, Champion, rivals, Wally and the team bosses (data/*/hoenn_trainer_data.json)
+  trainers-<version>.md      Gym Leaders, Elite Four, Champion, rivals, Wally and the team bosses (data/*/hoenn_trainer_data.json);
+                             with our C, their other-regions teams (src/trainers/other_regions[/version])
   tms-and-hms.md             Gen 3's TMs and HMs and the TM each one is here (converter/gen_items.py, patches/new_tms.py),
+                             the Mauville Game Corner's prizes for money (its script, checked against both decomps),
                              the HM-free field moves (patches/hm_free.py)
   fairy-type.md              the Fairy option's retyped species, moves and new moves (patches/fairy.py)
-  evolutions.md              the trade evolutions made in-game (data/trade_evos.json)
-  options.md                 Birch's start-of-game questions
+  evolutions.md              the trade evolutions made in-game (data/trade_evos.json); where to buy the evolution items
+                             (the Lilycove 3F clerk's list, Black 2's prices); the place evolutions (patches/special_zones.py)
+  options.md                 Birch's start-of-game questions (with our C the eighth, the other regions, and its lab worker;
+                             other_regions() stops the generator when the code no longer does what the pages say)
   dexnav.md                  the DexNav (notes/DEXNAV.md): getting it, Route 101's tutorial, the screens, searching,
                              sneaking, search levels, bonuses, chains and shiny odds, read from its C in the decomp
                              (src/hoennb2/resident/dexnav.c, src/hoennb2/dexnav/dexnav_screen.c), its scripts and text
@@ -148,15 +155,30 @@ def place_key(name):
 
 # ---- wild Pokémon ---------------------------------------------------------------------------------------------------
 def parse_encounters(path):
-    """The first table of an encounter source (a four-season file repeats it): {section: [(species, lo, hi)]}."""
+    """The first table of an encounter source (a four-season file repeats it): {section: [(species, lo, hi)]}. A slot
+    with a form (only the other regions' tables have them) is "SPECIES_X:form"."""
     out, cur = collections.OrderedDict(), None
     for line in open(path):
         s = line.split('//')[0].strip()
         if s == 'EncountersEnd': break
-        m = re.match(r'Encounter (SPECIES_\w+), (\d+), (\d+)', s)
-        if m and cur: out[cur].append((m.group(1), int(m.group(2)), int(m.group(3))))
+        m = re.match(r'Encounter (SPECIES_\w+), (\d+), (\d+)(?:, form=(\d+))?$', s)
+        if m and cur:
+            sp = m.group(1) + (f':{m.group(4)}' if m.group(4) and m.group(4) != '0' else '')
+            out[cur].append((sp, int(m.group(2)), int(m.group(3))))
         elif re.fullmatch(r'\w+Encounters', s): cur = s; out[cur] = []
     return out
+
+# The forms a wild table can name (the other regions' tables): every form of these species is named on the pages
+FORM_NAMES = {'SPECIES_SHELLOS': ('West Sea', 'East Sea'), 'SPECIES_BASCULIN': ('Red-Striped', 'Blue-Striped'),
+              'SPECIES_BURMY': ('Plant Cloak', 'Sandy Cloak', 'Trash Cloak')}
+
+def wild_species(names, sp):
+    """A wild slot's species for players: "SPECIES_X" or "SPECIES_X:form" (parse_encounters), with the form's name for
+    the species whose forms differ (West Sea Shellos, Blue-Striped Basculin, Plant Cloak Burmy)."""
+    c, _, form = sp.partition(':')
+    if c not in FORM_NAMES: return names.species(c)
+    if int(form or 0) >= len(FORM_NAMES[c]): raise SystemExit(f'gen_docs: no name for {sp}: update FORM_NAMES')
+    return f'{names.species(c)} ({FORM_NAMES[c][int(form or 0)]})'
 
 def combine(mons, odds, names):
     """Rows species, levels, percent (same species summed, as a player sees the odds)."""
@@ -165,7 +187,7 @@ def combine(mons, odds, names):
         a = acc.setdefault(sp, [lo, hi, 0])
         a[0], a[1], a[2] = min(a[0], lo), max(a[1], hi), a[2] + p
     rows = sorted(acc.items(), key=lambda kv: -kv[1][2])
-    return [(names.species(sp), f'{lo}' if lo == hi else f'{lo}-{hi}', f'{p}%') for sp, (lo, hi, p) in rows]
+    return [(wild_species(names, sp), f'{lo}' if lo == hi else f'{lo}-{hi}', f'{p}%') for sp, (lo, hi, p) in rows]
 
 def rock_smash_tables():
     """map name -> [(species, lo, hi)] (scaled levels): the version's decomp rock_smash_mons of every built map, as
@@ -264,6 +286,140 @@ def postgame_new(areas):
         for mon, ts in hows.items():
             out.setdefault(mon, []).append((area_name(maps), ts))
     return out
+
+# ---- Pokémon from other regions (Birch's eighth question; notes/OTHER_REGIONS_PLAN.md) --------------------------------
+OTHER = 'with Pokémon from other regions'
+OTHER_SHARE = (20, 30)          # the options page: "about a quarter" = the median share of an edited table, checked per version
+
+def _gor():
+    sys.path.insert(0, os.path.join(ROOT, 'converter'))
+    import gen_other_regions
+    return gen_other_regions
+
+def _file_needs(rel, *texts):
+    """What the guide says about the other regions, as a source still has it (rel 'decomp:...': the decomp tree's C):
+    a source that no longer has one stops the generator instead of leaving the pages wrong."""
+    src = _decomp_c(rel[7:]) if rel.startswith('decomp:') else open(os.path.join(ROOT, rel), encoding='utf-8').read()
+    for t in texts:
+        if t not in src:
+            raise SystemExit(f'gen_docs: {rel} no longer has {t!r}: update the other regions\' parts of the guide')
+    return src
+
+def other_regions():
+    """True when the pages tell the other regions (our C's: the decomp's HoennB2_ZoneEncID picks a zone's twin table, so
+    the public snapshot with upstream pokebw2 has none, and the pages say nothing of it). The code still does what the
+    pages say: the twin is read by the flag (and the game-clear flag for the table after the Champion), the Leaders',
+    Elite Four's and Champion's parties by the same flag (Emerald: through its rematch reader too), Rock Smash and the
+    Lilycove clerk by the flag, the lab worker sets and clears it, Birch asks it."""
+    if not has_our_c():
+        return False
+    flag = re.search(r'#define\s+FLAG_OTHER_REGIONS\s+(\d+)', open(os.path.join(ROOT, 'src', 'include', 'hoenn.h')).read())
+    if not flag: raise SystemExit('gen_docs: src/include/hoenn.h has no FLAG_OTHER_REGIONS: update the other regions\' parts')
+    _file_needs('decomp:src/hoennb2/resident/postgame_enc.c', 'u16 HoennB2_ZoneEncID(u16 zoneId)', 'state |= WILD_STATE_POSTGAME;',
+                'state |= WILD_STATE_OTHER;', 'void HoennB2_TrainerPartyRead(void *dest, u32 arcId, u32 fileId)')
+    _file_needs('decomp:src/ov012/field_encount_st.c', 'fileId = HoennB2_ZoneEncID(zoneId);')
+    _file_needs('decomp:src/system/tr_tool.c', 'HoennB2_TrainerPartyRead(party, ARCID_TRPOKE, trainerId);')
+    _file_needs('b2tools/patches/emerald_rematch.c', 'PartyRead(buf, ARC_TRPOKE, id);')
+    _file_needs('b2tools/patches/hm_free.py', "'    VMStackPushFlag FLAG_OTHER_REGIONS'")
+    _file_needs('src/field_scripts/0792_birch_lab.s', 'Script_OtherRegions:', 'FlagSet FLAG_OTHER_REGIONS',
+                'FlagReset FLAG_OTHER_REGIONS', 'h_goto_if_set FLAG_OTHER_REGIONS, L_OtherOn')
+    shop = json.load(open(os.path.join(ROOT, 'data', 'trade_evos.json')))['shop']['other_regions']
+    _file_needs('src/field_scripts/0398_room_LilycoveCity_DepartmentStore_3F.s', 'VMStackPushFlag FLAG_OTHER_REGIONS',
+                f'WorkSet 0x8000, {shop["id"]} ')
+    _file_needs('b2tools/patches/fairy.py', 'other=')
+    if 'Pokémon from faraway regions' not in _text(54)[37]:
+        raise SystemExit('gen_docs: system text 0054 line 37 is not Birch\'s eighth question any more: update options_page')
+    return True
+
+def _clean(line):
+    return re.sub(r' +', ' ', re.sub(r'\{be0[01]\}', ' ', line).replace('\\n', ' ')).strip()
+
+def other_regions_tables(names, areas):
+    """{tuple(area maps): (other, both)}: the sections of an area's table with the other regions' answer that differ from
+    its own table (other) and, after the Champion, those of its table of both that differ from that (both): the twins
+    converter/gen_other_regions.py writes (NNNN_or_*, NNNN_orpg_*) and the build pairs with the area's file
+    (b2tools/patches/postgame_encounters.py wild_sets), and the Rock Smash edits (patches/hm_free.py)."""
+    gor = _gor()
+    twins = gor.twin_ids()
+    rock = gor.rock_smash()
+    enc = version.load_json(os.path.join(ROOT, 'data', 'hoenn_encounters.json'))
+    files = {int(os.path.basename(p)[:4]): p for p in version.overlay(os.path.join(ROOT, 'src', 'encounters'), '*.s')}
+    smash = rock_smash_tables()
+    out, used = {}, set()
+    for maps, sec, after in areas:
+        base = {enc.get(m) for m in maps if isinstance(enc.get(m), int)}
+        other, both = {}, {}
+        own = dict(sec)
+        f = next((x for x in base if x in twins), None)
+        if f is not None:
+            o, b = twins[f]
+            if not re.search(r'_or_', os.path.basename(files.get(o, ''))):
+                raise SystemExit(f'gen_docs: {maps}: twin {o} is not an other-regions table: update other_regions_tables')
+            osec = dict(_sections(parse_encounters(files[o]), names))
+            other = {t: rows for t, rows in osec.items() if own.get(t) != rows}
+            if set(osec) - set(own): raise SystemExit(f'gen_docs: {maps}: the other regions add a section: update wild_page')
+            if b != o:
+                bsec = dict(_sections(parse_encounters(files[b]), names))
+                both = {t: rows for t, rows in bsec.items() if osec.get(t) != rows}
+            used.add(f)
+        for m in maps:
+            if m in rock:
+                mons = [(rock[m][i][0] + (f':{rock[m][i][1]}' if rock[m][i][1] else ''), lo, hi) if i in rock[m] else (sp, lo, hi)
+                        for i, (sp, lo, hi) in enumerate(smash[m])]
+                rows = combine(mons, ROCK_SMASH, names)
+                if rows != own.get('Rock Smash'): other['Rock Smash'] = rows
+                used.add(('rock', m))
+        if other or both: out[tuple(maps)] = (other, both)
+    left = (set(twins) - used) | ({('rock', m) for m in rock} - used)
+    if left: raise SystemExit(f'gen_docs: other-regions tables of {sorted(map(str, left))} are not on the page: update other_regions_tables')
+    return out
+
+def other_regions_starters(names):
+    """[(species, area, how, chance)]: the Gen 4 / Gen 5 starters' slots (data "starter": the generator allows a starter
+    nowhere else), at Gen 3's odds of that slot."""
+    gor = _gor()
+    d = gor.load()
+    out = []
+    for m, e in d['maps'].items():
+        for kind, slots in (e.get('starter') or {}).items():
+            odds = {'grass': GRASS, 'surf': SURF}.get(kind)
+            if odds is None: raise SystemExit(f'gen_docs: {m}: a starter in {kind}: update other_regions_starters')
+            for k in slots:
+                out.append((wild_species(names, e[kind][k]), place(m), 'grass' if kind == 'grass' else 'surfing', odds[int(k)]))
+    if len(out) != 6: raise SystemExit(f'gen_docs: {len(out)} starter spots, the pages say six: update wild_page and options_page')
+    return sorted(out, key=lambda r: r[0])
+
+def other_regions_share(names):
+    """(median, lowest, highest) percent of a grass or surf table that the other regions' Pokémon take where they come,
+    and the most new kinds in one table: the options page's "about a quarter" (OTHER_SHARE)."""
+    files = {int(os.path.basename(p)[:4]): p for p in version.overlay(os.path.join(ROOT, 'src', 'encounters'), '*.s')}
+    pcts, kinds = [], []
+    for o, _ in _gor().twin_ids().values():
+        t = parse_encounters(files[o])
+        for sec, odds in (('GrassEncounters', GRASS), ('SurfEncounters', SURF)):
+            new = [(sp, p) for (sp, _, _), p in zip(t.get(sec) or [], odds) if names.species_id[sp.split(':')[0]] > 386]
+            if new: pcts.append(sum(p for _, p in new)); kinds.append(len({sp for sp, _ in new}))
+    pcts.sort()
+    med = pcts[len(pcts) // 2]
+    if not OTHER_SHARE[0] <= med <= OTHER_SHARE[1]:
+        raise SystemExit(f'gen_docs: the other regions take {med}% of a table now (median): update options_page\'s "about a quarter"')
+    return med, pcts[0], pcts[-1], max(kinds)
+
+def other_regions_parties():
+    """{trainer id: [(species, level, item, moves)]}: the other-regions parties the build reads instead of the trainer's
+    own with the flag (src/trainers/other_regions[/version], b2tools/patches/postgame_encounters.py trainer_parties)."""
+    out = {}
+    for src in version.overlay(_gor().TEAMS_OUT, '*.s'):
+        party = []
+        for line in open(src, encoding='utf-8'):
+            if not line.strip().startswith('PartyMon '): continue
+            kv = dict(x.strip().split('=', 1) for x in line.strip()[len('PartyMon '):].split(','))
+            party.append((kv['species'], int(kv['level']), kv.get('item', 'ITEM_NONE'),
+                          tuple(kv[f'move{i}'] for i in range(1, 5) if f'move{i}' in kv)))
+        if not party: raise SystemExit(f'gen_docs: {src} has no PartyMon lines: update other_regions_parties')
+        out[int(os.path.basename(src)[:4])] = party
+    return out
+
 
 def safari_rules(names):
     """The Safari Zone's game (user decision 2026-11-10, notes/DECISIONS.md; notes/STORY_HANDOFFS.md "Safari Zone") and its
@@ -384,6 +540,10 @@ def wild_page(names):
     areas = wild_areas(names)
     safari = safari_rules(names)
     v = version.NAME
+    orr = other_regions_tables(names, areas) if other_regions() else {}
+    if orr:
+        med, lo, hi, most = other_regions_share(names)
+        starters = other_regions_starters(names)
     L = [HEADER, f'# Wild Pokémon: {version.PUBLIC_NAME}\n',
          f'Every area with wild Pokémon, as the game has them. The tables are {v}\'s own (from the '
          f'{"pokeemerald" if version.is_emerald() else "pokeruby"} decompilation), with the same odds per slot.',
@@ -396,10 +556,21 @@ def wild_page(names):
          f'table, marked "{AFTER_CHAMPION}": the other versions\' Pokémon take some of their slots, so you can catch '
          f'them without trading ([completing the Pokédex](postgame-{version.VERSION}.md#completing-the-pokédex)).'
          + ('' if safari else '\n'),
-         *(['- **Safari Zone:** its areas are a game with its own rules ([Safari Zone rules](#safari-zone-rules)).\n']
+         *(['- **Safari Zone:** its areas are a game with its own rules ([Safari Zone rules](#safari-zone-rules)).']
            if safari else []),
+         *([f'- **Pokémon from other regions** (YES to Professor Birch\'s eighth question, or the lab worker in Birch\'s lab: '
+            '[options](options.md)): Pokémon from Sinnoh and Unova (Gen 4 and 5) take some of the slots in most areas, '
+            f'usually about a quarter of the encounters there ({lo}% to {hi}% of a grass or surfing table). Those tables '
+            f'come after the area\'s own ones and are marked "{OTHER}"; without that option, the area\'s own tables apply. '
+            'The Old Rod is never changed. Some of them change again after the Champion (marked '
+            f'"{OTHER}, {AFTER_CHAMPION}").',
+            '- **The Gen 4 and 5 starters** are in the wild with that option, very rare, one area each:\n',
+            '| Pokémon | Where | How | Chance |', '|---|---|---|---|',
+            *[f'| {a} | [{b}](#{_anchor(b)}) | {c} | {d}% |' for a, b, c, d in starters]] if orr else []),
+         '',
          '## Areas\n']
-    L += [f'- [{area_name(maps)}](#{_anchor(area_name(maps))})' + (f' (changes {AFTER_CHAMPION})' if after else '')
+    L += [f'- [{area_name(maps)}](#{_anchor(area_name(maps))})'
+          + _parens([f'changes {AFTER_CHAMPION}' if after else '', 'other regions' if tuple(maps) in orr else ''])
           for maps, _, after in areas]
     for maps, sec, after in areas:
         L += ['', f'## {area_name(maps)}']
@@ -411,6 +582,21 @@ def wild_page(names):
                 L += [f'| {a} | {b} | {c} |' for a, b, c in after[title]]
                 new = [r[0] for r in after[title] if r[0] not in {x[0] for x in rows}]
                 if new: L += ['', f'New {AFTER_CHAMPION}: {_join(new)}.']
+        other, both = orr.get(tuple(maps), ({}, {}))
+        for title, rows in sec:
+            # with the other regions: the area's table when it differs from its own; after the Champion: the table of both
+            # when it differs from the two tables a player could already read (with the option; after the Champion)
+            shown = [(OTHER, other.get(title), [rows])]
+            b = both.get(title)
+            if b is not None and b != other.get(title, rows) and b != after.get(title, rows):
+                shown.append((f'{OTHER}, {AFTER_CHAMPION}', b, [rows, after.get(title, rows), other.get(title, rows)]))
+            for label, table, refs in shown:
+                if not table: continue
+                L += ['', f'**{title}, {label}**', '', '| Pokémon | Level | Chance |', '|---|---|---|']
+                L += [f'| {a} | {b} | {c} |' for a, b, c in table]
+                known = {x[0] for ref in refs for x in ref}
+                new = [r[0] for r in table if r[0] not in known]
+                if new: L += ['', f'New {label}: {_join(new)}.']
         if 'Route119' in maps:                               # patches/feebas.py: Gen 3's hidden spots, no table of their own
             scale = json.load(open(os.path.join(ROOT, 'data', 'level_scaling.json')))['curve']['table']
             L += ['', f'**Feebas: fish on Route 119, 6 spots.** Six water tiles of the route, different in every save and fixed '
@@ -418,6 +604,10 @@ def wild_page(names):
                       'the others come from the tables above.']
     if safari: L += [''] + safari
     return '\n'.join(L) + '\n'
+
+def _parens(xs):
+    xs = [x for x in xs if x]
+    return f' ({", ".join(xs)})' if xs else ''
 
 def _anchor(s):
     s = s.lower().replace(' / ', '--')
@@ -487,10 +677,17 @@ def trainers_page(names):
         if (t['name'], party) in seen: continue
         seen.add((t['name'], party))
         groups['RIVAL' if cls == 'POKEMON_TRAINER_3' else cls][t['name']].append((t, party))
+    orp = other_regions_parties() if other_regions() else {}
+    shown_or = set()
     L = [HEADER, f'# Important trainers: {version.PUBLIC_NAME}\n',
          'The teams of the Gym Leaders, the Elite Four, the Champion, your rival, Wally, and the team bosses. '
          'Levels above 24 are raised to go with the Exp. Share. Your rival\'s team depends on the starter you chose, '
-         'so each rival battle is listed once per starter (you meet only one of each).\n']
+         'so each rival battle is listed once per starter (you meet only one of each).\n',
+         *([f'**Pokémon from other regions** (YES to Professor Birch\'s eighth question, or the lab worker in Birch\'s lab: '
+            '[options](options.md)): the Gym Leaders, the Elite Four and the Champion bring Pokémon from Sinnoh and Unova '
+            f'too, in the teams marked "{OTHER}". Each keeps its type, the number of Pokémon, their levels and held items'
+            + ('; rematches keep their own teams' if version.is_emerald() else '; Tate and Liza keep their Solrock and Lunatone')
+            + '.\n'] if orp else [])]
     for title, classes in GROUPS:
         people = {}
         for c in classes:
@@ -511,6 +708,19 @@ def trainers_page(names):
                     mv = ', '.join(names.move(m) for m in moves if m != 'MOVE_NONE')
                     L.append(f'| {names.species(sp)} | {lv} | {it} | {mv or "(its level-up moves)"} |')
                 L.append('')
+                if t['b2_id'] in orp and t['b2_id'] not in shown_or:
+                    shown_or.add(t['b2_id'])
+                    other = orp[t['b2_id']]
+                    if [(p[1], p[2]) for p in other] != [(p[1], p[2]) for p in party]:
+                        raise SystemExit(f'gen_docs: {n}\'s other-regions team has other levels or held items: update trainers_page')
+                    L += [f'**Battle {i + 1}, {OTHER}**', '', '| Pokémon | Level | Held item | Moves |', '|---|---|---|---|']
+                    for sp, lv, item, moves in other:
+                        it = '' if item in ('ITEM_NONE', None) else names.item(item)
+                        mv = ', '.join(names.move(m) for m in moves if m != 'MOVE_NONE')
+                        L.append(f'| {names.species(sp)} | {lv} | {it} | {mv} |')
+                    L.append('')
+    if set(orp) - shown_or:
+        raise SystemExit(f'gen_docs: other-regions teams of trainers {sorted(set(orp) - shown_or)} are not on the page: update trainers_page')
     return '\n'.join(L)
 
 
@@ -532,6 +742,14 @@ def tms_page(names):
         item = b2.get(move) or new.get(move)
         here = names.item(item) if item else 'not given in this game'
         L.append(f'| {kind}{num} | {names.move(move)} | {here} |')
+    L += ['', '## Mauville Game Corner\n',
+          'Black 2 has no Coins, slot machines or roulette, so the two prize ladies at the Mauville Game Corner\'s '
+          'counter sell Gen 3\'s prizes for money instead: 20 Poké Dollars for every Coin the prize cost in the original '
+          'games (the same prizes in Ruby, Sapphire and Emerald). No Coin Case needed. The left lady sells the TMs, the '
+          'right one the Dolls (decorations for your Secret Base, sent to your PC).\n',
+          '| Prize | Gen 3 price | Price here |', '|---|---|---|']
+    for item, coins, price in game_corner_prizes(names):
+        L.append(f'| {item} | {coins:,} Coins | ${price:,} |')
     L += ['', '## The new TMs\n', '| TM | Move | Was (Gen 3) |', '|---|---|---|']
     for n, _, mv, g3 in new_tms.NEW_TMS:
         L.append(f'| TM{n} | {names.move(mv)} | {g3} |')
@@ -547,6 +765,43 @@ def tms_page(names):
                             ('Dive', 'ITEM_HM06', 'Mind'), ('Waterfall', 'ITEM_HM05', 'Rain')):
         L.append(f'| {mv} | {names.item(item)} | {badge} Badge |')
     return '\n'.join(L) + '\n'
+
+GC_DOLLS = {'TREECKO_DOLL': 'Treecko Doll', 'TORCHIC_DOLL': 'Torchic Doll', 'MUDKIP_DOLL': 'Mudkip Doll'}
+
+def game_corner_prizes(names):
+    """[(prize, Gen 3 Coins, price)]: the Game Corner script's prize list (GC_PRIZE_*, GC_COIN_PRICE in
+    src/field_scripts/0474_room_MauvilleCity_GameCorner.s), checked against both decomps' prize corner scripts (pokeruby:
+    removecoins N before each additem / adddecoration; pokeemerald: its .set *_COINS) and the script's own menu lines."""
+    rel = '0474_room_MauvilleCity_GameCorner.s'
+    src, rate = _src(rel), _define(rel, 'GC_COIN_PRICE')
+    ours = re.findall(r'#define GC_PRIZE_(\w+) (\d+)', src)
+    ruby = open(os.path.join(ROOT, 'external', 'pokeruby', 'data', 'maps', 'MauvilleCity_GameCorner', 'scripts.inc')).read()
+    rb = {}
+    for m in re.finditer(r'removecoins (\d+)\s*\n\s*add(?:item|decoration) (?:ITEM_(TM\d+)_\w+|DECOR_(\w+))', ruby):
+        rb[m.group(2) or m.group(3)] = int(m.group(1))
+    em = open(os.path.join(ROOT, 'external', 'pokeemerald', 'data', 'maps', 'MauvilleCity_GameCorner', 'scripts.inc')).read()
+    ec = dict(re.findall(r'\.set (\w+)_COINS, (\d+)', em))
+    out = []
+    for key, coins in ours:
+        coins = int(coins)
+        if rb.get(key) != coins:
+            raise SystemExit(f'gen_docs: {rel} GC_PRIZE_{key} {coins}: pokeruby says {rb.get(key)}: update the script')
+        if key in GC_DOLLS:
+            emc, name = ec.get('DOLL'), GC_DOLLS[key]
+        else:
+            mv = names.tm_moves.get('ITEM_' + key)
+            emc, name = ec.get('TM_' + mv[len('MOVE_'):] if mv else ''), names.item('ITEM_' + key)
+        if emc is None or int(emc) != coins:
+            raise SystemExit(f'gen_docs: {rel} GC_PRIZE_{key} {coins}: pokeemerald says {emc}: update the script')
+        price = coins * rate
+        menu = ('TM' + key[2:] if key.startswith('TM') else name) + ' '
+        if not re.search(re.escape(menu) + r' *\$' + f'{price:,}', open(os.path.join(ROOT, 'src', 'text', 'script',
+                                                             '0302_room_MauvilleCity_GameCorner.txt'), encoding='utf-8').read()):
+            raise SystemExit(f'gen_docs: the Game Corner menu has no "{menu}${price:,}" line: update its text')
+        out.append((name, coins, price))
+    if len(out) != len(rb):
+        raise SystemExit(f'gen_docs: {rel} sells {len(out)} prizes, pokeruby {len(rb)}: update the script')
+    return out
 
 def fairy_page(names):
     import fairy
@@ -594,20 +849,115 @@ def evolutions_page(names):
             f = how.get(meth)
             L.append(f'| {names.species(s)} | {names.species(into)} | {f(param) if f else meth} |')
     shop = d.get('shop') or {}
-    if shop.get('add'):
-        L += ['', 'Items with no other source in Hoenn (and the Metal Coat and Dragon Scale) are sold at the Lilycove '
-              'Department Store, 3F (the right clerk): ' + ', '.join(names.item(i) for i in shop['add']) + '.']
-    L += ['', '## Evolution stones\n',
-          'The Fire, Water, Thunder, Leaf, Moon and Sun Stones are found in Hoenn. The Shiny, Dusk and Dawn Stones and the '
-          'Oval Stone are not, so the Lilycove Department Store sells them for 2,100 each. Use a stone from the Bag; a '
-          'Happiny evolves when it levels up during the day holding an Oval Stone. The Razor Claw and Razor Fang (held at '
-          'night, Weavile and Gliscor) are sold for 8 BP in the Pokémon World Tournament lobby.']
+    stones = ['ITEM_FIRE_STONE', 'ITEM_WATER_STONE', 'ITEM_THUNDERSTONE', 'ITEM_LEAF_STONE', 'ITEM_MOON_STONE',
+              'ITEM_SUN_STONE', 'ITEM_SHINY_STONE', 'ITEM_DUSK_STONE', 'ITEM_DAWN_STONE', 'ITEM_OVAL_STONE']
+    razors = ['ITEM_RAZOR_CLAW', 'ITEM_RAZOR_FANG']
+    add = shop.get('add') or []
+    if not set(stones + razors) <= set(add):
+        raise SystemExit('gen_docs: the Lilycove 3F clerk no longer sells every stone and both Razor items '
+                         '(data/trade_evos.json "shop"): update evolutions_page')
+    price = _item_prices()
+    def priced(items):
+        by = collections.OrderedDict()
+        for i in items: by.setdefault(price[i], []).append(names.item(i))
+        return '; '.join(f'{_join(ns)}: {v:,} each' for v, ns in by.items())
+    held = [i for i in add if i not in stones + razors]
+    L += ['', '## Where to buy evolution items\n',
+          'The Lilycove Department Store, 3F (the right clerk, beside the X items), sells every evolution stone, the '
+          'Razor Claw and Razor Fang, and the trade evolution items, to everyone and at any time:\n',
+          f'- {priced(stones)}.', f'- {priced(razors)}.', f'- {priced(held)}.']
+    if shop.get('other_regions') and other_regions():
+        o = shop['other_regions']
+        if o['add']:
+            users = sorted({names.species(sp) for sp, evos in d['evolutions'].items() for meth, param, _ in evos
+                            if meth == 'EVO_METHOD_ITEM' and param in o['add']} | _stone_users(o['add'], names))
+            L += ['', 'With Pokémon from other regions (an [option](options.md)), the same clerk also sells '
+                  + _join('the ' + names.item(i) for i in o['add']) + f', for {_join(users)}.']
+    L += ['', '## Evolution stones and held items\n',
+          'Use a stone from the Bag. A Happiny evolves when it levels up during the day holding an Oval Stone. A '
+          'Gligar holding a Razor Fang and a Sneasel holding a Razor Claw evolve (into Gliscor and Weavile) when they '
+          'level up at night. Hoenn also has some stones in item balls, and the Razor Claw and Razor Fang are prizes '
+          'for 8 BP at the Pokémon World Tournament too.']
+    L += ['', '## Evolutions in a special place\n'] + _place_evolutions(names)
     return '\n'.join(L) + '\n'
 
-def options_page():
+def _item_prices():
+    """{ITEM_x: price}: Black 2's item data (a/0/2/4 +0: price / 10, as the shops read it; no patch changes it)."""
+    import narcio
+    recs = narcio.load(os.path.join(b2decomp.BASE, 'build', 'b2_us', 'files'), 24)
+    ids = {m.group(1): int(m.group(2)) for m in re.finditer(r'#define (ITEM_\w+)\s+(\d+)\b',
+                                                            open(os.path.join(B2, 'include', 'constants', 'items.h')).read())}
+    return {k: 10 * struct.unpack_from('<H', recs[v], 0)[0] for k, v in ids.items() if v < len(recs) and len(recs[v]) >= 2}
+
+PLACE_NAMES = {'NewMauville_Entrance': 'New Mauville', 'NewMauville_Inside': 'New Mauville',
+               'PetalburgWoods': 'Petalburg Woods', 'ShoalCave_LowTideIceRoom': 'Shoal Cave\'s ice room (B1F)'}
+PLACE_METHODS = {'ELEC': ('EVO_METHOD_LEVEL_MAGNETIC_FIELD', 'in New Mauville\'s magnetic field: its entrance room '
+                          '(surf east on Route 110) or the generator building behind the door Wattson\'s Basement Key '
+                          'opens'),
+                 'MOSSROCK': ('EVO_METHOD_LEVEL_MOSS_ROCK', 'anywhere in Petalburg Woods (its Moss Rock)'),
+                 'ICEROCK': ('EVO_METHOD_LEVEL_ICE_ROCK', 'in Shoal Cave\'s ice room, the frozen floor at the bottom '
+                             '(B1F; its Ice Rock)')}
+
+def _place_evolutions(names):
+    """Black 2's location evolutions as patches/special_zones.py points them at Hoenn (EVO_PLACES), with the species
+    whose evolution uses each method (the build's evolution table: evo_items_check.evolution_table)."""
+    import special_zones as sz, evo_items_check as eic
+    places = {}
+    for lst, room in sz.EVO_PLACES:
+        if room not in PLACE_NAMES: raise SystemExit(f'gen_docs: special_zones evolves in {room}: name it in PLACE_NAMES')
+        places.setdefault(lst, set()).add(room)
+    if set(places) != {'ICEROCK', 'MOSSROCK', 'ELEC', 'ELEC2'}:
+        raise SystemExit(f'gen_docs: special_zones lists {sorted(places)}: update _place_evolutions')
+    evo = eic.evolution_table()
+    out = ['These Pokémon evolve when they level up in one place (Black 2\'s own rule, the places are ORAS\'s); a '
+           'Rare Candy used there counts too:\n', '| Pokémon | Evolves into | Where |', '|---|---|---|']
+    for lst in ('ELEC', 'MOSSROCK', 'ICEROCK'):
+        meth, where = PLACE_METHODS[lst]
+        for sp, rows in sorted(evo.items()):
+            for m, _, into in rows:
+                if m == eic.METHODS[meth]:
+                    out.append(f'| {names.species(eic.SP_NAME[sp])} | {names.species(eic.SP_NAME[into])} | Level up {where} |')
+    if len(out) != 3 + 4:
+        raise SystemExit(f'gen_docs: {len(out) - 3} place evolutions (Magnezone, Probopass, Leafeon, Glaceon expected): '
+                         'update _place_evolutions')
+    out += ['', 'No Eevee lives in Hoenn: Leafeon and Glaceon need one traded in.']
+    return out
+
+def _stone_users(items, names):
+    """The Pokémon of the other regions' tables (every version) that evolve by using one of these items: the evolution
+    table as the build writes it (b2tools/evo_items_check.py evolution_table: Black 2's with data/trade_evos.json)."""
+    import evo_items_check as eic
+    ids = {eic.ITEMS[i] for i in items}
+    use = {eic.METHODS['EVO_METHOD_ITEM'], eic.METHODS['EVO_METHOD_ITEM_MALE'], eic.METHODS['EVO_METHOD_ITEM_FEMALE']}
+    evo = eic.evolution_table()
+    gor = _gor()
+    out = set()
+    for v in version.VERSIONS:
+        for e in gor.load(v)['maps'].values():
+            for sec in ('grass', 'surf', 'fishing', 'rippling_fishing', 'rock_smash'):
+                for sp in (e.get(sec) or {}).values():
+                    c = sp.split(':')[0]
+                    if any(m in use and p in ids for m, p, _ in evo[eic.SPECIES[c]]): out.add(names.species(c))
+    if not out: raise SystemExit('gen_docs: no Pokémon of the other regions needs the stones the clerk sells: update evolutions_page')
+    return out
+
+def options_page(names=None):
+    other = other_regions()
+    if other:
+        q = _clean(_text(54)[37])
+        q = q.split('! ', 1)[1] if q.startswith('And last') else q          # (Birch's "And last... a discovery of mine!")
+        shop = json.load(open(os.path.join(ROOT, 'data', 'trade_evos.json')))['shop']['other_regions']
+        stones = _join('the ' + names.item(i) for i in shop['add']) if names and shop['add'] else ''
+        import hoenn_dex
+        if len(hoenn_dex.hoenn_order()) != 202 or any(n > 386 for n in hoenn_dex.hoenn_order()):
+            raise SystemExit('gen_docs: the Hoenn Pokédex is not Gen 3\'s 202 any more: update options_page')
+        gor = _gor()
+        if any(int(k) < 2 for v in version.VERSIONS for e in gor.load(v)['maps'].values() for k in e.get('rippling_fishing', {})):
+            raise SystemExit('gen_docs: an Old Rod slot has a Pokémon from other regions now: update options_page and wild_page')
     L = [HEADER, '# Start-of-game options\n',
-         'Before your adventure starts, Professor Birch asks seven questions. Your answers set these options, and '
-         'they can\'t be changed later, except Following Pokémon.\n',
+         f'Before your adventure starts, Professor Birch asks {"eight" if other else "seven"} questions. Your answers set '
+         'these options, and they can\'t be changed later, except Following Pokémon'
+         + (' and Pokémon from other regions' if other else '') + '.\n',
          '| Question | Answers | What it changes |', '|---|---|---|',
          '| The Fairy type | Yes / No | Yes: the Fairy type, Gen 6\'s type chart, new Fairy moves ([details](fairy-type.md)). No: Black 2\'s types. |',
          '| Physical / special | Each move\'s own / By type | Modern split (each move is physical or special), or the classic Gen 3 rule (the move\'s type decides). |',
@@ -621,16 +971,45 @@ def options_page():
          'Rustboro after you deliver his Letter, as in the original games. |',
          '| Following Pokémon | Yes / No | Yes: your first Pokémon walks behind you. No: it stays in its Poké Ball. The aide '
          'in Birch\'s lab in Littleroot switches this on or off at any time, on saves from older versions too. |']
+    if other:
+        L += [f'| Pokémon from other regions | Yes / No | Birch: "{q}" Yes: Pokémon from Sinnoh and Unova (Gen 4 and 5) live in '
+              'Hoenn\'s grass, caves and water too, a few kinds in most areas, usually about a quarter of the encounters '
+              'there (every kind of encounter but the Old Rod; the Gen 4 and 5 starters are very rare, one area each); the '
+              'Gym Leaders, the Elite Four and the Champion bring some in their teams'
+              + (f'; and the Lilycove Department Store (3F) also sells {stones} for some of them' if stones else '')
+              + '. No: only Hoenn\'s own Pokémon, as in the original games. A lab '
+              'worker in Birch\'s lab switches this on or off at any time, on saves from older versions too; the Pokémon you '
+              'caught stay with you. Every area\'s Pokémon are on the wild Pokémon pages ('
+              + ', '.join(f'[{VNAME[v]}](wild-pokemon-{v}.md)' for v in version.VERSIONS) + '), the teams on the trainers '
+              'pages (' + ', '.join(f'[{VNAME[v]}](trainers-{v}.md)' for v in version.VERSIONS) + '). |',
+              '', 'The Pokémon from other regions are not in the Hoenn Pokédex (its 202 Pokémon stay as they are): catching '
+              'one registers it without a number, and it shows in the National Pokédex after the Hall of Fame.']
     return '\n'.join(L) + '\n'
+
+def _frontier_scaled():
+    """The Lv. 50 rule the page states (user 2026-11-25): the lobby macro takes any level at Lv. 50 for the facilities up
+    to the Arena (hoenn_frontier.inc), whose battles cap the battle copies at 50 (frontier_palace_arena.c PA_CapLevel50 for
+    the Palace, Arena and Tower, frontier_factory_dome.c for the Dome); the Pike and Pyramid keep 50 or lower."""
+    inc = open(os.path.join(ROOT, 'src', 'include', 'hoenn_frontier.inc'), encoding='utf-8').read()
+    pa = open(os.path.join(HERE, 'patches', 'frontier_palace_arena.c'), encoding='utf-8').read()
+    fd = open(os.path.join(HERE, 'patches', 'frontier_factory_dome.c'), encoding='utf-8').read()
+    ok = (inc.count('<= FRONTIER_FACILITY_ARENA') >= 1 and '((\\fac)<=FRONTIER_FACILITY_ARENA)' in inc
+          and pa.count('PA_CapLevel50(') >= 4 and 'MAGIC_DOME && !(rec(gd)[K_LVL] & 1)' in fd)
+    if not ok: raise SystemExit('gen_docs: the Frontier\'s Lv. 50 scaling is not what battle-frontier.md says: update frontier_page')
 
 def frontier_page(names):
     import frontier_core
     ban = frontier_core.banned_names_order(frontier_core.banned())
+    _frontier_scaled()
     L = [HEADER, '# Battle Frontier, Battle Tents and Trainer Hill (Emerald only)\n',
          'Pokémon Emerald NDS has the whole Battle Frontier: the Battle Tower, Dome, Palace, Arena, Factory, Pike and '
          'Pyramid, with Emerald\'s rules, Battle Points and prizes.\n',
          '## Rules for every facility\n',
-         '- **Level 50**: Pokémon of level 50 or lower. **Open Level**: any level.',
+         '- **Level 50**: in the Battle Tower, Dome, Palace and Arena any level may enter. A Pokémon above Lv. 50 '
+         'battles at Lv. 50, as in Black 2\'s Battle Subway and PWT, and keeps its own level after the battle (the '
+         'Frontier gives no Exp. Points). In the Battle Pike and the Battle Pyramid, where your Pokémon keep their HP, '
+         'status and items from one battle to the next, only Pokémon of level 50 or lower, as in Emerald. The Battle '
+         'Factory\'s rentals are Lv. 50. **Open Level**: any level.',
          '- **Three Pokémon**, no Eggs.',
          '- **No duplicates**: no species twice, and no held item twice (Pokémon without items are fine).',
          '- **Banned Pokémon**: ' + ', '.join(names.species_t[s] for s in ban) + '.', '',
@@ -690,6 +1069,20 @@ def dexnav_page(names):
     import dexnav_art, dexnav as dexnav_patch
     rel_c, rel_s, rel_h = 'src/hoennb2/resident/dexnav.c', 'src/hoennb2/dexnav/dexnav_screen.c', 'include/hoennb2/dexnav.h'
     c, scr, h = _decomp_c(rel_c), _decomp_c(rel_s), _decomp_c(rel_h)
+    other_line = ''
+    if other_regions():
+        # Birch's "other regions": their Gen 4 / Gen 5 species are not in the save's search-level list (patches/dexnav.py
+        # save_order skips the twins), and a species without a place there reads 0 and never goes up (dexnav.c)
+        _file_needs('decomp:' + rel_c, 'if (index < 0 || bytes[0] != SAVE_LAYOUT) {\n        return 0;',
+                    'if (index < 0) {\n        return;')
+        _file_needs('b2tools/patches/dexnav.py', "if re.search(r'_(or|orpg)_', os.path.basename(p)):")
+        files = {int(os.path.basename(p)[:4]): p for p in version.overlay(os.path.join(ROOT, 'src', 'encounters'), '*.s')}
+        new = {names.species_id[sp.split(':')[0]] for o, b in _gor().twin_ids().values() for f in (o, b)
+               for mons in parse_encounters(files[f]).values() for sp, _, _ in mons if names.species_id[sp.split(':')[0]] > 386}
+        if new & set(dexnav_patch.save_order()):
+            raise SystemExit('gen_docs: a Gen 4 / 5 Pokémon of the other regions has a search level now: update dexnav_page')
+        other_line = ('The Pokémon from other regions (an [option](options.md)) have no search level of their own: they '
+                      'always search at level 0, with its bonuses, however many you find.')
     # the screen's lines, by dexnav_screen.c's TXT_ names
     enum = re.search(r'// The text file\'s lines \(b2tools/dexnav_art.py TEXT\)\nenum \{\n(.*?)\n\};', scr, re.S)
     if not enum: raise SystemExit(f'gen_docs: {rel_s} has no TXT_ list any more: update dexnav_page')
@@ -831,7 +1224,7 @@ def dexnav_page(names):
          f'Every species has its own search level. It goes up by 1 each time you catch or knock out a Pokémon of that '
          f'species found with the DexNav (the tutorial\'s counts too), up to {lv_max}. The Found and Hidden screens show '
          'it. A higher search level shows more on the Hidden screen ([above](#the-screen)) and gives better bonuses. '
-         'Saves from older versions start every species at 0.\n',
+         'Saves from older versions start every species at 0.' + (other_line and ' ' + other_line) + '\n',
          '## Bonuses\n',
          'Each Pokémon the DexNav finds can get these, by the search level of its species:\n',
          '| Search level | Perfect IVs | Hidden ability | Egg move | Rare held item |', '|---|---|---|---|---|'] + rows + [
@@ -1987,7 +2380,7 @@ def main():
     write(out, 'tms-and-hms.md', tms_page(names))
     write(out, 'fairy-type.md', fairy_page(names))
     write(out, 'evolutions.md', evolutions_page(names))
-    write(out, 'options.md', options_page())
+    write(out, 'options.md', options_page(names))
     dexnav = dexnav_page(names)
     if dexnav: write(out, 'dexnav.md', dexnav)
     else: print(f'skipped dexnav.md: the decomp tree ({os.path.relpath(B2, ROOT)}) has no HoennB2 C (include/hoennb2.h) to read the DexNav from')

@@ -4,6 +4,7 @@ evolution that can't happen for another reason. No ROM needed: it reads the data
 
     python3 b2tools/evo_items_check.py              [--verbose]
     python3 b2tools/evo_items_check.py --shop DIR   only check the built shop files of a files/ tree (a/2/8/2, a/2/8/3)
+    python3 b2tools/evo_items_check.py --other-regions   with Birch's "other regions" tables too (their twins, Rock Smash)
 
 Exit code 1 if a needed item has no source in a version (or the shop files are wrong).
 
@@ -38,6 +39,7 @@ def defines(name, prefix):
 
 ITEMS, SPECIES, METHODS = defines('items.h', 'ITEM_'), defines('species.h', 'SPECIES_'), defines('pokemon.h', 'EVO_METHOD_')
 ITEM_NAME = {}
+OTHER_REGIONS = '--other-regions' in sys.argv   # count Birch's "other regions" tables (notes/OTHER_REGIONS_PLAN.md)
 for k, v in ITEMS.items(): ITEM_NAME.setdefault(v, k)
 SP_NAME = {}
 for k, v in SPECIES.items(): SP_NAME.setdefault(v, k)
@@ -113,6 +115,10 @@ def wild_species(ver):
     if ver == 'emerald':
         over = json.load(open(os.path.join(ROOT, 'data', 'emerald', 'hoenn_encounters.json')))
         used |= {v for k, v in over.items() if isinstance(v, int)}
+    if OTHER_REGIONS:                  # --other-regions: Birch's YES (converter/gen_other_regions.py's twins and Rock Smash)
+        sys.path.insert(0, os.path.join(ROOT, 'converter'))
+        import gen_other_regions as GOR
+        used |= {t for ts in GOR.twin_ids(ver).values() for t in ts}
     files = overlay_files(os.path.join(ROOT, 'src', 'encounters'), '*.s', ver)
     out = {}
     for num, p in files.items():
@@ -120,6 +126,9 @@ def wild_species(ver):
         for sp in re.findall(r'\bSPECIES_[A-Z0-9_]+\b', open(p).read()):
             out.setdefault(sp, set()).add(os.path.basename(p)[5:-2])
     for sp in rock_smash_species(ver): out.setdefault(sp, set()).add('Rock Smash')
+    if OTHER_REGIONS:
+        for m, slots in GOR.rock_smash(ver).items():
+            for sp, _ in slots.values(): out.setdefault(sp, set()).add('Rock Smash (other regions)')
     return out
 
 
@@ -239,6 +248,15 @@ def check_shop(files, base=BASE_FILES):
     sapphire = json.load(open(os.path.join(ROOT, 'data', 'hoenn_shops.json')))['shops'][str(shop['id'])]['ids']
     want = sapphire + [ITEMS[x] for x in shop['add']]
     errors = []
+    if 'other_regions' in shop:          # the other regions' list (shop 72 = list file 78) and its Fairy twin (77)
+        o = shop['other_regions']; fo = o['id'] + 6
+        want_o = want + [ITEMS[x] for x in o['add']]
+        got_o = list(struct.unpack(f'<{len(lists[fo]) // 2}H', lists[fo]))
+        if got_o != want_o or counts[0][fo] != len(want_o):
+            errors.append(f'list file {fo} (the other regions) is {got_o} ({counts[0][fo]}), not {want_o}')
+        if lists[79] and (list(struct.unpack(f'<{len(lists[77]) // 2}H', lists[77])) != want_o + [113, 114]
+                          or counts[0][77] != len(want_o) + 2):
+            errors.append('list file 77 (the other regions with Fairy) is not list 78 + the Pixie Plate and Fairy Gem')
     for f, ids in enumerate(lists):
         if f >= 6 and counts[0][f] != len(ids) // 2:
             errors.append(f'list file {f}: count {counts[0][f]}, {len(ids) // 2} items in the file')
@@ -280,7 +298,10 @@ def main():
         wild = wild_species(ver)
         scr = script_mentions(ver)
         prizes = prize_lists(ver)
-        add = set(json.load(open(os.path.join(ROOT, 'data', 'trade_evos.json')))['shop']['add'])
+        tshop = json.load(open(os.path.join(ROOT, 'data', 'trade_evos.json')))['shop']
+        add = set(tshop['add'])
+        if OTHER_REGIONS and 'other_regions' in tshop:      # the same clerk's list with the other regions (shop 72)
+            add |= set(tshop['other_regions']['add'])
         exch = exchange_corner() if ver == 'emerald' else set()
         reach = reachable(ver, wild, evo)
         print(f'==== {ver}: {len(wild)} wild species, {len(reach)} species reachable without link trades')

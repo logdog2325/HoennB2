@@ -418,12 +418,35 @@ def geometry(c):
                 # floor triangles. Texel column 11 is a solid grey-tan line Black 2 never shows: the whole texture once
                 # per tile drew it as a vertical line on every tile of the fall (map_gfx 2026-10-11). So: strips
                 # mapped exactly as Black 2's, three per tile, each starting at its own point of the drop's cycle
-                for k, sx in enumerate((3.0, 8.5, 13.5)):
+                # (map_polish 2026-11-22: L 'waterfall_strips' per tile, default 3; the d0 look's 6 make a curtain of
+                # falling drops over the sheet, as Black 2's drip falls in chunk 788 stand close)
+                n_st = L.get('waterfall_strips', 3)
+                xs_ = (3.0, 8.5, 13.5) if n_st == 3 else tuple(16 * (i + 0.5) / n_st for i in range(n_st))
+                for k, sx in enumerate(xs_):
                     xa, xb = X0 + sx - 1, X0 + sx + 1
                     ph = ((x * 7 + z * 13 + k * 5) % 16) / 16
                     q2 = [(C(xa), yb + ny_, C(Z1) + nz_, 13 / 16, ph), (C(xb), yb + ny_, C(Z1) + nz_, 1.0, ph),
                           (C(xb), yt + ny_, C(Z0) + nz_, 1.0, ph + ln * 0.5 / 78), (C(xa), yt + ny_, C(Z0) + nz_, 13 / 16, ph + ln * 0.5 / 78)]
                     _quad_up(c.m, streaks, q2)
+            sides = L.get('waterfall_sides')                   # (map_polish: Black 2's river waterfall streaks, kawa01a,
+            if sides:                                          #  along a fall's open sides, 2.2 in front of the sheet)
+                ln = ((yt - yb) ** 2 + (Z1 - Z0) ** 2) ** 0.5
+                ny_, nz_ = 4.4 * (Z1 - Z0) / ln, 4.4 * (yt - yb) / ln      # (2.2 over the drops: no layer closer than 2)
+                for dx in (-1, 1):
+                    if (x + dx, z) in c.falls: continue
+                    xo, xi = (X0, X0 + 4) if dx < 0 else (X1, X1 - 4)
+                    rep = ln / 16
+                    q3 = [(C(xo), yb + ny_, C(Z1) + nz_, 0.0, 0.0), (C(xi), yb + ny_, C(Z1) + nz_, 1.0, 0.0),
+                          (C(xi), yt + ny_, C(Z0) + nz_, 1.0, rep), (C(xo), yt + ny_, C(Z0) + nz_, 0.0, rep)]
+                    _quad_up(c.m, sides, q3)
+            spray = L.get('waterfall_spray')                   # (map_polish: Black 2's waterfall spray, taki_shibu.1,
+            if spray and (x - 1, z) not in c.falls:            #  at the foot of a run of falls, 4 over the pool: one
+                xe = x                                         #  quad per run, the chunk buffer is tight)
+                while (xe + 1, z) in c.falls and c.falls[(xe + 1, z)][1] == low: xe += 1
+                XE = c.lx(xe + 1)
+                q4 = [(C(X0), yb + 4, C(Z1 + 6), 0.0, 0.0), (C(XE), yb + 4, C(Z1 + 6), xe - x + 1.0, 0.0),
+                      (C(XE), yb + 10, C(Z1 + 1), xe - x + 1.0, 1.0), (C(X0), yb + 10, C(Z1 + 1), 0.0, 1.0)]
+                _quad_up(c.m, spray, q4)
             foam = L.get('waterfall_foam')
             if foam:                                           # white water where it lands
                 # 2 over the pool's sparkle layer (it was 1: z-fighting; sweep_caves)

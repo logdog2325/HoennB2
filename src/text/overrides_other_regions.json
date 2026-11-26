@@ -1,0 +1,8 @@
+{
+ "_doc": "Pokémon from other regions' text (notes/OTHER_REGIONS_PLAN.md; b2tools/patches/text.py installs this file only when our C is on, after overrides_followers.json): Birch's eighth question (line 37, Black 2's unused space; the user chose this wording 2026-11-22), 'eight quick questions' and the follower's question now 'Seventh...'. The lab worker's lines are rows 53-58 (Emerald 64-69) of 0625 itself.",
+ "system/0054_game_start.txt": {
+  "26": "Before you go, I have eight quick\\nquestions for you.{be01}\\nYou can't change your answers\\nonce your adventure begins,{be00}\\nso think them over carefully.{be01}\\nFirst: some researchers now say\\nPokémon like Ralts and Marill{be00}\\nbelong to a brand-new type:\\nthe Fairy type!{be01}\\nWould you like to meet the\\nFairy type on your adventure?{be01}",
+  "36": "Seventh... your partner!{be01}\\nWill your first Pokémon walk with\\nyou wherever you go?{be01}",
+  "37": "And last... a discovery of mine!{be01}\\nPokémon from faraway regions, like\\nSinnoh and Unova,{be00}\\nhave been turning up all over Hoenn!{be01}\\nWould you like to meet them\\non your adventure?{be01}"
+ }
+}

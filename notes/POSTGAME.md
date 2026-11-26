@@ -58,7 +58,8 @@ tables, the NEW lines and the test plan: work/agents/postgame_dex/REPORT.md.
   postgame_decomp.patch until it is merged). Slot edits per version: data/hoenn_postgame_encounters.json (Sapphire, the
   twin ids) + data/ruby/ + data/emerald/ ("maps" replaced whole); twins: converter/gen_postgame_encounters.py ->
   src/encounters[/ruby|/emerald]/NNNN_pg_*.s (rerun it for a version after its gen_encounters/gen_caves); the {file ->
-  twin} pairs and the area page's post-game cells: b2tools/patches/postgame_encounters.py (build_rom adds it when our C is
+  twin} pairs and the area page's post-game cells: b2tools/patches/postgame_encounters.py (since the other regions,
+  notes/OTHER_REGIONS_PLAN.md, four-way: gHoennB2WildSets; build_rom adds it when our C is
   on); the area page: hoenn_pokedex's ITCM HabitatRead calls HoennB2_PostgameHabitat.
 - **The other weather legend (S/R):** Sapphire's Groudon / Ruby's Kyogre sleeps in Seafloor Cavern Room 9 at (17,38)
   (scenes/SeafloorCavern_Room9_Postgame.inc, Lv 49); FLAG_CAUGHT_OTHER_LEGEND / FLAG_DEFEATED_OTHER_LEGEND. The hint (user,

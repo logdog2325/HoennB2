@@ -33,7 +33,7 @@ sys.path.insert(0, HERE)
 from exterior_layers import separate
 from dae import Model
 import buildings as B
-from buildings import Region, shadow, DOOR_WALL, pc_door_hood, cull_unseen, dark_doorway
+from buildings import Region, shadow, DOOR_WALL, pc_door_hood, AUTO_DOOR, GYM_DOOR, cull_unseen, dark_doorway
 
 TEX = os.path.join(HERE, '..', 'work', 'tex')
 UP, E, N = (0, 1, 0), (1, 0, 0), (0, 0, -1)
@@ -270,7 +270,7 @@ def museum():
     for sx, sz in ((-8, -14), (8, -14), (-8, -2), (8, -2)):          # four skylights (Sapphire's roof windows)
         face(m, GLASS, (sx - 5, H + 8.4, sz + 5), E, N, [(0, 0), (10, 0), (10, 10), (0, 10)], rep=(10, 10))
     decal(m, CREST, (0, H + 1, Z1 + 3.3), E, UP, 10, 10)
-    pc_door_hood(m, MINT, MINT, 0, Z1 - 4, 31, 35, band_rep=(32, 32))
+    pc_door_hood(m, MINT, MINT, 0, Z1 - 4, 31, 35, band_rep=(32, 32), door=AUTO_DOOR)
     return m
 
 def shipyard():
@@ -409,7 +409,7 @@ def museum2():
     walls(m, GREEN_WALL, rectangle(-X + 2, X - 2, Z0, ZB), 0, H, rep=(64, H))   # rear part (sides only)
     flat(m, MINT, rectangle(-X + 1, X - 1, Z0 - 1, ZB), H, rep=(32, 32))
     decal(m, CREST, (0, H + 1, Z1 + 3.3), E, UP, 10, 10)
-    pc_door_hood(m, MINT, MINT, 0, Z1 - 4, 31, 35, band_rep=(32, 32))
+    pc_door_hood(m, MINT, MINT, 0, Z1 - 4, 31, 35, band_rep=(32, 32), door=AUTO_DOOR)
     return m
 
 def shipyard2():

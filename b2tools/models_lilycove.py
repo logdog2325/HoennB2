@@ -17,7 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from exterior_layers import separate
 from dae import Model
-from buildings import Region, rect, decal, box_walls, face, slope, gable_roof, hip_roof, skirt_roof, shadow, DOOR_WALL, pc_door_hood, cull_unseen, dark_doorway
+from buildings import Region, rect, decal, box_walls, face, slope, gable_roof, hip_roof, skirt_roof, shadow, DOOR_WALL, pc_door_hood, AUTO_DOOR, GYM_DOOR, cull_unseen, dark_doorway
 
 TEX = os.path.join(HERE, '..', 'work', 'tex')
 UP, E = (0, 1, 0), (1, 0, 0)
@@ -237,7 +237,7 @@ def dept_store():
     # through the canopy's edge (door_fix 2026-10-11)
     for x in (-17, 17):
         decal(m, GLASS, (x, 13, F + 1.0), E, UP, 6, 24)
-    pc_door_hood(m, WHITE, GREY, 0, F - 4, 31, 35, band_rep=(UW, 4))
+    pc_door_hood(m, WHITE, GREY, 0, F - 4, 31, 35, band_rep=(UW, 4), door=AUTO_DOOR)
     # shop windows with orange awnings
     for x in (-56, -38, 38, 56):
         decal(m, GLASS, (x, 12, F + 1.0), E, UP, 13, 14)
@@ -272,7 +272,7 @@ def contest_hall():
     wring(m, 'c4_bp01', out, inner, F1, top, rep=(24, 12))
     wflat(m, 'c4_bp01', inner, top, rep=(24, 24))
     decal(m, CREST, (0, F1 + 3, F + 2.5), E, (0, 0.8, -0.6), 12, 12)
-    pc_door_hood(m, WHITE, GREY, 0, F - 4, 31, 35, band_rep=(UW, 4))
+    pc_door_hood(m, WHITE, GREY, 0, F - 4, 31, 35, band_rep=(UW, 4), door=AUTO_DOOR)
     return m
 
 def museum():

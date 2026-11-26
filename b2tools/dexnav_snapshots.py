@@ -285,7 +285,8 @@ def _table_counts(data):
 
 
 def counts_built(files):
-    """{file: (land, water)} of the built a/1/2/7 for the version's wild files (post-game twins counted with theirs)."""
+    """{file: (land, water)} of the built a/1/2/7 for the version's wild files (each twin counted with its file: post-game,
+    other regions, both; the screen shows one of them at a time, with the file's snapshot)."""
     import narcio
     enc = narcio.load(files, 127)
     twins = {}
@@ -293,24 +294,25 @@ def counts_built(files):
         import importlib.util
         spec = importlib.util.spec_from_file_location('pg_enc', os.path.join(HERE, 'patches', 'postgame_encounters.py'))
         m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
-        twins = dict(m.pairs())
+        twins = {f: [t for t in ts if t != m.SAME] for f, *ts in m.wild_sets()}
     except Exception as e:                       # (no post-game tables in this tree)
-        print('dexnav_snapshots: no post-game twins:', str(e)[:80])
+        print('dexnav_snapshots: no twins:', str(e)[:80])
     out = {}
     for f in map_of_files():
         if f >= len(enc):
             continue
         l, w = _table_counts(enc[f])
-        if f in twins and twins[f] < len(enc):
-            l2, w2 = _table_counts(enc[twins[f]])
-            l, w = max(l, l2), max(w, w2)
+        for t in twins.get(f, []):
+            if t < len(enc):
+                l2, w2 = _table_counts(enc[t])
+                l, w = max(l, l2), max(w, w2)
         out[f] = (min(l, MAX_LAND), min(w, MAX_WATER))
     return out
 
 
 def counts_source():
-    """{file: (land, water)} from the version's src/encounters/*.s (without a build; a post-game twin counts for its
-    map's file)."""
+    """{file: (land, water)} from the version's src/encounters/*.s (without a build; a post-game or other-regions twin
+    counts for its map's file)."""
     out = {}
     for p in version.overlay(os.path.join(ROOT, 'src', 'encounters'), '*.s'):
         head = open(p).read(600)
@@ -318,7 +320,8 @@ def counts_source():
         if not m:
             continue
         f = int(m.group(1))
-        twin = re.search(r'post-game twin \(encounter file \d+\) of \w+ \(file (\d+)\)', head)
+        twin = re.search(r'(?:post-game|other-regions|other-regions \+ post-game) twin \(encounter file \d+\) of \w+ '
+                         r'\(file (\d+)\)', head)
         if twin:                                 # (counted with its map's file)
             f = int(twin.group(1))
         group, rates, sp = None, {}, {'Grass': set(), 'Surf': set()}

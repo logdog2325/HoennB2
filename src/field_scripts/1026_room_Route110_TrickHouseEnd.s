@@ -44,6 +44,7 @@ Script_None:
 #define T_BagFull 17
 #define T_RedTent 18
 #define T_BlueTent 19
+#define T_NoRoomPC 20
 
 TH_X_Init:                               // zone init (OnTransition + OnWarp): VAR_TEMP_1/2 = 0 (map-local works),
     h_setflag TH_FLAG_NUGGET             // SetTrickHouseEndRoomFlag / SetTrickHouseNuggetFlag: the Nugget under him
@@ -164,27 +165,48 @@ L_THX_Done8:                             // CompletedPuzzle8: the last puzzle
     h_delay 30
     h_msgbox T_Tent                      // (Sapphire: the Blue Tent, Ruby: the Red Tent; Emerald asks which)
     h_setvar VAR_TRICK_HOUSE_PRIZE_PICKUP, 0
+    VMCall L_THX_GiveTent                // ChooseTent / givedecoration: TH_TMP 1 = in the PC, 0 = no room
+    h_call_if_eq TH_TMP, 0, L_THX_NoRoomForTent
+    h_msgbox T_Journey
+    h_closemessage                       // (the balloon shut before his spin, as after prizes 1-7)
+    VMCall L_THX_Exit
+    h_clearflag TH_FLAG_NUGGET           // ResetTrickHouseEndRoomFlag / ResetTrickHouseNuggetFlag
+    h_release
+// The tent (Secret Bases, notes/SECRET_BASES.md: sb_givedecoration = Std_ObtainDecoration). Its "Obtained the ...!"
+// is the global give script's own system window, so his balloon must be shut first: a balloon waited on and still
+// open at a SystemMsg crashes Black 2 (ARM9 undefined instruction, notes/STORY_HANDOFFS.md; the Emerald v3.2 crash on
+// receiving either tent, Discord, field_bugs 2026-11-25). Emerald's list shows under the open balloon, as Gen 3's
+// multichoice under its message.
+L_THX_GiveTent:
 #ifdef HOENN_EMERALD
-    ListMenu_AnchorTopRight 31, 7, 0, 0, TH_TMP     // multichoice 0, 0, MULTI_TENT, 1 (RED TENT / BLUE TENT)
-    ListMenuAdd T_RedTent, 65535, 0
-    ListMenuAdd T_BlueTent, 65535, 1
-    ListMenuShow
-    h_goto_if_eq TH_TMP, 1, L_THX_Blue
-    sb_givedecoration 31, TH_TMP                    // givedecoration DECOR_RED_TENT
-    VMJump L_THX_Tent
-L_THX_Blue:
-    sb_givedecoration 32, TH_TMP                    // givedecoration DECOR_BLUE_TENT
-L_THX_Tent:
-#elif defined(HOENN_RUBY)
+    VMCall L_TH_ChooseTent
+#else
+    h_closemessage
+#ifdef HOENN_RUBY
     sb_givedecoration 31, TH_TMP                    // givedecoration DECOR_RED_TENT
 #else
     sb_givedecoration 32, TH_TMP                    // givedecoration DECOR_BLUE_TENT
 #endif
-    // (Gen 3: no room -> Mechadoll 5 keeps it at the entrance. Prizes can't be asked for twice here: see below)
-    h_msgbox T_Journey
-    VMCall L_THX_Exit
-    h_clearflag TH_FLAG_NUGGET           // ResetTrickHouseEndRoomFlag / ResetTrickHouseNuggetFlag
-    h_release
+#endif
+    VMReturn
+#ifdef HOENN_EMERALD
+L_TH_ChooseTent:                         // ChooseTent: multichoice 0, 0, MULTI_TENT, TRUE (RED TENT / BLUE TENT)
+    ListMenu_AnchorTopRight 31, 7, 0, 0, TH_TMP
+    ListMenuAdd T_RedTent, 65535, 0
+    ListMenuAdd T_BlueTent, 65535, 1
+    ListMenuShow
+    h_closemessage
+    h_goto_if_eq TH_TMP, 1, L_TH_GiveBlueTent
+    sb_givedecoration 31, TH_TMP                    // GiveRedTent: givedecoration DECOR_RED_TENT
+    VMReturn
+L_TH_GiveBlueTent:                       // GiveBlueTent
+    sb_givedecoration 32, TH_TMP                    // givedecoration DECOR_BLUE_TENT
+    VMReturn
+#endif
+L_THX_NoRoomForTent:                     // NoRoomForTent: (Common_EventScript_NoRoomForDecor = the give's own "no room"
+    h_msgbox T_NoRoomPC                  // line) Mechadoll 5 keeps the tent at the entrance (state 6)
+    h_setvar VAR_TRICK_HOUSE_PRIZE_PICKUP, 1
+    VMReturn
 L_THX_AwayUp:
     h_move TH_TM, 40
     VMReturn

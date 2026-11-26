@@ -1,0 +1,19 @@
+{
+ "_doc": "The lab worker who turns Pokémon from other regions on and off (notes/OTHER_REGIONS_PLAN.md): for saves from before Birch's eighth question, and saves that want to change their answer. Only in builds with our C on (b2tools/patches/story.py, b2decomp.c_on()). Tile (10,10): free in Sapphire's, Ruby's and Emerald's lab (pokeruby's and pokeemerald's collision), off every scripted path (the door-to-Birch walk x 6, Birch's x 7 and y 8 walk, the rival's (7,4)-(7,5), Emerald's Johto Poké Balls on the table (8-10,4)), below the Aide's wander box (x 8-10, y 7-9); the sprite is the Aide's (73), so no new sprite slot. Script: 0792's Script_OtherRegions, entry 15 in Sapphire / Ruby, 19 in Emerald (after its four Johto entries: emerald/other_regions_aide.json).",
+ "objects": [
+  {
+   "kind": "npc",
+   "map": "LittlerootTown_ProfessorBirchsLab",
+   "at": [
+    10,
+    10
+   ],
+   "uid": 21,
+   "model": 73,
+   "script": 15,
+   "dir": 2,
+   "flag": 0,
+   "what": "lab worker: Pokémon from other regions on/off (0792 Script_OtherRegions, entry 15)"
+  }
+ ]
+}

@@ -16,7 +16,9 @@ apply(files): frontier_palace_arena.c compiled and linked into the Frontier code
     and the rooms' text numbers (data/hoenn_interiors.json).
 apply_code(code): frontier_area.install (the area's boot loader, once per build), then
   ov012 EVCMD_TABLE[291] (Black 2's BoxAddEx, unused by every script; args var + 8 any) -> PA_Cmd;
-  ov167 (the battle): the calls, words and two detours in HOOKS below (each checked to be Black 2's first)."""
+  ov167 (the battle): the calls, words and two detours in HOOKS below (each checked to be Black 2's first);
+  ov033 TOWER_SETUP_CALL (the Battle Tower's Subway battles: Lv. 50 caps the battle copies at Lv. 50, PA_CapLevel50,
+  as the Palace, Arena and Anabel's battles here and the Dome's in frontier_factory_dome.c; user 2026-11-25)."""
 import os, re, sys, json, struct, importlib.util
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -29,7 +31,10 @@ import frontier_area  # noqa: E402
 EM = os.path.join(ROOT, 'external', 'pokeemerald')
 import b2decomp  # noqa: E402  (the Black 2 decomp's source tree and build base: notes/POKEBW2_UPGRADE.md section 7)
 B2 = b2decomp.SRC
-OV012, OV167 = 0x021503C0, 0x021998C0
+OV012, OV167, OV033 = 0x021503C0, 0x021998C0, 0x02176B00
+# ov033 BsubwayScr_CreateBtlSetup's call of SetupTrialHouseBattle (the Battle Tower's Subway battles) -> PA_TowerSetup:
+# the Lv. 50 room's battle copies above Lv. 50 at 50 (user 2026-11-25, notes/FRONTIER.md 2.4)
+TOWER_SETUP_CALL = (0x0217C0F8, 0x02161FC4, 'PA_TowerSetup')
 EVCMD_TABLE, PA_COMMAND, BOXADDEX = 0x0216B538, 291, 0x021570A5
 # (site, old target, new symbol): `bl` calls in ov167
 CALLS = [(0x021B5B1A, 0x021B4A24, 'PA_AIStoreFlags'),        # AISelectAction: StoreSelectableMoveFlag (Palace: by Nature)
@@ -284,12 +289,19 @@ def apply_code(code):
         assert bytes(d[o:o + 4]) == bytes.fromhex(orig), f'ov167 {at:#x}: not Black 2\'s instructions'
         d[o:o + 4] = bl(at, sym[new] & ~1)
     _save(p, d)
+    at, old, new = TOWER_SETUP_CALL
+    p, d = _load(code, 'arm9_ov033.bin')
+    o = at - OV033
+    assert bytes(d[o:o + 4]) == bl(at, old), f'ov033 {at:#x}: not Black 2\'s call of SetupTrialHouseBattle (another patch?)'
+    d[o:o + 4] = bl(at, sym[new] & ~1)
+    _save(p, d)
     p, d = _load(code, 'arm9_ov012.bin')
     e = EVCMD_TABLE - OV012 + 4 * PA_COMMAND
     assert struct.unpack_from('<I', d, e)[0] == BOXADDEX, f'EVCMD_TABLE[{PA_COMMAND}] is not Black 2\'s (another patch took it?)'
     struct.pack_into('<I', d, e, sym['PA_Cmd'] | 1)
     _save(p, d)
-    done.append(f'command {PA_COMMAND} FrontierPA; ov167: {len(CALLS)} calls, {len(WORDS)} words, {len(DETOURS)} detours')
+    done.append(f'command {PA_COMMAND} FrontierPA; ov167: {len(CALLS)} calls, {len(WORDS)} words, {len(DETOURS)} detours; '
+                f'ov033 {TOWER_SETUP_CALL[0]:#x} -> {TOWER_SETUP_CALL[2]} (the Battle Tower\'s Lv. 50 room: above 50 at 50)')
     return '; '.join(done)
 
 if __name__ == '__main__':          # python3 frontier_palace_arena.py: the generated header and the code's size

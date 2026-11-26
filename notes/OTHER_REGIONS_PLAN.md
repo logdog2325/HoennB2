@@ -1,4 +1,4 @@
-# Pokémon from other regions: Birch's new question (design, 2026-11-22)
+# Pokémon from other regions: Birch's new question (design 2026-11-22; built offline on branch other-regions, see "As built")
 
 Design only: no game code, nothing built. Asked by the user after a public review ("Pokémon Emerald NDS Full Review - A
 Flawed Masterpiece", 2026-11-19, its Gen 4/5 chapter 13:36-15:25 and 20:31-20:47) criticised the lack of Gen 4 and
@@ -476,6 +476,89 @@ difficulty change is designed here.
 8. **The rare ones** (Gible, Axew, Deino, Larvesta, Riolu, Spiritomb, Rotom, Druddigon):
    (a) Rare (1-5 %) where drafted — **recommended**. (b) Only after the Champion. (c) Left out.
 9. **Birch's line**: the main wording (2.2) or the fieldwork alternative; and the lab worker's lines (2.3).
+
+## As built (branch `other-regions`, 2026-11-22; offline, not yet built or played)
+The user's answers (notes/DECISIONS.md, 2026-11-22): 1-3 kinds an area, about a quarter of the battles, everywhere but the
+Old Rod; wild **and** the Gym Leaders', Elite Four's and Champion's teams, behind the same question; the Gen 4 / Gen 5
+starters very rare in the wild, one fitting area each; Birch's "And last... a discovery of mine!" line; the rest as
+recommended (the lab worker, on and off; the Hoenn Pokédex stays 202; version pairs and rare ones as drafted).
+Worktree `~/HoennB2_other` (branch `other-regions` off main 9f677eaa); the decomp side on the decomp tree's branch
+`other-regions` (commit 4a09f0c64 on hoennb2 529c40bfc), saved as `decomp_changes/other_regions_decomp.patch`.
+
+### What it does
+| Piece | Where |
+|---|---|
+| Birch's eighth question (text 0054 line 37, "eight quick questions", "Seventh... your partner!") | `src/text/overrides_other_regions.json` (our C only); `b2tools/patches/fairy.py` `intro_script(.., other=)`: script 10 ends with its text, script 11 is a 9-entry list in the resident pool (sScripts[11] points there): its YES/NO and "You're ready". Without the decomp patch or the follower question: the seven-question layout, byte for byte |
+| The answer | saved flag `FLAG_OTHER_REGIONS` 2564 (`gen_story_ids.py --claim Emerald`; old saves: clear = today's game) |
+| The text slot | `b2tools/patches/text.py`: slot 54 + 384 B more (with our C). Measured offline: 5,968 of 6,064 B (today 5,620 of 5,680) |
+| The lab worker (old saves; on and off) | `data/story/other_regions/other_regions_aide.json` (+ `emerald/`: script 19), tile (10,10), the Aide's sprite; `src/field_scripts/0792_birch_lab.s` Script_OtherRegions (`#ifdef HOENN_OTHER_REGIONS`, set by `scripts.py` with our C); text 0625 rows 53-58 (Emerald 64-69), appended to `0625_birch_lab.txt` (lines to approve: below) |
+| Wild data | `data/hoenn_other_regions.json` (Sapphire: "files", "maps", "teams"), `data/ruby/`, `data/emerald/` (replace "maps" and "teams") |
+| Wild twins | `converter/gen_other_regions.py` -> `src/encounters[/ruby|/emerald]/NNNN_or_*.s` (with the answer) and `NNNN_orpg_*.s` (after the Champion): Sapphire 107 files, Ruby 59 of its own (48 shared), Emerald 48 (53 shared). Ids (`--allocate`, fixed): all appended, 140-253 (no Black 2 id: every free-looking one is still named by a Unova zone header Hoenn leaves in the table, e.g. zones 228/231/234/593-595 -> 31/33/36/77-79, and postgame_encounters.py refuses a twin a header names) |
+| Appended files | `b2tools/patches/encounters.py` appends in every version now (gaps, e.g. Emerald's own 135-139 in Sapphire / Ruby, are empty tables); ~28 KB of a/1/2/7's 64 KB reserve |
+| The pick | decomp `postgame_enc.c`: `gHoennB2WildSets` (replaces `gHoennB2PostgameEnc`), `HoennB2_ZoneEncID` four-way, `HoennB2_PostgameHabitat` per state; filled by `b2tools/patches/postgame_encounters.py` (`wild_sets()`, three cell lists) |
+| Rock Smash | `b2tools/patches/hm_free.py`: a second block per map with edits (Granite Cave B2F, Victory Road B1F, Routes 111 / 114, the Safari Zone's north-east), picked by the flag; assembled offline |
+| Leaders' teams | `data/hoenn_other_regions.json` "teams" -> `src/trainers/other_regions[/emerald]/NNNN_*.s` (copies of gen_trainers.py's sources, the same record line, size, levels, difficulty and held items, four moves each); `postgame_encounters.py` appends their parties to a/0/9/2 and checks each record equals the trainer's; decomp `tr_tool.c` TrainerData_ReadParty -> `HoennB2_TrainerPartyRead` (a same-size call change in arm9: the first arm9 call into the resident section; the layout check of the combined build proves it). Emerald: `emerald_rematch` jumps from that function's start to `EM_RmReadParty`, which reads through the same hook when no rematch is armed (fixed 2026-11-22: the v4.0 candidate's Leaders kept their own parties) |
+| Teams | Sapphire / Ruby: Roxanne, Brawly, Wattson, Flannery, Norman, Winona, Wallace (8th Gym), Sidney, Phoebe, Glacia, Drake, Steven (Champion) = 12; Tate & Liza keep Solrock / Lunatone (one Pokémon each). Emerald: the 8 Leaders (Tate and Liza each), Juan, the Elite Four, Wallace = 14 (section 7's teams). Rematch tiers unchanged |
+| Starters (1 % each) | Turtwig Petalburg Woods, Chimchar Route 112, Piplup Route 103, Snivy Route 116, Tepig Route 113, Oshawott Petalburg City's pond (surf); "starter" slots in the data, the generator refuses a starter anywhere else |
+| Emerald's own places | Mirage Tower (Sigilyph, Golett), Desert Underpass (Gabite, Hippowdon; post-game), the Magma Hideout (Heatmor, Durant, Boldore), Steven's room in Meteor Falls (Fraxure, Beheeyem, Swoobat); both of each pair; Mantyke on Routes 124-127 / Mossdeep (1 %; Mantine with a Remoraid from the Safari Zone extension); the Safari Zone extension and Artisan Cave unchanged |
+| DexNav | lists and hidden Pokémon follow the loaded table (no change); counts over all four tables (`dexnav_snapshots.py`); the new species have **no saved search level** (the save's 230 bytes hold 220): they search at level 0 (follow-up: a second array, section 3.1); Route 115's window moved two rows up (`data/dexnav_snapshots.json`, 9 land species on their own tiles) |
+| Pokédex | the area page per state (above); the Habitat list (after the National Dex) still lists Hoenn's own Pokémon only (follow-up: section 3.3's filter); the Hoenn Pokédex unchanged |
+| Items | Sun Stone and Moon Stone (Petilil / Cottonee, Munna; Sapphire had one Sun Stone) at the Lilycove Dept. Store 3F evolution counter **only with the option on** (user 2026-11-22): `data/trade_evos.json` "other_regions" = shop 72 (list file 78: the clerk's list + the two stones, `patches/trade_evos.py`), the clerk's script picks it by the flag (`b2tools/shops_rooms.py` -> 0398 Script_5, `#ifdef HOENN_OTHER_REGIONS`, the way Sapphire's bigger marts switch lists); its Fairy twin list file 77 (`patches/fairy.py`, `fairy.c` Fairy_ShopFile 78 -> 77: +12 B of ITCM). A NO keeps Gen 3's stock exactly |
+| Other converters | `gen_encounters.py`, `gen_caves.py`, `gen_caves_emerald.py` never give a map a twin's id (`gen_other_regions.twin_file_ids`) |
+| Test tools | `b2tools/make_states.py` presses A 126 times (8 questions; mashing A = YES, so remade base states have the other regions on); `b2tools/release_kit/mk_boot.py` takes an 11th argument, other yes\|no (default no) |
+
+### Static checks run (all pass)
+- `gen_other_regions.py --check` x 3 versions: the rules (Gen 4/5 only, no legendaries / fossils / Zorua, starters only in
+  their 1 % slots, every Gen 3 species keeps a slot per group in both states, no post-game slot touched, DexNav icons <= 12
+  in all four states), the trainers (type, size, moves and items exist), the files current.
+- Every twin (214 files) and every party (26) assembled with clang as the patches do; twin sizes (Black 2's id = its size,
+  appended = 232 B); each party's record equals its trainer's.
+- `dexnav_check.py` x 3: 12 icons at most (15,872 of 16,384 B sub OBJ VRAM), snapshots fit (131 characters, Route 115 fixed).
+- `evo_items_check.py --other-regions` x 3: no needed item without a source (Sapphire 423 species reachable, was 220).
+- The Rock Smash script (file 1243) assembled with the new blocks (Sapphire 13,744 B, Emerald 14,800 B); Birch's lab script
+  (0792) assembled for Sapphire and Emerald with HOENN_OTHER_REGIONS.
+- The intro layout unit-tested on a stand-in ov294: 8 questions = 20 + 13 entries + 9 in the pool; 7 = today's.
+- The decomp: both C files syntax-checked with clang (tr_tool.c's only errors are its own Nitro asm blocks, as the original's);
+  `git apply --check` of the patch on today's hoennb2.
+
+### Test plan (the combined test ROM of each version, Emerald first; DeSmuME, muted; one emulator at a time)
+1. New game: the eight questions (texts, "eight", "Seventh", the box), cursor on YES, B = NO, mashing A; FLAG_OTHER_REGIONS
+   (2564) set / clear in RAM; the intro ends as before ("You're ready", the truck).
+2. Zone tour, the main proof: warp through every zone with wild Pokémon in four states (flag off / on x before / after the
+   Champion: set 2400 and 2564 in RAM) and read the loaded table (EventData + 0x38, PearlB2's fish_shot.py way) against
+   `gen_other_regions.py`'s files; off = today's table byte for byte.
+3. Battles, flag on: Route 101 grass; surfing (Shellos); Old / Good / Super Rod on a sea route; Rock Smash on Route 111
+   (HOENN_TEST_RS) and one real-rate rock; Underwater; a Safari Zone battle with a Gen 4/5 Pokémon (Gen 3's Safari battle);
+   Route 119's Feebas tiles; a starter slot (force the slot by the RNG or RAM).
+4. Leaders, flag on: Roxanne and one Elite Four member in each version (the party on screen = the alternate file; moves and
+   items); Tate & Liza in Emerald (both alternate); flag off: today's parties; a rematch tier in Emerald unchanged.
+5. DexNav, flag on: Route 101 (new icons, the tutorial's Poochyena), a search for a Gen 4/5 Pokémon -> battle (Search Level
+   0), Route 110 / 115 (12 and 9 icons, Route 115's new window), Underwater; flag off: no new icons.
+6. Pokédex before the National Dex (PearlB2's lesson): catch a Gen 4/5 Pokémon (the registration screen without a number,
+   nickname, Box when full), open the Pokédex (list, search, a Hoenn species' AREA page), the start menu's count, Birch's
+   rating, the Trainer Card; save, Continue. After the Hall of Fame: the National Dex lists it, its AREA page shows its
+   Hoenn places with the flag, "area unknown" without.
+7. The lab worker: an old save (v20.2 / v3.2) Continue = today's tables; talk: YES -> the next area has the new tables; talk
+   again: off. Its tile and sprite in all three labs (Emerald's table layout).
+8. Bad-read watcher over the DexNav across zone changes, the AREA page and a leader battle with the flag; melonDS cold boot.
+9. Lilycove 3F, the evolution-item clerk: with the flag, Sun and Moon Stones on sale (Fairy on and off); without it, the list exactly as today; `evo_items_check.py --shop DIR` on the built files (lists 21, 79, 78, 77); a Petilil / Cottonee evolves.
+
+### The lab worker's lines (text 0625; approved by the user 2026-11-22)
+> "Have you heard? Pokémon from faraway regions, like Sinnoh and Unova, have been spotted all over Hoenn! The Prof is
+> studying them. Would you like to meet them on your journey?" YES: "Great! Keep your eyes open in tall grass, in caves
+> and on the water!" NO: "Oh, OK. Come back and see me if you change your mind!"
+> On: "Pokémon from faraway regions live all over Hoenn now. Should only Hoenn's own Pokémon appear again?" YES: "All
+> right! Only Hoenn's own Pokémon from now on. The ones you caught stay with you, of course!" NO: "Happy hunting, then!"
+
+### Open, for the merge and the release
+- `FLAG_OTHER_REGIONS` 2564 was claimed on this branch: if main claims ids from the Emerald reserve before the merge, rerun
+  the claim there (ids must not collide).
+- The decomp patch goes on hoennb2 at merge time (`git apply` or cherry-pick 4a09f0c64), then `decomp_build.py patch`.
+- At release: gen_docs' wild-Pokémon pages per answer, the README / Hackdex lines, the release notes (memory: docs on
+  publish); a note that 103 Gen 5 Pokémon have no walking sprite (the next party Pokémon follows).
+- Follow-ups not in this branch (the user accepted these limits, 2026-11-22, notes/DECISIONS.md): the DexNav's search
+  levels for the new species (a second save area), the Habitat list filter. Tate & Liza (Sapphire / Ruby) and Emerald's
+  rematch teams stay as they are.
 
 ## Appendix A: every Sapphire area in the draft
 Shares are of that kind of encounter (grass 100 %, surfing 100 %, each rod 100 %). "After the Champion also" = the

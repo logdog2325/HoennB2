@@ -19,7 +19,10 @@
     "  and Metal Coat / Dragon Scale (otherwise only 5% wild held items; user's choice): Lilycove Dept. Store 3F, right",
     "  clerk (id 15, X items). Black 2's own prices (item data). evo_items (2026-11-01, b2tools/evo_items_check.py sweeps",
     "  every version): the Shiny, Dusk, Dawn and Oval Stones, which had no source at all, 2,100 each. The list no longer",
-    "  fits a/2/8/2's 1300 bytes: the archive grows (fairy.py's and trainer_hill.py's lists grow it too)."
+    "  fits a/2/8/2's 1300 bytes: the archive grows (fairy.py's and trainer_hill.py's lists grow it too).",
+    "  User 2026-11-25 (Discord: Razor Fang not found, stones in marts): the Fire, Water, Thunder, Leaf, Moon and Sun",
+    "  Stones and the Razor Claw and Razor Fang join this list for everyone (2,100 each; before, the stones were one ball",
+    "  each, the Sun and Moon Stones also here with the other regions only, the Razor items 8 BP at the PWT only)."
   ],
   "keep_trade_methods": true,
   "evolutions": {
@@ -58,6 +61,10 @@
     "label": "LilycoveCity_DepartmentStore_3F_Pokemart_StatBoosters",
     "add": ["ITEM_UP_GRADE", "ITEM_DUBIOUS_DISC", "ITEM_PROTECTOR", "ITEM_ELECTIRIZER", "ITEM_MAGMARIZER",
             "ITEM_REAPER_CLOTH", "ITEM_PRISM_SCALE", "ITEM_METAL_COAT", "ITEM_DRAGON_SCALE",
-            "ITEM_SHINY_STONE", "ITEM_DUSK_STONE", "ITEM_DAWN_STONE", "ITEM_OVAL_STONE"]
+            "ITEM_FIRE_STONE", "ITEM_WATER_STONE", "ITEM_THUNDERSTONE", "ITEM_LEAF_STONE", "ITEM_MOON_STONE",
+            "ITEM_SUN_STONE", "ITEM_SHINY_STONE", "ITEM_DUSK_STONE", "ITEM_DAWN_STONE", "ITEM_OVAL_STONE",
+            "ITEM_RAZOR_CLAW", "ITEM_RAZOR_FANG"],
+    "other_regions": {"_doc": "With Birch's 'other regions' answer only (FLAG_OTHER_REGIONS; user 2026-11-22, notes/OTHER_REGIONS_PLAN.md): the same clerk sells shop id 'id' (list file id + 6) = this list + 'add'. b2tools/shops_rooms.py picks the id by the flag, as Sapphire's bigger marts pick theirs; patches/fairy.py makes its Fairy twin (list file 77). 'add' was the Sun and Moon Stones (Petilil / Cottonee, Munna) until the user's 2026-11-25 choice: Fire, Water, Thunder, Leaf, Moon and Sun Stones and the Razor Claw / Fang for everyone (the list above), so with the option the clerk sells the same list; the id and the flag switch stay, for a later option-only item.",
+                      "id": 72, "add": []}
   }
 }

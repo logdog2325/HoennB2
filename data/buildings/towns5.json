@@ -68,18 +68,18 @@
   {
    "res": 408,
    "model": "work/buildings/routes/safari.nsbmd",
-   "door": 93,
-   "dx": 0,
-   "dz": 16,
-   "what": "Route 121 Safari Zone entrance (5 wide, sliding door in the middle)"
+   "door": 264,
+   "dx": 8,
+   "dz": 22,
+   "what": "Route 121 Safari Zone entrance (5 wide, sliding door in the middle); map_polish 2026-11-22: Black 2's automatic glass door 264"
   },
   {
    "res": 409,
    "model": "work/buildings/evergrande/league.nsbmd",
-   "door": 93,
-   "dx": 0,
-   "dz": 16,
-   "what": "Ever Grande City Pokemon League (11 wide, sliding door in the middle)"
+   "door": 264,
+   "dx": 8,
+   "dz": 22,
+   "what": "Ever Grande City Pokemon League (11 wide, sliding door in the middle); map_polish 2026-11-22: Black 2's automatic glass door 264"
   },
   {
    "res": 410,

@@ -16,7 +16,7 @@ import os, sys, math
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from dae import Model
-from buildings import shadow, pc_door_hood
+from buildings import shadow, pc_door_hood, AUTO_DOOR, GYM_DOOR
 from models_slateport import UP, E, N, face, rect, decal, walls, flat, rectangle, post, tiled, write_models
 from models_routes import SOURCES, CREST, GREY, YELLOW, UW, F
 
@@ -49,7 +49,7 @@ def league():
         post(m, GREY, x, F + 10, 5, 0, 40)
     # the game's curved sliding door (door_pc 93, origin z 16: its arc's ends on the wall) under its own canopy, as
     # Black 2's Center holds it (it stood 4-14 units out with only the porch roof high over it; door_fix 2026-10-11)
-    pc_door_hood(m, YELLOW, GREY, 0, F - 4, 31, 35, band_rep=(UW, 7))
+    pc_door_hood(m, YELLOW, GREY, 0, F - 4, 31, 35, band_rep=(UW, 7), door=AUTO_DOOR)
     return m
 
 def models():

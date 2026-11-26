@@ -72,5 +72,12 @@
    "what": "Steven's Cave closed until the game is clear (Emerald: rock wall tiles; Black 2: Clay Tunnel's rock 206, hidden by the game-clear flag)"
   }
  ],
- "_doc": "emerald_caves 2026-10-12 (work/agents/emerald_caves/tools/variants.py): Emerald's MeteorFalls_1F_1R (pokeemerald) as Emerald's world reads it, installed for MeteorFalls_1F_1R in an Emerald build (data/versions.json room_variants.emerald). Emerald adds Steven's Cave (warp 5, (4,2)), opened at game clear by setmetatile (MeteorFalls_1F_1R_OnLoad): drawn open (layout LAYOUT_METEOR_FALLS_1F_1R_STEVENS_CAVE, data/emerald/hoenn_map_additions.json) and closed by Clay Tunnel's rock (code 206) on the tile in front of it until FLAG_SYS_GAME_CLEAR; own zone json. Sapphire recipe: MeteorFalls_1F_1R.json."
+ "_doc": "emerald_caves 2026-10-12 (work/agents/emerald_caves/tools/variants.py): Emerald's MeteorFalls_1F_1R (pokeemerald) as Emerald's world reads it, installed for MeteorFalls_1F_1R in an Emerald build (data/versions.json room_variants.emerald). Emerald adds Steven's Cave (warp 5, (4,2)), opened at game clear by setmetatile (MeteorFalls_1F_1R_OnLoad): drawn open (layout LAYOUT_METEOR_FALLS_1F_1R_STEVENS_CAVE, data/emerald/hoenn_map_additions.json) and closed by Clay Tunnel's rock (code 206) on the tile in front of it until FLAG_SYS_GAME_CLEAR; own zone json. Sapphire recipe: MeteorFalls_1F_1R.json.",
+ "camera": [
+  null,
+  380,
+  null,
+  null
+ ],
+ "_doc_camera": "map_polish 2026-11-22: the camera's target stops at x 380 (the map is 480 wide, its Route 114 entrance 3 tiles from the east edge): Black 2's whole-chunk box showed 4-5 tiles of black past the map's east edge there"
 }

@@ -205,6 +205,8 @@ def apply(files):
             version.overlay(os.path.join(ROOT, 'data', 'story', 'berries'), 'berry_trees.json')   # (Emerald: emerald/)
     if b2decomp.c_on():                                         # the lab aide of the following Pokémon (notes/FOLLOWERS.md)
         paths += version.overlay(os.path.join(ROOT, 'data', 'story', 'followers'), '*.json')
+        # and the lab worker of Pokémon from other regions (notes/OTHER_REGIONS_PLAN.md)
+        paths += version.overlay(os.path.join(ROOT, 'data', 'story', 'other_regions'), '*.json')
     paths += [p for p in os.environ.get('HOENN_EXTRA_STORY', '').split(':') if p]   # test builds: more object files
     objs = [(os.path.basename(p), version_keys(o)) for p in paths for o in json.load(open(p)).get('objects', [])]
     if not objs: return 'no story objects (data/story/*.json)'

@@ -25,6 +25,7 @@ import version          # (HOENN_VERSION=emerald: Emerald's world from pokeemera
 OUT = version.world_dir()      # HOENN_WORLD_DIR (agents use their own dir), else work/world (work/world_emerald for Emerald)
 import terrain
 FEATURES = terrain.modules()
+from terrain import ground as G      # (map_polish: the sand edges' chunk_fit steps, EDGE_MODE / EDGE_MATS)
 _ip = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'hoenn_interiors.json')
 INTERIORS = {r['map_id']: r for r in version.load_json(_ip)['rooms'].values()} if os.path.exists(_ip) else {}   # by MAP_ id
 HEIGHTS = next((f for f in FEATURES if hasattr(f, 'height_field')), None)   # terrain/heights.py: Hoenn's levels
@@ -829,7 +830,7 @@ def zone_rects(maps, cells, pad=None):
     people, trainers, items, triggers, wild tables) sits in the map's own zone. Maps never overlap (compose asserts
     it), so the rectangles don't either; tiles of no map (forest, open sea between maps) keep their cell's zone.
     (Before 2026-10-08 only the maps with a door in another zone's cell had them: Routes 104, 106, 112, 117, 124.)"""
-    out = []
+    out = zone_edge_moves(maps)
     for name, mp in maps.items():
         z = mp['cfg']['zone']
         p = (pad or {}).get(name, 0)
@@ -838,6 +839,21 @@ def zone_rects(maps, cells, pad=None):
             for cx in range(x0 // 32, x1 // 32 + 1):
                 if cells.get((cx, cz)) not in (z, None):
                     out.append([max(x0, cx * 32), max(z0, cz * 32), min(x1, cx * 32 + 31), min(z1, cz * 32 + 31), z])
+    return out
+
+def zone_edge_moves(maps):
+    """(map_polish 2026-11-22) data/zone_edge_moves.json: the busiest area lines moved a few tiles to where nobody is
+    in view (see its _doc): [x0, z0, x1, z1, zone of 'to'] per move of this version, first in the zone rectangles (its
+    tiles are 'from''s zone's: the map's own or open sea in its cell; line_moves.py checked them)."""
+    import version
+    p = os.path.join(ROOT, 'data', 'zone_edge_moves.json')
+    if not os.path.exists(p) or os.environ.get('HOENN_ZONE_MOVES') == '0': return []
+    moves = json.load(open(p)).get('emerald' if version.is_emerald() else 'sapphire', [])
+    out = []
+    for mv in moves:
+        if mv['from'] not in maps or mv['to'] not in maps: continue
+        x0, z0, x1, z1 = mv['rect']
+        out.append([x0, z0, x1, z1, maps[mv['to']]['cfg']['zone']])
     return out
 
 def zone_of(owner, wx, wz, rects=()):
@@ -1268,7 +1284,9 @@ def clear_tree_layers(m, gap=2.0, most=4.0):
     trees' collision is the tiles' (unchanged). Returns the number of parts moved."""
     import numpy as np
     from nsbmd_fix import TREE_MATS
-    tree_mats = [t for t in m.tris if t in TREE_MATS]
+    # (map_polish 2026-11-22: Black 2's rock cards too - a sea rock card 0.66 in front of a cliff face on Route 103,
+    #  outdoor_check layer: they move forward the same way)
+    tree_mats = [t for t in m.tris if t in TREE_MATS or t in ('rock01', 'searock1.1')]
     if not tree_mats: return 0
     src, P, piece = [], [], []                   # (material, index), corners, piece id (-1: rock face)
     pid = 0
@@ -1389,8 +1407,10 @@ def write_cell(d, m_name, c, world, trees, cfg_maps, placements, extra):
     # the ground's T-junctions split: melonDS and the hardware open 1-pixel cracks there that show the background
     # (purple/blue lines across Slateport and elsewhere, Discord 2026-10-18; terrain/tjunction.py)
     from terrain import tjunction
-    tjunction.fix(m, skip={t for t in m.tris if t in TREE_MATS or t.startswith(('kusa', 'hana')) or 'kage' in t
-                           or t in SEASON_MATS})
+    # (map_polish 2026-11-22) not the sand edge decals either: a crack in one shows the sand under it, not the background
+    tj_skip = lambda m: {t for t in m.tris if t in TREE_MATS or t.startswith(('kusa', 'hana')) or 'kage' in t
+                         or t in SEASON_MATS or t in G.EDGE_MATS}
+    tjunction.fix(m, skip=tj_skip(m))
     ntri = write_dae(m)
     open(os.path.join(d, 'collision.per'), 'wb').write(per)
     if per1: open(os.path.join(d, 'collision1.per'), 'wb').write(per1)   # (patches/hoenn_world.py: a 'GC' chunk)
@@ -1414,20 +1434,35 @@ def write_cell(d, m_name, c, world, trees, cfg_maps, placements, extra):
             return True
         over = lambda: n is not None and n > CHUNK_LIMIT
         # ((seasons2) the seasonal decals went first here; since perf 2026-10-25 they are in their seasons' chunks)
-        if over() and seams(False):
-            ntri = write_dae(m); n, what = chunk_bytes(d), 'no water seams'
-        if over():
-            seams(True); m.tris = pre; ntri = write_dae(m); n, what = chunk_bytes(d), 'no T-junction splits'
-        if over() and seams(False):
-            ntri = write_dae(m); n, what = chunk_bytes(d), 'no T-junction splits, no water seams'
-        if over():
-            UNDERFLOOR[0] = False
-            try: m = finish(build_cell(m_name, c[0], c[1], world, trees, cfg_maps)[0])     # (water.draw: seams again)
-            finally: UNDERFLOOR[0] = True
-            for k in SEASON_MATS: m.tris.pop(k, None)
-            ntri = write_dae(m); n, what = chunk_bytes(d), 'no T-junction splits, no under-floor'
-        if over() and seams(False):
-            ntri = write_dae(m); n, what = chunk_bytes(d), 'no T-junction splits, no under-floor, no water seams'
+        # (map_polish 2026-11-22) the sand edges (terrain/ground.py draw_grass_edges: 120-280 triangles in Mossdeep's and
+        # Route 120/121's full cells) yield before the cracks fix does, except the water seams: corners one quad each
+        # (EDGE_MODE 'cheap'), then without the water seams, then no edges in this cell (at full, then without the water
+        # seams); a cell that has to give back the T-junction splits even so keeps its cheap edges if they fit there
+        P = [(True, True, True), (False, True, True), (True, False, True), (False, False, True), (True, False, False),
+             (False, False, False)]                     # (water seams, T-junction splits, under-floor), best first
+        if set(G.EDGE_MATS) & set(m.tris):
+            steps = [('cheap', P[0]), ('cheap', P[1]), ('none', P[0]), ('none', P[1])]
+            steps += [(e, q) for q in P[2:] for e in ('cheap', 'none')]
+        else:
+            steps = [('full', q) for q in P[1:]]
+        def variant(edges, sm, tj, uf):
+            G.EDGE_MODE[0] = edges; UNDERFLOOR[0] = uf
+            try: mm = build_cell(m_name, c[0], c[1], world, trees, cfg_maps)[0]   # (water.draw: seams again)
+            finally: G.EDGE_MODE[0] = 'full'; UNDERFLOOR[0] = True
+            if WATER_MOD is not None: WATER_MOD.cut_ground_now(mm)            # (as the first build: cut, finish, split)
+            finish(mm)
+            for k in SEASON_MATS: mm.tris.pop(k, None)
+            if tj: tjunction.fix(mm, skip=tj_skip(mm))
+            seams(sm)
+            k = write_dae(mm)
+            return mm, k, chunk_bytes(d)
+        for edges, (sm, tj, uf) in steps:
+            if not over(): break
+            if not sm and kept is None: continue       # (no water seams in this cell: the step above it already)
+            m, ntri, n = variant(edges, sm, tj, uf)
+            what = ', '.join([w for w, on in (('sand edge corners one quad', edges == 'cheap'), ('no sand edges', edges == 'none'),
+                                              ('no T-junction splits', not tj), ('no under-floor', not uf),
+                                              ('no water seams', not sm)) if on]) or 'full'
         if n is None: print(f'warning: chunk_fit: cell {c}: no ToNsbmd here, chunk size not checked')
         elif what != 'full': print(f'chunk_fit: cell {c}: {what} ({n} B, limit {CHUNK_LIMIT})')
         if n is not None and n > CHUNK_LIMIT:
@@ -2132,11 +2167,28 @@ def feature_texture(name):
     if name in ASH_TEX: ts, src = ASH_TEX[name]        # (a snowy stand-in: Black 2's texture of another name)
     elif SEASONS is not None and name in SEASONS.SEASONAL: _, ts, src = SEASONS.SEASONAL[name]   # (its season's art)
     else: ts = EXTRA_TEX.get(name) or next(f.TEXTURES[name] for f in FEATURES if name in getattr(f, 'TEXTURES', {}))
+    if isinstance(ts, str) and ts.startswith('derived:'):    # (map_polish: a texture made from Black 2's, ground.py)
+        return derived_texture(name, ts)
     if ts not in _tex_cache:
         files = os.path.join(ROOT, 'external', 'pokebw2', 'build', 'b2_us', 'files')
         btx = b2files.map_textures(files, ts) if isinstance(ts, int) else b2files.building_textures(files, int(ts[3:]))
         _tex_cache[ts] = {n: img for n, img, _ in nsbtx.decode(btx)}   # ('ext<N>': exterior building set a/1/7/4 N)
     return _tex_cache[ts][src]
+
+def derived_texture(name, ts, base_set=3):
+    """A texture a terrain module makes from Black 2's ('derived:<source>:<sand>', terrain/ground.py
+    grass_edge_image; map_polish 2026-11-22): the source from Black 2's set base_set (area 2's season), the sand from
+    the set the module copies it from."""
+    import b2files, nsbtx
+    from terrain import ground as G
+    _, src, sand = ts.split(':')
+    files = os.path.join(ROOT, 'external', 'pokebw2', 'build', 'b2_us', 'files')
+    def img(n, s):
+        if ('set', s) not in _tex_cache:
+            _tex_cache[('set', s)] = {n_: im for n_, im, _ in nsbtx.decode(b2files.map_textures(files, s))}
+        return _tex_cache[('set', s)][n]
+    sand_set = G.TEXTURES.get(sand, 3)
+    return G.grass_edge_image(img(src, base_set), img(sand, sand_set if isinstance(sand_set, int) else 3), shape=img(src, 3))
 
 def write_palettes(path):
     """Texture -> palette pairs for ToNsbmd: the slice's list plus every terrain module's textures."""

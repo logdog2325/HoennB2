@@ -51,3 +51,9 @@ There’s no more room for Pokémon!{be01}\nThe Pokémon Boxes are full and\ncan
 Prof. Birch: Oh, no room at all?{be01}\nMake some space in your Boxes, then\ncome and see me. They’ll be waiting!
 Prof. Birch: Take good care of them!{be01}\nHow about that... All three of the\nPokémon from my Bag, raised by you!{be01}\nCome back and show me how much\nthey’ve grown, all right?
 {0100:1} was transferred to\nLanette’s PC.
+Have you heard? Pokémon from faraway\nregions, like Sinnoh and Unova,{be00}\nhave been spotted all over Hoenn!{be01}\nThe Prof is studying them.{be01}\nWould you like to meet them\non your journey?
+Great! Keep your eyes open in tall\ngrass, in caves and on the water!
+Oh, OK. Come back and see me if\nyou change your mind!
+Pokémon from faraway regions live\nall over Hoenn now.{be01}\nShould only Hoenn’s own Pokémon\nappear again?
+All right! Only Hoenn’s own Pokémon\nfrom now on.{be01}\nThe ones you caught stay with you,\nof course!
+Happy hunting, then!

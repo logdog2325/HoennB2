@@ -41,7 +41,7 @@ import os, sys, math, json
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from dae import Model
-from buildings import Region, shadow, pc_door_hood, dark_doorway
+from buildings import Region, shadow, pc_door_hood, AUTO_DOOR, GYM_DOOR, dark_doorway
 from exterior_layers import separate
 from models_slateport import (UP, E, N, face, rect, decal, walls, flat, rectangle, box_walls, gable_roof, frustum,
                               post, slope, tiled, WRAPPED, gable_ends)
@@ -198,9 +198,11 @@ def btower():
     # porch: white arch on two piers over the door. The game's curved sliding door (93, origin z 16: its arc's ends on
     # the wall, its front 0.2 behind the arch's face) stands under the arch, which comes down to 31 over it; the door
     # stood 4 units out in front of the arch, its top below the arch's foot at 34 (door_fix 2026-10-11)
+    # (map_polish 2026-11-22: Black 2's automatic glass door 264 instead of door_pc, its top at 32: the arch's foot at 34)
+    A = 34
     for x in (-22, 16):
-        walls(m, WHITE, rectangle(x, x + 6, F, F + 10), 0, 31, rep=(UW, UW))
-    face(m, WHITE, (-22, 0, F + 10), E, UP, [(0, 31), (44, 31), (44, 46), (0, 46)], rep=(UW, UW))
+        walls(m, WHITE, rectangle(x, x + 6, F, F + 10), 0, A, rep=(UW, UW))
+    face(m, WHITE, (-22, 0, F + 10), E, UP, [(0, A), (44, A), (44, 46), (0, 46)], rep=(UW, UW))
     flat(m, WHITE, rectangle(-22, 22, F, F + 10), 46, rep=(UW, UW))
     return m
 
@@ -221,7 +223,7 @@ def safari_inside():
         rect(m, WHITE, (x - 1.5, 0, F + 1.2), E, UP, 3, 30, rep=(UW, 8))
     # canopy following the game's curved sliding door (door_pc 93, origin (D, 16): its arc's ends on the wall), as
     # Route 121's side (models_routes.safari; door_fix 2026-10-11)
-    pc_door_hood(m, GREY, WHITE, D, F - 4, 31, 34, band_rep=(UW, 3))
+    pc_door_hood(m, GREY, WHITE, D, F - 4, 31, 34, band_rep=(UW, 3), door=AUTO_DOOR)
     out = rectangle(-X - 2, X + 2, Z0 - 2, F + 2)
     walls(m, GREY, out, H - 1, H + 4, rep=(UW, 5))
     flat(m, GREY, out, H + 4, rep=(UW, UW))
@@ -487,12 +489,14 @@ def pwt():
     flat(m, GREY, rim, H + 2, rep=(UW, UW))
     crest_banner(m, 0, 9, 6, 58, -19, 5, F + 1.0, 5, 24)          # red, west of the door
     crest_banner(m, 32, 9, 6, 58, 19, 5, F + 1.0, 5, 24)          # blue, east
+    # (map_polish 2026-11-22: Black 2's automatic glass door 264, top 32: the canopy's underside at 34, 2 over it)
+    CY = 34
     for x0 in (-16.5, 13.5):                                      # door jambs
-        walls(m, WBT_PALE, rectangle(x0, x0 + 3, F, F + 3), 0, 30, rep=(UW, UW))     # (up to the canopy)
+        walls(m, WBT_PALE, rectangle(x0, x0 + 3, F, F + 3), 0, CY, rep=(UW, UW))     # (up to the canopy)
     arc = [(15 * math.cos(math.radians(a)), F + 15 * math.sin(math.radians(a))) for a in range(150, 0, -30)]
     canopy = [(-16.5, F), (-16.5, F + 3)] + arc + [(16.5, F + 3), (16.5, F)]
-    walls(m, WBT_PALE, canopy, 30, 33, rep=(UW, UW))
-    flat(m, WBT_GLASS, canopy, 33, rep=(10, 10))
+    walls(m, WBT_PALE, canopy, CY, CY + 3, rep=(UW, UW))
+    flat(m, WBT_GLASS, canopy, CY + 3, rep=(10, 10))
     dome(m, WBT_GLASS, 0, 1, 16.5, H + 2, 18, rep=(10, 10))
     bx, bz0, bz1, top = 14, F - 2, F + 2, H + 14                 # the screen board
     box_walls(m, -bx, bx, bz0, bz1, H + 2, top, WBT_PALE, rep=(UW, UW))

@@ -10,6 +10,9 @@ data/buildings/enabled.json, or in HOENN_TOWN_GROUPS (comma list) for an agent's
 - drop: res ids of Black 2 models to remove from the pack (unused by Hoenn): the whole pack is loaded into the
   field heap, and above roughly 330-344 KB the field goes black (measured by the town agents, notes/TOWNS_TOWNS2.md).
   A missing res falls back to res 21 (rock_01), which is kept.
+- imports (map_polish 2026-11-22): [{"res", "pack"}]: a Black 2 model of another exterior pack copied into pack 0 with
+  its own info record (type, door animations) byte for byte, e.g. door_auto01 (264, pack 8) and door_c14_gym (444,
+  pack 57), the doors data/buildings/polish.json gives Marts, Gyms and big buildings (their textures under "textures").
 - textures: [set, texture] pairs from work/tex/<set>.nsbtx (Black 2's building texture sets), merged byte for byte
   into pack 0's set by b2tools/nsbtx.py (palette: work/tex/pal<NN>.txt pair if listed, else <texture>_pl).
 
@@ -94,6 +97,13 @@ def apply(files):
             bmd = open(path, 'rb').read()
             if m['res'] in index: infos[index[m['res']]], bmds[index[m['res']]] = rec, bmd
             else: index[m['res']] = len(infos); infos.append(rec); bmds.append(bmd)
+    for r in regs:                                                # Black 2 models of other packs, records and all
+        for imp in r.get('imports', []):
+            mg, ss = gf_container(packs[imp['pack']]); k = len(ss) // 2
+            src = next(((ss[i], ss[k + i]) for i in range(k) if struct.unpack_from('<H', ss[i], 0)[0] == imp['res']), None)
+            assert src, f"pack {imp['pack']} has no res {imp['res']}"
+            if imp['res'] in index: infos[index[imp['res']]], bmds[index[imp['res']]] = src
+            else: index[imp['res']] = len(infos); infos.append(src[0]); bmds.append(src[1])
     drop = {res for r in regs for res in r.get('drop', [])}       # Black 2 models Hoenn never places (heap budget)
     keep = [i for i, s in enumerate(infos) if struct.unpack_from('<H', s, 0)[0] not in drop]
     infos, bmds = [infos[i] for i in keep], [bmds[i] for i in keep]

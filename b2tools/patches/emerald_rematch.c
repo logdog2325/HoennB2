@@ -9,7 +9,9 @@
  * trainer data load the slot instead:
  *   EM_RmReadTrainerData: arm9 TrainerData_ReadTrainerData (0x020306e0; every reader of a/0/9/1 goes through it:
  *       TrainerUtil_LoadTrainer / LoadParty, TrainerData_GetParam: class, battle style, prize money in battle);
- *   EM_RmReadParty: arm9 TrainerData_ReadParty (0x02030724, TrainerUtil_LoadParty's party, 108-byte buffer);
+ *   EM_RmReadParty: arm9 TrainerData_ReadParty (0x02030724, TrainerUtil_LoadParty's party, 108-byte buffer); not armed, it
+ *       calls what TrainerData_ReadParty called (PARTY_READ: the decomp's HoennB2_TrainerPartyRead, the other-regions
+ *       parties, or Black 2's GFL_ArcSysRead);
  *   EM_RmMsgLoad: the battle's trainer-line call (trainers.py's rewrite of ov167 0x021d0288; the call frontier_pike and
  *       frontier_pyramid chain onto, NEXT_MSGLD = the hook it pointed at): type 1 (the defeat line) becomes Emerald's
  *       rematch defeat line, type RM_MSG_DEFEAT of the same trainer.
@@ -89,9 +91,18 @@ void EM_RmReadTrainerData(u32 id, void *buf) {
     GFL_ArcSysRead(buf, ARC_TRDATA, d >= 620 && d < 640 ? 661 : 660);
 }
 
+/* Not a rematch: what TrainerData_ReadParty called before its first 8 bytes became the jump here (PARTY_READ, read from
+ * the build's arm9 by emerald_rematch.py party_reader): the decomp's HoennB2_TrainerPartyRead, which reads a Gym Leader's,
+ * the Elite Four's or the Champion's other-regions party with Birch's "other regions" answer (FLAG_OTHER_REGIONS;
+ * HoennB2 notes/OTHER_REGIONS_PLAN.md), or Black 2's GFL_ArcSysRead without our C. A rematch keeps its slot's party */
+#define PartyRead FN(void (*)(void *, u32, u32), PARTY_READ)
 void EM_RmReadParty(u32 id, void *buf) {
     u32 s = armed(id);
-    GFL_ArcSysRead(buf, ARC_TRPOKE, s ? RM_PARTY_BASE + s - 1 : id);
+    if (s) {
+        GFL_ArcSysRead(buf, ARC_TRPOKE, RM_PARTY_BASE + s - 1);
+        return;
+    }
+    PartyRead(buf, ARC_TRPOKE, id);
 }
 
 void EM_RmMsgLoad(u32 id, u32 type, void *strbuf, u32 heap) {

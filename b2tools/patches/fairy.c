@@ -355,7 +355,12 @@ const Handler *EventAddFairyGem(u32 *count) { *count = 3; return kGemHandlers; }
  * the list file SHOP_FILE (its own list + the two items, fairy.py) instead of SHOP_ID + 6. ov036
  * ShopUI_LoadPokeMartItems reads the list with GFL_ArcSysReadHeapNew(0x11a, r4, heap) and then the item count byte
  * [r4] of a/2/8/3 file 0, so the shim changes r1 and the caller's r4 */
-u32 Fairy_ShopFile(u32 file) { return (file == SHOP_ID + 6 && Fairy_IsOn()) ? SHOP_FILE : file; }
+u32 Fairy_ShopFile(u32 file) {
+    if (!Fairy_IsOn()) return file;
+    /* the same clerk with Birch's "other regions" answer sells shop OR_SHOP_FILE - 6 (trade_evos.py; its Fairy twin
+     * OR_FAIRY_FILE, fairy.py; notes/OTHER_REGIONS_PLAN.md) */
+    return file == SHOP_ID + 6 ? SHOP_FILE : file == OR_SHOP_FILE ? OR_FAIRY_FILE : file;
+}
 __attribute__((naked)) void Fairy_ShopShim(void) {
     __asm__ volatile(
         "push {r0, r1, r2, lr}\n\t"

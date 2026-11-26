@@ -1,5 +1,5 @@
 {
- "_doc": "Black 2 cave looks for b2tools/models_cave.py (notes/CAVES.md). Every texture of a look comes from one Black 2 map texture set ('set'), the one its 'area' loads; models come from the area's interior building pack ('pack'). 'arch' copies Black 2's cave exit from a Black 2 chunk (box/anchor in chunk-corner units, 'into' = the direction its tunnel runs in that chunk; 'outside' swaps to the bright textures when the warp leads outdoors, 'inside' the other way for a template copied from an exit to the open air; 'arch_s'/'arch_n'/'arch_e'/'arch_w' override 'arch' for one wall direction). Colours: 'edge' (a tier's bottom/top edge), 'top_color' (rock tops), 'floor_color', 'rim_color', 'rim_depth' (units of rim past the last lip). 'header_zone' / 'header_zone_dark': the Black 2 zone whose header (music, weather, battle background, icon) a cave of this look copies (converter/gen_caves.py). caves_east keys (b2tools/models_cave_levels.py): 'bridge' = the deck texture of walk-under bridges (Seaside Cave chunk 631's d_hashi01), 'waterfall' = the texture of a waterfall's drop (the look's own animated cave water: Black 2's caves have no waterfall art; area 332's SRT 16 scrolls d0_miz), 'waterfall_foam' = the white water where it lands (d0_mizgiwa), 'waterfall_streaks' = drops falling over the sheet (d0sizuku, Wellspring's drips); both also animated by SRT 16.",
+ "_doc": "Black 2 cave looks for b2tools/models_cave.py (notes/CAVES.md). Every texture of a look comes from one Black 2 map texture set ('set'), the one its 'area' loads; models come from the area's interior building pack ('pack'). 'arch' copies Black 2's cave exit from a Black 2 chunk (box/anchor in chunk-corner units, 'into' = the direction its tunnel runs in that chunk; 'outside' swaps to the bright textures when the warp leads outdoors, 'inside' the other way for a template copied from an exit to the open air; 'arch_s'/'arch_n'/'arch_e'/'arch_w' override 'arch' for one wall direction). Colours: 'edge' (a tier's bottom/top edge), 'top_color' (rock tops), 'floor_color', 'rim_color', 'rim_depth' (units of rim past the last lip). 'header_zone' / 'header_zone_dark': the Black 2 zone whose header (music, weather, battle background, icon) a cave of this look copies (converter/gen_caves.py). caves_east keys (b2tools/models_cave_levels.py): 'bridge' = the deck texture of walk-under bridges (Seaside Cave chunk 631's d_hashi01), 'waterfall' = the texture of a waterfall's drop (the look's own animated cave water: Black 2's caves have no waterfall art; area 332's SRT 16 scrolls d0_miz), 'waterfall_foam' = the white water where it lands (d0_mizgiwa), 'waterfall_streaks' = drops falling over the sheet (d0sizuku, Wellspring's drips); both also animated by SRT 16. map_polish 2026-11-22 (notes/MAP_POLISH.md point 5): 'waterfall_strips' = drop strips per tile (default 3; d0: 4, a curtain of falling drops), 'waterfall_sides' = Black 2's river-waterfall streaks along a fall's open sides (kawa01a, from set 3 via 'tex_sets'), 'waterfall_spray' = Black 2's waterfall spray at its foot (taki_shibu.1, set 3). map_polish: d0's 'waterfall' is Black 2's river waterfall sheet kawa01b (set 3, 'waterfall_size' 32 units a repeat) instead of the still cave water d0_miz, which read as a blue wall (the review, 2026-11-19); area 332 has no animation for it (its SRT 16 moves d0_*): it stands still, the drops and the foam move.",
  "_by_tileset": {
   "gTileset_Cave": "d0",
   "gTileset_RusturfTunnel": "d0",
@@ -70,9 +70,18 @@
   "water_top": "d0_miz2",
   "water_bank": "d0mizu_gake",
   "bridge": "d_hashi01",
-  "waterfall": "d0_miz",
+  "waterfall": "kawa01b",
   "waterfall_foam": "d0_mizgiwa",
-  "waterfall_streaks": "d0sizuku"
+  "waterfall_streaks": "d0sizuku",
+  "waterfall_strips": 4,
+  "waterfall_sides": "kawa01a",
+  "waterfall_spray": "taki_shibu.1",
+  "tex_sets": {
+   "kawa01a": 3,
+   "taki_shibu.1": 3,
+   "kawa01b": 3
+  },
+  "waterfall_size": 32
  },
  "in81": {
   "_doc": "Reversal Mountain inside (B2 zones 537-542, chunks 719-741): dark grey volcanic rock (area 388, pack 80). Wall profile traced on chunk 719 (west wall of the y16 room): the same 0/4/14/16 profile as Wellspring, in81_gake_b on the floor tier (its bottom rows fade out), in81_gake_a above, lip in81_gake_d, tops in81_yuka02 (colour 0.97), edge colour 0.74, an 8-unit in81_heri rim; floors in81_yuka01 (64 units per repeat, baked ~0.87). Exit arch: chunk 723 (zone 539 warp 0, a west-wall arch), outside version ana01b/ana02b (chunk 741). Loose rocks are terrain quads in this cave (chunk 723), not models. Arches per wall: south walls copy zone 537's exit to the open air (chunk 738, warp (25,27) dir 1), north walls zone 541's inner arch (chunk 740, warp (8,2) dir 2), east/west walls zone 539's (chunk 723). arch_n: chunk 740's floor in front of the arch is at 32 (its collision), so the template is moved down by \"base_y\" 32 (it floated 32 units up: Emerald's Magma Hideout doors, emerald_polish_caves 2026-10-12).",

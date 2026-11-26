@@ -56,5 +56,12 @@
   ]
  ],
  "bridges": true,
- "waterfalls": true
+ "waterfalls": true,
+ "camera": [
+  null,
+  380,
+  null,
+  null
+ ],
+ "_doc_camera": "map_polish 2026-11-22: the camera's target stops at x 380 (the map is 480 wide, its Route 114 entrance 3 tiles from the east edge): Black 2's whole-chunk box showed 4-5 tiles of black past the map's east edge there"
 }

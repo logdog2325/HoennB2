@@ -69,7 +69,8 @@ rippling water) as the hidden Pokémon, and Route 101's tutorial with the rival.
 ## Data and save
 - Search levels: the Dream Radar block's unused bytes (`DreamRadarSave.padding09`, inside its CRC; only a new game writes
   them): [0] = 1 once written, then a byte per species in the order of b2tools/patches/dexnav.py (Hoenn dex #1-#202, then
-  EXTRAS, APPEND ONLY; 220 of 230). Old saves read 0 everywhere.
+  EXTRAS, APPEND ONLY; 220 of 230). Old saves read 0 everywhere. The other regions' Gen 4/5 Pokémon (notes/OTHER_REGIONS_PLAN.md)
+  are outside the order: no saved level, they always search at level 0 (a second array is a follow-up).
 - Works (Ch1's reserve): VAR_DEXNAV_STATE 0x405F (0 none, 1 given, 2 tutorial search out, 3 done, 4-6 the tutorial
   battle's result for its last script), VAR_DEXNAV_CHAIN 0x4060, VAR_DEXNAV_CHAIN_SPECIES 0x4061.
 - The spot is Black 2's own EncountState.rareSpot (not saved); the search's state is in the resident section's .bss.

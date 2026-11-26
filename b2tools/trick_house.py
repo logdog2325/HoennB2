@@ -279,6 +279,25 @@ def merge_room_script(path, entries, story, includes):
 
 INCLUDES = ['#include "hoenn.h"', '#include "hoenn_trainers.h"', '#include "hoenn_story.inc"',
             '#include "scenes/trick_house_lib.inc"']
+# the end room and the entrance give the tents (Secret Bases' decorations: common/secret_base_defs.inc, the include line as
+# the Secret Bases work wrote it into the end room)
+SB_INCLUDE = '#include "common/secret_base_defs.inc"  // Secret Bases (notes/SECRET_BASES.md)'
+# Emerald's ChooseTent (both rooms): the list under the open balloon (Gen 3's multichoice under its message), then the
+# balloon shut before the give's own window; TH_TMP = 1 the tent is in the PC, 0 no room
+TENT_CHOICE = '''#ifdef HOENN_EMERALD
+L_TH_ChooseTent:                         // ChooseTent: multichoice 0, 0, MULTI_TENT, TRUE (RED TENT / BLUE TENT)
+    ListMenu_AnchorTopRight 31, 7, 0, 0, TH_TMP
+    ListMenuAdd T_RedTent, 65535, 0
+    ListMenuAdd T_BlueTent, 65535, 1
+    ListMenuShow
+    h_closemessage
+    h_goto_if_eq TH_TMP, 1, L_TH_GiveBlueTent
+    sb_givedecoration 31, TH_TMP                    // GiveRedTent: givedecoration DECOR_RED_TENT
+    VMReturn
+L_TH_GiveBlueTent:                       // GiveBlueTent
+    sb_givedecoration 32, TH_TMP                    // givedecoration DECOR_BLUE_TENT
+    VMReturn
+#endif'''
 
 # ---------------------------------------------------------------------------------------------------- the entrance
 def entrance():
@@ -294,6 +313,13 @@ def entrance():
                       ('T_NotClaim', 'DidYouNotComeToClaimReward')):
         L.add(name, f'Route110_TrickHouseEntrance_Text_{lab}')
     L.add('T_BagFull', 'Text_TooBadBagIsFull', 'gText_TooBadBagIsFull')
+    # Mechadoll 5 with the tent the full PC kept (state 6; appended: the other lines keep their numbers)
+    for name, lab in (('T_MechadollTent', 'MechadollWhichTent'), ('T_Farewell', 'ThenFarewell'), ('T_PCFullAgain', 'PCFullAgain')):
+        L.add(name, f'Route110_TrickHouseEntrance_Text_{lab}')
+    red, blue = (convert(TEXT['em'][k], expand=True, version_='emerald')[0] for k in ('gText_RedTent', 'gText_BlueTent')) \
+        if 'gText_RedTent' in TEXT['em'] else ('Red Tent', 'Blue Tent')
+    L.add('T_RedTent', None, same=red)
+    L.add('T_BlueTent', None, same=blue)
     sc, ini, tx = files_of('Entrance')
     hide = '\n'.join(f'''L_THE_Hide{i}:
     h_setobjectxyperm TH_TM_INDEX, {zt(*p)[0]}, {zt(*p)[1]}, 2
@@ -450,7 +476,8 @@ TH_E_TrickMaster:                        // Route110_TrickHouseEntrance_EventScr
     h_goto_if_eq VAR_TRICK_HOUSE_ENTRANCE_STATE_3, 0, L_THE_FoundHim
     h_goto_if_eq VAR_TRICK_HOUSE_ENTRANCE_STATE_3, 2, L_THE_GiveReward
     h_goto_if_eq VAR_TRICK_HOUSE_ENTRANCE_STATE_3, 3, L_THE_StillMaking
-    h_release                            // (6: Mechadoll 5's tent: a tent never fills a PC here, see the end room)
+    h_goto_if_eq VAR_TRICK_HOUSE_ENTRANCE_STATE_3, 6, L_THE_MechadollReward
+    h_release
 L_THE_FoundHim:                          // FoundTrickMaster
     ActorCmdExec 255, Mv_TH_Exclaim
     ActorCmdWait
@@ -492,6 +519,32 @@ L_THE_GotReward:
     ActorCmdExec TH_TM, Mv_THE_TurnUp
     ActorCmdWait
     h_release
+L_THE_MechadollReward:                   // MechadollReward: the PC was full after puzzle 8, Mechadoll 5 kept the tent
+    ActorSetEyeToEye                     // Common_Movement_FacePlayer
+    h_msgbox T_MechadollTent
+#ifdef HOENN_EMERALD
+    VMCall L_TH_ChooseTent
+#else
+    h_closemessage                       // (shut before the give's own window: see the end room)
+#ifdef HOENN_RUBY
+    sb_givedecoration 31, TH_TMP                    // givedecoration DECOR_RED_TENT
+#else
+    sb_givedecoration 32, TH_TMP                    // givedecoration DECOR_BLUE_TENT
+#endif
+#endif
+    h_goto_if_eq TH_TMP, 1, L_THE_ReceivedTent
+    h_msgbox T_PCFullAgain               // (after Common_EventScript_NoRoomForDecor: the give's own "no room" line)
+    h_release
+L_THE_ReceivedTent:                      // ReceivedTent
+    h_msgbox T_Farewell
+    h_closemessage
+    ActorCmdExec TH_TM, Mv_THE_Shake     // Movement_MechadollShake
+    ActorCmdWait
+    th_vanish TH_TM, FLAG_HIDE_TRICKMASTER_ENTRANCE
+    h_setvar VAR_TRICK_HOUSE_PRIZE_PICKUP, 0
+    h_setvar VAR_TRICK_HOUSE_ENTRANCE_STATE_3, 5
+    h_release
+{TENT_CHOICE}
 
 TH_E_Scroll:                             // Route110_TrickHouseEntrance_EventScript_Door (the scroll, read facing north)
     h_lock
@@ -540,6 +593,33 @@ Mv_THE_FaceLeft:
     .balign 4, 0
 Mv_THE_TurnUp:
     walk_in_place_fastest_up
+    step_end
+    .balign 4, 0
+Mv_THE_Shake:                            // Movement_MechadollShake (Route110_TrickHousePuzzle5's)
+    face_left
+    delay_2
+    face_right
+    delay_2
+    face_left
+    delay_2
+    face_right
+    delay_2
+    face_left
+    delay_2
+    face_right
+    delay_2
+    face_left
+    delay_2
+    face_right
+    delay_2
+    face_left
+    delay_2
+    face_right
+    delay_2
+    face_left
+    delay_2
+    face_right
+    delay_2
     step_end
     .balign 4, 0
 Mv_THE_IntoHole:                         // Common_Movement_WalkUp + Movement_EnterRoom
@@ -596,6 +676,7 @@ def end_room():
         if 'gText_RedTent' in TEXT['em'] else ('Red Tent', 'Blue Tent')
     L.add('T_RedTent', None, same=red)
     L.add('T_BlueTent', None, same=blue)
+    L.add('T_NoRoomPC', 'Route110_TrickHouseEnd_Text_NoRoomInPC')
     sc, ini, tx = files_of('End')
     levels = []
     for i in range(7):
@@ -655,18 +736,35 @@ L_THX_Done8:                             // CompletedPuzzle8: the last puzzle
     h_delay 30
     h_msgbox T_Tent                      // (Sapphire: the Blue Tent, Ruby: the Red Tent; Emerald asks which)
     h_setvar VAR_TRICK_HOUSE_PRIZE_PICKUP, 0
-#ifdef HOENN_EMERALD
-    ListMenu_AnchorTopRight 31, 7, 0, 0, TH_TMP     // multichoice 0, 0, MULTI_TENT, 1 (RED TENT / BLUE TENT)
-    ListMenuAdd T_RedTent, 65535, 0
-    ListMenuAdd T_BlueTent, 65535, 1
-    ListMenuShow
-#endif
-    // givedecoration DECOR_*_TENT: Black 2 has no decorations or Secret Bases (as the Wailmer Doll, Sootopolis): no
-    // item, and so never "No room in your PC" (Mechadoll 5's later hand-over at the entrance can't happen either)
+    VMCall L_THX_GiveTent                // ChooseTent / givedecoration: TH_TMP 1 = in the PC, 0 = no room
+    h_call_if_eq TH_TMP, 0, L_THX_NoRoomForTent
     h_msgbox T_Journey
+    h_closemessage                       // (the balloon shut before his spin, as after prizes 1-7)
     VMCall L_THX_Exit
     h_clearflag TH_FLAG_NUGGET           // ResetTrickHouseEndRoomFlag / ResetTrickHouseNuggetFlag
     h_release
+// The tent (Secret Bases, notes/SECRET_BASES.md: sb_givedecoration = Std_ObtainDecoration). Its "Obtained the ...!"
+// is the global give script's own system window, so his balloon must be shut first: a balloon waited on and still
+// open at a SystemMsg crashes Black 2 (ARM9 undefined instruction, notes/STORY_HANDOFFS.md; the Emerald v3.2 crash on
+// receiving either tent, Discord, field_bugs 2026-11-25). Emerald's list shows under the open balloon, as Gen 3's
+// multichoice under its message.
+L_THX_GiveTent:
+#ifdef HOENN_EMERALD
+    VMCall L_TH_ChooseTent
+#else
+    h_closemessage
+#ifdef HOENN_RUBY
+    sb_givedecoration 31, TH_TMP                    // givedecoration DECOR_RED_TENT
+#else
+    sb_givedecoration 32, TH_TMP                    // givedecoration DECOR_BLUE_TENT
+#endif
+#endif
+    VMReturn
+{TENT_CHOICE}
+L_THX_NoRoomForTent:                     // NoRoomForTent: (Common_EventScript_NoRoomForDecor = the give's own "no room"
+    h_msgbox T_NoRoomPC                  // line) Mechadoll 5 keeps the tent at the entrance (state 6)
+    h_setvar VAR_TRICK_HOUSE_PRIZE_PICKUP, 1
+    VMReturn
 L_THX_AwayUp:
     h_move TH_TM, 40
     VMReturn
@@ -2093,7 +2191,8 @@ def main():
     for k, fn in (('Entrance', entrance), ('End', end_room), ('Corridor', corridor), (1, puzzle1)):
         L, entries, story, init = fn()
         p = room_file(k)
-        write(p, merge_room_script(p, entries, story, INCLUDES), a.check, changed)
+        write(p, merge_room_script(p, entries, story, INCLUDES[:-1] + [SB_INCLUDE] + INCLUDES[-1:] if k in ('Entrance', 'End')
+                                   else INCLUDES), a.check, changed)
         write(room_file(k, 'init'), init, a.check, changed)
         if len(L.rows) > 1:
             write(room_file(k, 'text', '.txt'), L.text('rs'), a.check, changed)

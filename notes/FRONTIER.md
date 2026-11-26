@@ -84,7 +84,7 @@ level mode from `FR_LVL_MODE`.
 | `fr_give_points brain=0` | Emerald's GiveBattlePoints: BP from pokeemerald's sBattlePointAwards (30 rows) for `FR_FACILITY` / `FR_BATTLE_MODE` / `FR_LVL_MODE` and the current streak (row = streak / 7, 1 or 14, minus one unless 0, as Emerald; fixed 2026-10-12, checked against pokeemerald for every facility, mode and streak 0-300: work/agents/frontier_core/tools/bp_check.py), +10 when brain = 1; FR_T0 = the BP, also word 1 (for "obtained {N} Battle Point(s)") |
 | `fr_give_points_for streak, brain=0` | the same with the facility's own streak count (the Battle Tower: Black 2's Subway streak) |
 | `fr_check_party lvl, result` | result = Pokémon eligible under Emerald's rules (CheckPartyIneligibility: not an Egg, not banned, level <= 50 in Lv. 50, no species or held item twice) |
-| `fr_pick_party need, cancel` | Black 2's battle-entry screen (emerald_mech's EmPickParty, numbered picks, CONFIRM/CANCEL) with the Frontier's rule: exactly `need`, Lv. 50 = level 50 or less, no species or held item twice, the banned list; the picks go to `FR_PARTY`; CANCEL/B -> `cancel` |
+| `fr_pick_party need, cancel, scaled=0` | Black 2's battle-entry screen (emerald_mech's EmPickParty, numbered picks, CONFIRM/CANCEL) with the Frontier's rule: exactly `need`, Lv. 50 = level 50 or less (any level with `scaled`: 2.4), no species or held item twice, the banned list; the picks go to `FR_PARTY`; CANCEL/B -> `cancel` |
 | `fr_symbol_get FAC, var` (0 none, 1 silver, 2 gold) / `fr_symbol_give FAC, gold` | the symbols |
 | `fr_save_game result` | Black 2's save dialog (global 2003); result 0 = saved |
 | `fr_save_quiet` | a save without the dialog (the caller says "SAVING...") |
@@ -96,8 +96,21 @@ level mode from `FR_LVL_MODE`.
 Raw ops for C-free special cases: `FrOp FR_OP_*` / `FrGet FR_GET_*` (listed in hoenn_frontier.inc).
 
 ### 2.4 Rules shared by all facilities
-- **Level 50**: only Pokémon of level 50 or lower (pokeemerald AppendIfValid: `monLevel > FRONTIER_MAX_LEVEL_50` is
-  ineligible; Black 2's regulation level mode 2, "50 or less"). **Open Level**: any level.
+- **Level 50**: Emerald's rule is only Pokémon of level 50 or lower (pokeemerald AppendIfValid: `monLevel >
+  FRONTIER_MAX_LEVEL_50` is ineligible; Black 2's regulation level mode 2, "50 or less"). **Since 2026-11-25 (user,
+  Discord: "no Pokémon at 50, could it scale like the PWT?")** the Tower, Dome, Palace and Arena take any level at
+  Lv. 50 and battle it at Lv. 50, Black 2's Subway / PWT rule (regulation level mode 3, a cap): `fr_lobby_attendant`
+  checks them as Open Level and passes `scaled` to `fr_pick_party` (facility <= ARENA, at assembly time; their "not
+  enough" line is the Open Level one, which names no level); the Tower's own pick uses arc 106 file 38 with mode 3 in
+  Emerald (battle_tower.py). The battles lower the battle's copies (BtlSetup party 0) above Lv. 50 to 50 with Black
+  2's setLevel (EXP of the level + RecalcStats): frontier_palace_arena.c PA_CapLevel50 in start_battle (not the
+  tents), tower_battle (Anabel, play mode != 5) and PA_TowerSetup (ov033 0x0217c0f8, BsubwayScr_CreateBtlSetup's `bl
+  SetupTrialHouseBattle`: the tower's seven trainers), frontier_factory_dome.c FR_BuildSetup (the Dome). Safe because
+  SetupTrialHouseBattle's BtlSetup_PostProcessTrialHouse makes the battle type 2: ov166 copies the battle's party back
+  only for wild / trainer battles (event_battle_return.c), so the party keeps its levels and gains no EXP. **Not the
+  Pike or the Pyramid**: they battle the real party (BtlSetup_LoadPlayerParty, a trainer / wild battle whose party is
+  copied back, HP / status / items carried from battle to battle), so a lowered copy would overwrite the real
+  Pokémon; they keep "50 or lower". The Factory's rentals are Lv. 50 anyway. **Open Level**: any level.
 - **Banned**: Black 2's own Battle Subway list (arc 106 file 20, read at build time): Mewtwo, Mew, Lugia, Ho-Oh, Celebi,
   Kyogre, Groudon, Rayquaza, Jirachi, Deoxys (= Emerald's gFrontierBannedSpecies, exactly) and the Gen 4/5 species Emerald
   never had: Dialga, Palkia, Giratina, Phione, Manaphy, Darkrai, Shaymin, Arceus, Victini, Reshiram, Zekrom, Kyurem,

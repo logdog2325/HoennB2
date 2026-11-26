@@ -28,7 +28,8 @@ def assemble(src):
             test += ['-D', 'HOENN_BERRY_PLANTING']          #  1241_hidden_items.s, scenes/Route130.inc)
         if b2decomp.c_on():                      # the followers' talk script (needs our C: notes/FOLLOWERS.md)
             test += ['-D', 'HOENN_FOLLOWERS', '-D', 'HOENN_DEXNAV',   # (and the DexNav's: notes/DEXNAV.md; the Safari
-                     '-D', 'HOENN_SAFARI']                            #  Zone's announcements, 1260: check_safari)
+                     '-D', 'HOENN_SAFARI',                            #  Zone's announcements, 1260: check_safari; the
+                     '-D', 'HOENN_OTHER_REGIONS']                     #  other regions' lab worker, 0792: notes/OTHER_REGIONS_PLAN.md)
         subprocess.run([f'{LLVM}/clang', '--target=armv5te-none-eabi', '-x', 'assembler-with-cpp', '-c', *test,
                         '-I', f'{DECOMP}/include', '-I', f'{DECOMP}/lib/nitro/include', '-I', f'{DECOMP}/build/include/generated',   # the newer decomp's generated constants headers (notes/POKEBW2_UPGRADE.md; absent = ignored)
                         '-I', os.path.join(ROOT, 'src', 'include'), '-I', os.path.join(ROOT, 'src', 'field_scripts'), '-D', 'BLACK2',   # field_scripts: "common/x.inc" (notes/STORY_COMMON.md)

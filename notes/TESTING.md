@@ -238,6 +238,15 @@ a wall puts the player inside it).
   flag tests both ways), the player walking onto another zone's tile without h_zone_hold, a balloon waited on (LastKeyWait)
   still open at an info window or a window-opening global script (h_giveitem), message ids past the text file's end,
   script ids that resolve to nothing, movement lists not 4-byte aligned, Black 2's own triggers / signs left in a room.
+- HoennB2's extension command (FieldCommand 351: contests 0x20-, Secret Bases 0x40-, DexNav 0x60-; field_bugs
+  2026-11-25) is decoded with its per-module arguments (script_check.py EXT_CMD / HoennScriptFile). Before, a script stopped
+  decoding at its first SBCmd ("undecodable" id findings in the contest lobbies, Route 101, Birch's Lab, the Glass Workshop),
+  so the decoration give (global 10740, sb_givedecoration) never counted as opening a window and the Trick House's tent
+  crash (balloon still open) was missed; DexNavCmd DN_OP_INFO_MSG counts as an info window. The build's run only checks the
+  zones' own script files: `script_check.py ROM --world W --dir D --sources` runs the msg rule over every current source
+  file of the tree (global files too; HOENN_VERSION picks the overlay), assembled as the scripts patch does, in place of
+  ROM's files. 2026-11-25: Sapphire, Ruby (sr-next) and Emerald (main) 0 open; accepted (SOURCES_ACCEPT): Black 2's own
+  unchanged move tutors in emerald/1236_global_2280.s (an unwaited balloon, SystemMsg + LastKeyWait, another SystemMsg).
   By-design findings: ACCEPT in the file (each with its reason). `--vanilla roms/black2_original.nds` prints which
   (open window, command) pairs Black 2's own scripts use (the evidence for the msg rule).
 - Test kit `HOENN_TEST_CHSC=1` (src/field_scripts/scenes/script_check_test.inc, hooked in Littleroot's town sign like

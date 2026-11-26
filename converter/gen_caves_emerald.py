@@ -108,12 +108,13 @@ def allocate(name, table, reg, shared_reg, tables):
     rooms = version.load_json(os.path.join(ROOT, 'data', 'hoenn_interiors.json'))['rooms']
     hoenn = {m['zone'] for m in zones.values()} | {r['zone'] for r in rooms.values() if 'zone' in r}
     keep = {headers[z]['encounters'] for z in (427, 428)}
+    twins = GC._twin_ids()        # (the post-game and other-regions twins' ids: never a map's file)
     free = sorted({h['encounters'] for i, h in enumerate(headers) if i not in hoenn and h['encounters'] < len(sizes)}
-                  - keep - {headers[z]['encounters'] for z in hoenn} - set(shared_reg.values()) - set(reg.values()))
+                  - keep - {headers[z]['encounters'] for z in hoenn} - set(shared_reg.values()) - set(reg.values()) - twins)
     if free:
         reg[name] = free[-1]      # (from the end: Sapphire's allocate takes them from the start)
     else:                         # none left (Sapphire's caves took them): a new file after Black 2's 135, Emerald only
-        reg[name] = max([len(sizes) - 1] + [v for v in reg.values() if v >= len(sizes)]) + 1   # (patches/encounters.py
+        reg[name] = max([len(sizes) - 1] + [v for v in reg.values() if v >= len(sizes)] + [t for t in twins if t >= len(sizes)]) + 1   # (patches/encounters.py
     return reg[name]                                                                         # appends it)
 
 def write_encounters(name, zone, table, fid):

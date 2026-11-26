@@ -50,6 +50,10 @@ brief, with a code hook):
   LoadParty, TrainerData_GetParam: battle style, class, prize money). The battle's defeat line (type 1) becomes the
   trainer's rematch defeat line (type 103) through the battle trainer-line call frontier_pike / frontier_pyramid
   already chain on. Disarmed right after the battle, and at every boot / soft reset (.bss in the Frontier code area).
+  Not armed, `EM_RmReadParty` reads through what `TrainerData_ReadParty` called before the jump (`party_reader`: the
+  decomp's `HoennB2_TrainerPartyRead`, Birch's other-regions parties of the Leaders, Elite Four and Champion; Black 2's
+  `GFL_ArcSysRead` without our C). Until 2026-11-22 it called `GFL_ArcSysRead` itself, and the Emerald v4.0 candidate's
+  Leaders kept their own parties with the other-regions answer (DeSmuME test of Roxanne, Sidney, Tate & Liza).
 - **Messages** are records of the first battle's trainer (a/0/8/9 file 0, text 381), Emerald's
   `trainerbattle_rematch[_double]` lines: 100 intro, 101 after, 102 "need two", 103 in battle; 104-106 the second NPC
   of a pair. They fit in Black 2's record count (247 new records; 362 filler records left).

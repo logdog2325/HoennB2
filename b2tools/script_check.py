@@ -28,8 +28,9 @@ Kinds:
   zone   a scripted walk of the player onto another zone's tile without the zone hold (map-local flag 0x60, h_zone_hold):
          Black 2 swaps zone at once and deletes every actor of the scene (notes/STORY_PORTING.md "Zone hold")
   msg    a balloon (ActorMsg / ParentActorMsg / ActorMsgGendered) waited on with LastKeyWait and still open at an info /
-         system window (SystemMsg, InfoMsg, MsgPlaceSign) or a global script that opens its own window (RTCallGlobal 2805
-         = h_giveitem's obtain-item script): ARM9 undefined instruction (notes/STORY_HANDOFFS.md, found by ch4)
+         system window (SystemMsg, InfoMsg, MsgPlaceSign, HoennB2's DexNavCmd info line) or a global script that opens its
+         own window (RTCallGlobal 2805 = h_giveitem's obtain-item script, 10740 = sb_givedecoration's): ARM9 undefined
+         instruction (notes/STORY_HANDOFFS.md, found by ch4; HoennB2's extension command 351 is decoded: EXT_CMD)
   text   a message id past the end of the zone's (or global script's) text file
   id     a script id (people, signs, triggers, map-script tables, RTCallGlobal, RTReserveScript, MapScriptCondition)
          that resolves to no script; a script file that does not decode
@@ -66,13 +67,51 @@ WATER_OBJECTS = {0x2000, 0x2001, 0x2002, 112, 194}    # 3D objects (missing_obje
 BERRY_UIDS = range(400, 480)                            # berry trees (data/story/berry_spots.json: uid 400 + k)
 # windows
 OPEN = {'ActorMsg': 'B', 'ParentActorMsg': 'B', 'ActorMsgGendered': 'B', 'ActorMsgVersioned': 'B',
-        'SystemMsg': 'S', 'SystemMsgAsync': 'S', 'InfoMsg': 'I', 'MsgPlaceSign': 'P', 'CheckerMsg': 'C'}
+        'SystemMsg': 'S', 'SystemMsgAsync': 'S', 'InfoMsg': 'I', 'MsgPlaceSign': 'P', 'CheckerMsg': 'C',
+        'DexNavInfoMsg': 'I'}         # (HoennB2's DexNavCmd DN_OP_INFO_MSG: InfoMsg's window, below EXT_CMD)
 CLOSE = {'MsgWinCloseAll': 'BSIPC', 'ActorMsgClose': 'B', 'InfoMsgClose': 'SI', 'MsgPlaceSignClose': 'P',
          'CheckerMsgClose': 'C'}
 # Black 2 commands that Hoenn's patches rewrote (other arguments than the decomp's table): 0x1c9 h_flash_scale (zone_effects.py,
 # hoenn_story.inc: scale, frames), 434 pg_roamer_start (roamers.py, postgame_lib.inc: k, loc)
 HOENN_COMMANDS = {0x1c9: ('u16', 'u16'), 434: ('u16', 'u16')}
 MAPCHANGE = {'MapChangeCore': (0, 1, 3, 2), 'MapChangeWarp': (0, 1, 2, None)}   # name -> (zone, x, z, y) argument index
+
+# HoennB2's own extension command (field_bugs 2026-11-25): FieldCommand 351 (Black 2's unused 0x15F; the decomp's table
+# gives it no arguments), then a sub-command byte whose top three bits pick the module (decomp include/hoennb2/ext_cmd.h,
+# src/hoennb2/resident/ext_cmd.c) and that module's u16 arguments (each handler's ScriptReadAny / ScriptReadVar):
+# contests 0x20-0x3F (common/contests.inc: per sub-command), Secret Bases 0x40-0x5F (SBCmd op, arg: one), the DexNav
+# 0x60-0x7F (DexNavCmd op, a, b, var: three). Undecoded, a script stopped at its first SBCmd, so the decoration give
+# (global 10740: SBCmd, then SystemMsg "Obtained the ...!") never counted as opening a window, and the Trick House's
+# tent given with his balloon still open (the Emerald v3.2 crash) went unseen. DexNavCmd DN_OP_INFO_MSG (0x66) opens
+# InfoMsg's window itself (dexnav.c loadMsgBox; closed with InfoMsgClose).
+EXT_CMD = 351
+EXT_CONTEST_ARGS = {0: 4, 1: 4, 2: 4, 3: 3, 4: 3, 5: 0, 6: 1, 7: 2, 8: 1}   # contest_cmd.c CONTEST_CMD_ELIGIBLE .. HAS_BERRIES
+EXT_DEXNAV_INFO_MSG = 0x66
+def ext_arg_count(sub):
+    """u16 arguments after FieldCommand 351's sub-command byte, None for a module or sub-command the game stops at."""
+    mod, op = sub >> 5, sub & 0x1f
+    if mod == 1: return EXT_CONTEST_ARGS.get(op)
+    if mod == 2: return 1
+    if mod == 3: return 3
+    return None
+_EXT_CMDS = {}
+def ext_command(sub, n):
+    name = ('DexNavInfoMsg' if sub == EXT_DEXNAV_INFO_MSG else
+            {1: 'ContestCmd', 2: 'SBCmd', 3: 'DexNavCmd'}[sub >> 5])
+    if (name, n) not in _EXT_CMDS:
+        _EXT_CMDS[(name, n)] = FS.Command(EXT_CMD, name, {'handler': 'HoennB2_ScrCmd_Ext', 'args': ['u8'] + ['u16'] * n})
+    return _EXT_CMDS[(name, n)]
+
+class HoennScriptFile(FS.ScriptFile):
+    """The decomp's ScriptFile, plus HoennB2's extension command 351 (its arguments depend on the sub-command)."""
+    def decode(self, pc, state=''):
+        if pc + 3 <= len(self.data) and FS.u16(self.data, pc) == EXT_CMD:
+            sub = self.data[pc + 2]
+            n = ext_arg_count(sub)
+            end = pc + 3 + 2 * (n or 0)
+            if n is None or end > len(self.data): return None
+            return ext_command(sub, n), [sub] + [FS.u16(self.data, pc + 3 + 2 * i) for i in range(n)], end
+        return super().decode(pc, state)
 
 
 # ------------------------------------------------------------------------------------------------------ ROM
@@ -114,12 +153,12 @@ class Rom:
             h = FS.script_header(data)
             if h is None: self._sf[key] = None
             else:
-                sf = FS.ScriptFile(data, self.base, self.plugins.get(key[1]))
+                sf = HoennScriptFile(data, self.base, self.plugins.get(key[1]))
                 sf.entries = h[0]
                 sf.trace(h[0])
                 if sf.errors:          # a zone our patches gave a script plugin (dive.py: the Abyssal Ruins underwater
                     for pn, cmds in self.plugins.items():                          # effect): the plugin it decodes with
-                        alt = FS.ScriptFile(data, self.base, cmds)
+                        alt = HoennScriptFile(data, self.base, cmds)
                         alt.entries = h[0]; alt.trace(h[0])
                         if not alt.errors: sf = alt; break
                 self._sf[key] = sf
@@ -628,7 +667,7 @@ class Checker:
                 stats[(st, key)] += 1
             if 'B' not in st or 'k' not in st: return
             bad = None
-            if nm in ('SystemMsg', 'SystemMsgAsync', 'InfoMsg', 'MsgPlaceSign'): bad = f'an info/system window ({nm})'
+            if nm in ('SystemMsg', 'SystemMsgAsync', 'InfoMsg', 'MsgPlaceSign', 'DexNavInfoMsg'): bad = f'an info/system window ({nm})'
             elif nm == 'RTCallGlobal' and not VAR0 <= args[0] < 0xC000 and self.global_opens_window(args[0]):
                 bad = f'global script {args[0]} that opens its own window' + (' (h_giveitem)' if args[0] == 2805 else '')
             if bad and stats is None:
@@ -961,6 +1000,42 @@ def vanilla_stats(rom_path):
     return stats
 
 
+def sources_msg(rom, world, rooms):
+    """The msg rule over every source script of this tree (src/field_scripts + the version's overlay), assembled as the
+    scripts patch does, in place of ROM's files: the build's run checks only the zones' own files, this one the global
+    files too, and the sources as they are now (field_bugs 2026-11-25)."""
+    import scripts as SP
+    R = Rom(rom)
+    moved = SP.room_numbers()
+    scr = list(R.scr); src_of = {}
+    for src in version.overlay(SP.SRC, '*.s'):
+        num = moved.get(int(os.path.basename(src)[:4]), int(os.path.basename(src)[:4]))
+        while len(scr) <= num: scr.append(b'')
+        scr[num] = SP.assemble(src); src_of[num] = src
+    R.scr = scr; R._sf.clear()
+    C = Checker(R, World(world, rooms), {'msg'})
+    for num in sorted(src_of):
+        sf = R.script_file(num)
+        if sf is None: continue
+        if sf.errors: print(f'{os.path.basename(src_of[num])}: (id) {dict(sf.errors)}')
+        C.check_windows(-1, num, sf)
+    labels, n = {}, 0
+    for z, kind, msg, w in C.out:
+        f, pc = w
+        if f not in labels: labels[f] = labels_for(f)
+        lab, _ = labels[f]
+        best = max((o for o in lab if o <= pc), default=None)
+        at = f'{lab[best]}+{pc - best:#x}' if best is not None else f'{pc:#x}'
+        name = os.path.basename(src_of[f])
+        why = next((w_ for fn, l_, w_ in SOURCES_ACCEPT if fn == name and best is not None and lab[best] == l_), None)
+        if not why: n += 1
+        print(f'{name}: ({kind}) {msg}  [{at}]' + (f'  [accepted: {why}]' if why else ''))
+    print(f'script_check --sources ({version.VERSION}): {len(src_of)} files, msg {n} open, {len(C.out) - n} accepted')
+
+SOURCES_ACCEPT = [   # (source file, label, why) of --sources findings by design
+    ('1236_global_2280.s', 'L_09DC', "Black 2's own move tutors (1236.s, unchanged; entries 4-7, which no Hoenn script calls): "
+     "an unwaited balloon, then SystemMsg + LastKeyWait (it waits on the SystemMsg) and another SystemMsg, as vanilla does")]
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('rom')
@@ -971,7 +1046,11 @@ def main():
     ap.add_argument('--all', action='store_true')
     ap.add_argument('--vanilla', metavar='VANILLA_NDS')
     ap.add_argument('--labels', action='store_true', help='name the source label of each finding (assembles the sources again)')
+    ap.add_argument('--sources', action='store_true', help="msg rule over every current source file (global files too), "
+                    "assembled as this tree's build does, on top of ROM's archive")
     a = ap.parse_args()
+    if a.sources:
+        return sources_msg(a.rom, a.world, a.dir)
     if a.vanilla:
         st = vanilla_stats(a.vanilla)
         for (s, c), k in sorted(st.items(), key=lambda kv: (kv[0][0], -kv[1])):

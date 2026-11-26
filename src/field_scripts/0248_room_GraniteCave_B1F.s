@@ -74,6 +74,8 @@
     ScriptEntry Script_67
     ScriptEntry Script_68
     ScriptEntry Script_69
+    ScriptEntry Script_70
+    ScriptEntry Script_71
     ScriptEntriesEnd
 
 Script_1:                                      // ladder up (25,13) -> GraniteCave_1F warp 1 (35,3)
@@ -1268,4 +1270,46 @@ L_Fall_69:
     FinishAllEvents
     ActorsUnpauseAll
     VMHalt
+
+Script_70:                                      // muddy slope (9,9): on foot you slide down to (9,11); the bike rides up
+    PlayerGetExState 0x8010
+    VMStackPush 0x8010
+    VMStackPushConst 1
+    VMStackCmp CMP_EQ
+    VMJumpIf CMP_STACK, L_Slide_70
+    VMHalt
+L_Slide_70:
+    ActorsPauseAll
+    ActorCmdExec 255, Mv_Slide_70
+    ActorCmdWait
+    FinishAllEvents
+    ActorsUnpauseAll
+    VMHalt
+    .balign 4, 0
+Mv_Slide_70:
+    Move 71, 1                                 // lock_facing_direction
+    Move 17, 2                                 // walk_fast_down x2
+    Move 72, 1                                 // unlock_facing_direction
+    MoveEnd
+
+Script_71:                                      // muddy slope (9,10): on foot you slide down to (9,11); the bike rides up
+    PlayerGetExState 0x8010
+    VMStackPush 0x8010
+    VMStackPushConst 1
+    VMStackCmp CMP_EQ
+    VMJumpIf CMP_STACK, L_Slide_71
+    VMHalt
+L_Slide_71:
+    ActorsPauseAll
+    ActorCmdExec 255, Mv_Slide_71
+    ActorCmdWait
+    FinishAllEvents
+    ActorsUnpauseAll
+    VMHalt
+    .balign 4, 0
+Mv_Slide_71:
+    Move 71, 1                                 // lock_facing_direction
+    Move 17, 1                                 // walk_fast_down x1
+    Move 72, 1                                 // unlock_facing_direction
+    MoveEnd
     .balign 4, 0

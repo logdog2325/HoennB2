@@ -21,7 +21,7 @@ import os, sys, math, shutil
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from dae import Model
-from buildings import Region, rect, decal, box_walls, gable_roof, face, slope, shadow, DOOR_WALL, pc_door_hood
+from buildings import Region, rect, decal, box_walls, gable_roof, face, slope, shadow, DOOR_WALL, pc_door_hood, AUTO_DOOR, GYM_DOOR
 from models_petalburg import write, wface, wgable, UP, E, CREST, UW, PANEL, WRAPPED
 
 # new textures for this group (see notes/TOWNS_TOWNS1.md)
@@ -152,7 +152,7 @@ def devon():
             win(m, x, y, F, 8, 10)
     rect(m, FRIEZE, (-32, 56, F + 1.0), E, UP, 64, 6, rep=(44, 6))
     flat_roof(m, -32, 32, B, F, 62, 3)
-    pc_door_hood(m, CORNICE, CORNICE, 0, F - 4, 31, 34, band_rep=(UW, 3))
+    pc_door_hood(m, CORNICE, CORNICE, 0, F - 4, 31, 34, band_rep=(UW, 3), door=AUTO_DOOR)
     # Devon emblem on the tower's crown (Sapphire draws a logo there): Poké Ball crest stand-in is not Devon's,
     # so the crown stays plain stone.
     return m
@@ -364,7 +364,7 @@ def devon2():
     walls3(m, STONE, -20, 20, BB + 4, F - 6, t + 1.5, t + 17.5, 0.5, 1.0, 56)              # attic storey
     coping(m, -20, 20, BB + 4, F - 6, t + 17.5)
     roof_slab(m, -20, 20, BB + 4, F - 6, t + 19)
-    pc_door_hood(m, K2_CORNICE, K2_LIGHT, 0, F - 4, 31, 34, band_rep=(UW, 3))
+    pc_door_hood(m, K2_CORNICE, K2_LIGHT, 0, F - 4, 31, 34, band_rep=(UW, 3), door=AUTO_DOOR)
     return m
 
 def annex2():

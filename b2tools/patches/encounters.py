@@ -7,6 +7,8 @@ ROOT = os.path.join(os.path.dirname(__file__), '..', '..')
 import b2decomp  # noqa: E402  (the Black 2 decomp's source tree and build base: notes/POKEBW2_UPGRADE.md section 7)
 DECOMP = b2decomp.SRC
 LLVM = '/opt/homebrew/opt/llvm/bin'
+TABLE = 232                         # one table (EncData)
+EMPTY = bytes(TABLE)                # a table with every rate 0: no wild Pokémon (a gap among the appended ids)
 
 def apply(files):
     entries = narcio.load(files, 127)
@@ -27,10 +29,15 @@ def apply(files):
                             '-I', f'{DECOMP}/include', '-D', 'BLACK2', '-o', o, os.path.abspath(src)], check=True, cwd=DECOMP)
             subprocess.run([f'{LLVM}/llvm-objcopy', '-O', 'binary', o, b], check=True)
             new = open(b, 'rb').read()
-        if num >= len(entries) and version.is_emerald():   # (emerald_caves 2026-10-12) Emerald's own caves' tables: new
-            assert num == len(entries), f'encounter file {num}: the new files must follow a/1/2/7\'s last ({len(entries) - 1})'
-            entries.append(new)                             # files after Black 2's (data/emerald/hoenn_encounters.json;
-            done.append(f'{num} ({len(new)} B, new)')       # inside the archive's fixed reserve: the ROM layout stays)
+        if num >= len(entries):     # (emerald_caves 2026-10-12) Emerald's own caves' tables, and every version's other-regions
+            # twins (converter/gen_other_regions.py, from 140 on): new files after Black 2's (data/emerald/hoenn_encounters.json,
+            # data/hoenn_other_regions.json "files"; inside the archive's fixed reserve: the ROM layout stays). An id this
+            # version has no table for (Emerald's own 135-139 in Sapphire / Ruby, another version's twin) is an empty table
+            assert len(new) == TABLE, f'encounter file {num}: a new file is one table ({TABLE} B), not {len(new)} B'
+            while len(entries) < num:
+                entries.append(EMPTY)
+            entries.append(new)
+            done.append(f'{num} ({len(new)} B, new)')
             continue
         assert len(new) == len(entries[num]), f'encounter file {num}: {len(new)} bytes, original {len(entries[num])} ' \
             '(keep the size: savestates cache the archive layout, converter/gen_encounters.py)'

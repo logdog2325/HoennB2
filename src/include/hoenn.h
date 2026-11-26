@@ -949,6 +949,7 @@
 #define FLAG_DAILY_FRONTIER_LOUNGES                  2757    // midnight-reset flag (frontier_lounges): clear = a new day since the Frontier Maniac's facility and the Gambler's challenge last moved on (pokeemerald UpdateFrontierManiac / UpdateFrontierGambler, +1 per day here)
 #define FLAG_POKE_FOLLOWER                           2563  
 #define FLAG_RECEIVED_CONTEST_PASS                   2573  
+#define FLAG_OTHER_REGIONS                           2564  
 // Emerald reserved for its own new ids: flags 127-130, 133, 244-245, 248, 250, 254, 329, 331, 333-335, 441-443, 445-446, 502-506, 534-538, 574-578, 635-639, 742, 744-745, 747-748, 835-838, 840, 954, 956, 958-959, 961, 1054-1058, 1086-1090, 2347-2360, 2381-2394, 2436, 2443, 2446, 2467-2468, 2561-2567, 2571-2584, 2715-2719, 3033-3041, 3045-3063; works 0x4120-0x4122, 0x4124-0x4125, 0x4139, 0x413B, 0x413D-0x413F, 0x4145-0x4148, 0x414F, 0x4151-0x4155, 0x415F-0x4161, 0x4163-0x4164, 0x416A-0x4173, 0x4175, 0x4177, 0x417B-0x417D
 
 // ---- Black 2 system flags with the same meaning as Sapphire's -------------------------------------

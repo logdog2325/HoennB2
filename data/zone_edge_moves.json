@@ -1,0 +1,343 @@
+{
+ "_doc": "map_polish 2026-11-22 (user decision 2026-11-22, notes/MAP_POLISH.md point 4): the busiest area lines moved a few tiles to where nobody is in view. Black 2 deletes every person on screen and spawns the next zone's at each zone line (ov036 Field_SwapZoneByMatrix); the zone rectangles put the lines at Sapphire's map edges, often with people of both maps in view. Each move gives the tiles of 'rect' ([x0, z0, x1, z1] world tiles, inclusive), all of map 'from', to map 'to''s zone: world.py zone_rects puts these rectangles first (so the game's ZoneLookup and the converters' zone_of find them first). Found by work/agents/map_polish/tools/line_moves.py (main repo): no event of 'from' (person, sign, trigger, warp; hidden items checked) and no tall grass in the band; 'people_on_screen' = [at the worst step over the line before, after]. The banner, music and wild Pokemon change at the new line. Ruby uses 'sapphire'. outdoor_check's 'zone' kind accepts these tiles.",
+ "sapphire": [
+  {
+   "from": "RustboroCity",
+   "to": "Route104",
+   "rect": [
+    60,
+    238,
+    81,
+    239
+   ],
+   "people_on_screen": [
+    6,
+    3
+   ]
+  },
+  {
+   "from": "Route122",
+   "to": "Route121",
+   "rect": [
+    468,
+    160,
+    507,
+    164
+   ],
+   "people_on_screen": [
+    5,
+    0
+   ]
+  },
+  {
+   "from": "Route111",
+   "to": "MauvilleCity",
+   "rect": [
+    250,
+    199,
+    267,
+    199
+   ],
+   "people_on_screen": [
+    3,
+    0
+   ]
+  },
+  {
+   "from": "Route110",
+   "to": "MauvilleCity",
+   "rect": [
+    260,
+    220,
+    287,
+    221
+   ],
+   "people_on_screen": [
+    3,
+    2
+   ]
+  },
+  {
+   "from": "Route134",
+   "to": "Route133",
+   "rect": [
+    364,
+    323,
+    367,
+    359
+   ],
+   "people_on_screen": [
+    3,
+    1
+   ]
+  },
+  {
+   "from": "SlateportCity",
+   "to": "Route109",
+   "rect": [
+    251,
+    377,
+    285,
+    379
+   ],
+   "people_on_screen": [
+    3,
+    2
+   ]
+  },
+  {
+   "from": "Route117",
+   "to": "VerdanturfTown",
+   "rect": [
+    188,
+    207,
+    188,
+    212
+   ],
+   "people_on_screen": [
+    3,
+    1
+   ]
+  },
+  {
+   "from": "MossdeepCity",
+   "to": "Route125",
+   "rect": [
+    688,
+    160,
+    767,
+    163
+   ],
+   "people_on_screen": [
+    2,
+    0
+   ]
+  },
+  {
+   "from": "SlateportCity",
+   "to": "Route110",
+   "rect": [
+    263,
+    320,
+    287,
+    322
+   ],
+   "people_on_screen": [
+    2,
+    0
+   ]
+  },
+  {
+   "from": "Route114",
+   "to": "FallarborTown",
+   "rect": [
+    127,
+    60,
+    127,
+    76
+   ],
+   "people_on_screen": [
+    2,
+    0
+   ]
+  },
+  {
+   "from": "Route120",
+   "to": "FortreeCity",
+   "rect": [
+    408,
+    67,
+    409,
+    70
+   ],
+   "people_on_screen": [
+    2,
+    0
+   ]
+  },
+  {
+   "from": "Route101",
+   "to": "OldaleTown",
+   "rect": [
+    176,
+    320,
+    179,
+    321
+   ],
+   "people_on_screen": [
+    2,
+    1
+   ]
+  }
+ ],
+ "emerald": [
+  {
+   "from": "RustboroCity",
+   "to": "Route104",
+   "rect": [
+    60,
+    238,
+    81,
+    239
+   ],
+   "people_on_screen": [
+    6,
+    3
+   ]
+  },
+  {
+   "from": "Route122",
+   "to": "Route121",
+   "rect": [
+    468,
+    160,
+    507,
+    164
+   ],
+   "people_on_screen": [
+    7,
+    0
+   ]
+  },
+  {
+   "from": "Route111",
+   "to": "MauvilleCity",
+   "rect": [
+    250,
+    197,
+    267,
+    199
+   ],
+   "people_on_screen": [
+    4,
+    2
+   ]
+  },
+  {
+   "from": "Route110",
+   "to": "MauvilleCity",
+   "rect": [
+    260,
+    220,
+    287,
+    221
+   ],
+   "people_on_screen": [
+    4,
+    3
+   ]
+  },
+  {
+   "from": "Route134",
+   "to": "Route133",
+   "rect": [
+    364,
+    323,
+    367,
+    359
+   ],
+   "people_on_screen": [
+    2,
+    0
+   ]
+  },
+  {
+   "from": "SlateportCity",
+   "to": "Route109",
+   "rect": [
+    251,
+    377,
+    285,
+    379
+   ],
+   "people_on_screen": [
+    4,
+    2
+   ]
+  },
+  {
+   "from": "Route117",
+   "to": "VerdanturfTown",
+   "rect": [
+    188,
+    206,
+    188,
+    212
+   ],
+   "people_on_screen": [
+    3,
+    2
+   ]
+  },
+  {
+   "from": "MossdeepCity",
+   "to": "Route125",
+   "rect": [
+    693,
+    160,
+    767,
+    162
+   ],
+   "people_on_screen": [
+    2,
+    1
+   ]
+  },
+  {
+   "from": "SlateportCity",
+   "to": "Route110",
+   "rect": [
+    263,
+    320,
+    287,
+    322
+   ],
+   "people_on_screen": [
+    2,
+    0
+   ]
+  },
+  {
+   "from": "Route114",
+   "to": "FallarborTown",
+   "rect": [
+    127,
+    60,
+    127,
+    76
+   ],
+   "people_on_screen": [
+    2,
+    0
+   ]
+  },
+  {
+   "from": "Route120",
+   "to": "FortreeCity",
+   "rect": [
+    408,
+    67,
+    409,
+    70
+   ],
+   "people_on_screen": [
+    2,
+    0
+   ]
+  },
+  {
+   "from": "Route101",
+   "to": "OldaleTown",
+   "rect": [
+    176,
+    320,
+    179,
+    321
+   ],
+   "people_on_screen": [
+    2,
+    1
+   ]
+  }
+ ]
+}

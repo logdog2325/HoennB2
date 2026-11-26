@@ -41,7 +41,7 @@ import os, sys, math
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from dae import Model
-from buildings import Region, shadow, DOOR_WALL, pc_door_hood
+from buildings import Region, shadow, DOOR_WALL, pc_door_hood, AUTO_DOOR, GYM_DOOR
 from models_slateport import (UP, E, N, face, rect, decal, walls, flat, rectangle, box_walls, gable_roof, gable_ends,
                               frustum, post, slope, tiled, write_models)
 
@@ -345,7 +345,7 @@ def safari():
         rect(m, WHITE, (x - 1.5, 0, F + 1.2), E, UP, 3, 30, rep=(UW, 8))
     # canopy following the game's curved sliding door (door_pc 93, origin z 16: its arc's ends on the wall); the flat
     # canopy's edge was at 30-33 and 7 units out, and the door stood 4-14 units out through it (door_fix 2026-10-11)
-    pc_door_hood(m, GREY, WHITE, 0, F - 4, 31, 34, band_rep=(UW, 3))
+    pc_door_hood(m, GREY, WHITE, 0, F - 4, 31, 34, band_rep=(UW, 3), door=AUTO_DOOR)
     out = rectangle(-X - 2, X + 2, Z0 - 2, F + 2)
     walls(m, GREY, out, H - 1, H + 4, rep=(UW, 5))
     flat(m, GREY, out, H + 4, rep=(UW, UW))

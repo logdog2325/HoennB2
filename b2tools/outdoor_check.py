@@ -149,7 +149,7 @@ def model_parts(frame, res):
     if key in _PARTS: return _PARTS[key]
     r = registry(frame).get(res)
     if r is None: _PARTS[key] = []; return []
-    path = r['dae'] if not r['retail'] else ec._retail_dae(res, r['bmd'])
+    path = r['dae'] if not r['retail'] else ec._retail_dae(res, r['bmd'], r.get('pack', 0))
     _PARTS[key] = ec.load_dae(path) if path and os.path.exists(path) else []
     return _PARTS[key]
 
@@ -623,7 +623,10 @@ def check_bld(frame, out):
                 dxw, dzw = r['dx'] * cs + r['dz'] * sn, -r['dx'] * sn + r['dz'] * cs
                 DP = [p[2] for p in model_parts(frame, r['door'])]
                 cx = (np.concatenate(DP).reshape(-1, 3)[:, 0].min() + np.concatenate(DP).reshape(-1, 3)[:, 0].max()) / 2 if DP else 0
-                doors_at[(int((X + dxw + cx) // 16), int((Z + dzw) // 16))] = res
+                # (map_polish 2026-11-22: the door's middle in z too - Humilau's Gym door 444 has its origin 11 behind
+                # its wall and its leaves 15-18 in front of the origin; every other door's middle is within 0-9 of it)
+                cz = (np.concatenate(DP).reshape(-1, 3)[:, 2].min() + np.concatenate(DP).reshape(-1, 3)[:, 2].max()) / 2 if DP else 0
+                doors_at[(int((X + dxw + cx) // 16), int((Z + dzw + cz) // 16))] = res
     mouths = set()
     for c in frame.cells:
         if not any(abs(c[0] - o[0]) <= 1 and abs(c[1] - o[1]) <= 1 for o in frame.only): continue
@@ -738,6 +741,16 @@ def check_door(frame, out, S=None):
                 out.append(('door', f'{name} Sapphire warp {w["id"]} at {t} to {w["dest"]}: no door in its zone', t))
 
 # ---------------------------------------------------------------------------------------------------------- zone
+_MOVES = []
+def _moved(name, k):
+    """A tile of map name that data/zone_edge_moves.json gives to another zone on purpose (map_polish 2026-11-22)."""
+    import version
+    if not _MOVES:
+        p = os.path.join(ROOT, 'data', 'zone_edge_moves.json')
+        _MOVES.append(json.load(open(p)).get('emerald' if version.is_emerald() else 'sapphire', []) if os.path.exists(p) else [])
+    return any(mv['from'] == name and mv['rect'][0] <= k[0] <= mv['rect'][2] and mv['rect'][1] <= k[1] <= mv['rect'][3]
+               for mv in _MOVES[0])
+
 def check_zone(frame, out):
     """Walkable/surfable tiles of a map whose zone (world.json zone_rects, else the cell's zone) is another map's:
     the banner, music, people and wild Pokemon change there, inside the map (Sapphire changes them at map edges).
@@ -762,7 +775,7 @@ def check_zone(frame, out):
                 r = frame.rec(*k)
                 if not (b2_land(r) or b2_surf(r)): continue
                 z = next((zz for x0, z0, x1, z1, zz in rects if x0 <= k[0] <= x1 and z0 <= k[1] <= z1), owner.get((k[0] // 32, k[1] // 32)))
-                if z != zone_of_map.get(name): bad[(name, z)].append(k)
+                if z != zone_of_map.get(name) and not _moved(name, k): bad[(name, z)].append(k)
     for (name, z), ks in sorted(bad.items(), key=lambda kv: -len(kv[1])):
         ks.sort(key=lambda k: (k[1], k[0]))
         out.append(('zone', f'{name}: {len(ks)} walkable tiles in zone {z} ({map_of_zone.get(z, "?")}), e.g. {ks[:3]}', ks[0]))
@@ -1115,7 +1128,7 @@ ACCEPT = [
      'event bridge (water until its script)'),
     ('SootopolisCity', 'walk', r'SootopolisCity \((44|45),10\)',
      "a one-tile nook at the foot of Sootopolis's crater rim (Sapphire elevation 0), 104 under the rim path"),
-    ('.*', 'tex', r'^(gake1_[01]|gake1_1_y|out57_gake1_0|c8_gake1_w|michi01a|hashi02a|gake01a|out57_gake01a|c8_gake01w2|yamagake01): \d+ triangles '
+    ('.*', 'tex', r'^(gake1_[01]|gake1_1_y|out57_gake1_0|c8_gake1_w|michi01a|michi01a_e[sd]|hashi02a|gake01a|out57_gake01a|c8_gake01w2|yamagake01): \d+ triangles '
      r'smeared', 'flat corner pieces of a lip / path fringe / deck lattice that sit on one texel row (the row that meets '
      'the ground, so they read as ground); faces: a few corner-fan slivers (yamagake01: the sea rocks heights.py 9d '
      'raises beside sandbars, walkability 2026-10-11)'),

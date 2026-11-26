@@ -203,19 +203,28 @@ def _pal_size(src, name):
     nxt = [x for x in offs if x > o]
     return (nxt[0] if nxt else len(src['pdata'])) - o
 
-def image_source(name, img):
+def image_source(name, img, transparent=False):
     """A parsed one-texture source for merge() from a PIL image (power-of-two sides, 8-1024): a 16-colour palette
     texture (format 3) named `name` with palette `name`_pl. Used for Gen 3 art drawn on a room surface (models_interior
-    gen3_tile_image: Mauville Gym's switches, 2026-10-18)."""
+    gen3_tile_image: Mauville Gym's switches, 2026-10-18). transparent (map_polish 2026-11-22): the image's clear
+    texels (alpha < 128) are colour 0, drawn clear (params bit 29), the rest in 15 colours."""
     from PIL import Image
-    im = img.convert('RGB').quantize(colors=16)
+    if transparent:
+        rgba = img.convert('RGBA'); w, h = rgba.size
+        clear = [a < 128 for *_, a in rgba.getdata()]
+        q = rgba.convert('RGB').quantize(colors=15)
+        qpx = list(q.getdata())
+        im = Image.new('P', (w, h)); im.putdata([0 if c else qpx[i] + 1 for i, c in enumerate(clear)])
+        im.putpalette([0, 0, 0] + (q.getpalette() or [])[:45])
+    else:
+        im = img.convert('RGB').quantize(colors=16)
     w, h = im.size
     assert w in (8, 16, 32, 64, 128, 256, 512, 1024) and h in (8, 16, 32, 64, 128, 256, 512, 1024), (name, im.size)
     px = list(im.getdata())
     raw = bytes((px[i] & 15) | ((px[i + 1] & 15) << 4) for i in range(0, w * h, 2))
     pal = (im.getpalette() or [])[:48]; pal += [0] * (48 - len(pal))
     pdata = b''.join(struct.pack('<H', (pal[i] >> 3) | ((pal[i + 1] >> 3) << 5) | ((pal[i + 2] >> 3) << 10)) for i in range(0, 48, 3))
-    params = (((w // 8).bit_length() - 1) << 20) | (((h // 8).bit_length() - 1) << 23) | (3 << 26)
+    params = (((w // 8).bit_length() - 1) << 20) | (((h // 8).bit_length() - 1) << 23) | (3 << 26) | ((1 << 29) if transparent else 0)
     return dict(texdata=raw, c_data=b'', c_idx=b'', pdata=pdata, pflag=0,
                 texs=[(name, (params, 0x80000000 | w | (h << 11)))], pals=[(name + '_pl', (0, 0))])
 

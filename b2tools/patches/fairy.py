@@ -143,6 +143,8 @@ ITEM_ICON_TABLE = 0x02090d50
 # + trade_evos' evolution items); its list file 21 + the two items go to the empty list file 79 of a/2/8/2 (count byte
 # 79 of a/2/8/3 file 0), and Fairy_ShopShim reads that file instead while Fairy is on
 SHOP_ID, SHOP_FILE = 15, 79
+OR_SHOP_FILE, OR_FAIRY_FILE = 78, 77    # the same clerk with Birch's "other regions" answer: shop 72 (trade_evos.py,
+                                        # data/trade_evos.json "other_regions") and its Fairy twin (notes/OTHER_REGIONS_PLAN.md)
 OV036, SHOP_LIST_READ = 0x0217F600, 0x021ac77c
 ITEM_EVENTS, ITEM_EVENTS_COUNT = 0x021d8f28, 172
 
@@ -301,6 +303,14 @@ def apply(files):
     c = bytearray(counts[0]); c[SHOP_FILE] = n + 2; counts[0] = bytes(c)
     narcio.save(files, 282, lists); narcio.save(files, 283, counts)
     out.append(f'shop {SHOP_ID} with Fairy on: list file {SHOP_FILE} ({n} + 2 items)')
+    if lists[OR_SHOP_FILE]:            # (trade_evos.py's other-regions list: its Fairy twin, read by Fairy_ShopFile)
+        m = counts[0][OR_SHOP_FILE]
+        assert len(lists[OR_SHOP_FILE]) == 2 * m and not lists[OR_FAIRY_FILE] and counts[0][OR_FAIRY_FILE] == 0, \
+            'shop list files changed'
+        lists[OR_FAIRY_FILE] = lists[OR_SHOP_FILE] + struct.pack('<HH', ITEM_PIXIE_PLATE, ITEM_FAIRY_GEM)
+        c = bytearray(counts[0]); c[OR_FAIRY_FILE] = m + 2; counts[0] = bytes(c)
+        narcio.save(files, 282, lists); narcio.save(files, 283, counts)
+        out.append(f'its other-regions list {OR_SHOP_FILE} with Fairy on: list file {OR_FAIRY_FILE} ({m} + 2 items)')
     grown = {arc: _pad(files, arc, r) for arc, r in FAIRY_RESERVE.items()}
     out.append('fixed sizes ' + ', '.join(f'a/{a // 100}/{a // 10 % 10}/{a % 10} +{g} B' for a, g in grown.items()))
     return 'fairy: ' + ', '.join(out)
@@ -318,7 +328,8 @@ def data_header():
          'static const u8 kRetypeOld[N_RETYPES][2] = {' + ', '.join('{%d, %d}' % ot[s] for s in RETYPES) + '};',
          'static const u8 kNewMoveFallback[N_NEW_MOVES] = {' + ', '.join(str(T[m[4]]) for m in NEW_MOVES) + '};',
          '__attribute__((used)) const u16 kAnimDonor[N_NEW_MOVES] = {' + ', '.join(str(m[5]) for m in NEW_MOVES) + '};',
-         f'#define SHOP_ID {SHOP_ID}', f'#define SHOP_FILE {SHOP_FILE}'] + snow_tables()
+         f'#define SHOP_ID {SHOP_ID}', f'#define SHOP_FILE {SHOP_FILE}',
+         f'#define OR_SHOP_FILE {OR_SHOP_FILE}', f'#define OR_FAIRY_FILE {OR_FAIRY_FILE}'] + snow_tables()
     return '\n'.join(L) + '\n'
 
 SNOW_WEATHER = 5            # Black 2's snowfall on Route 6/7, Driftveil, Mistralton (white flakes; Hail in battles)
@@ -440,6 +451,7 @@ MSG_SPRITES_Q, MSG_CLASSIC, MSG_NEW = 31, 32, 33                 # the sprite st
 MSG_SEASONS_Q = 34                                               # the seasons question (Black 2's unused line 34)
 MSG_EXPSHARE_Q = 35                                              # the Exp. Share question (Black 2's unused line 35)
 MSG_FOLLOWER_Q = 36                                              # the following Pokémon's question (src/text/overrides_followers.json)
+MSG_OTHER_Q = 37                                                 # Pokémon from other regions (src/text/overrides_other_regions.json)
 CFG_FAIRY_BIT, CFG_CLASSIC_BIT, CFG_MUSIC_BIT, CFG_SPRITES_BIT, CFG_SEASONS_BIT = 11, 12, 13, 14, 15
 
 def exp_share_flag():
@@ -476,7 +488,19 @@ def follower_flag(code):
     assert m and int(m.group(1)) >= 16, 'FLAG_POKE_FOLLOWER missing from src/include/hoenn.h'
     return int(m.group(1))
 
-def intro_script(ov294, follower=None):
+def other_regions_flag(code):
+    """FLAG_OTHER_REGIONS when this build has the other-regions C (the decomp's gHoennB2WildSets, decomp_changes/
+    other_regions_decomp.patch; notes/OTHER_REGIONS_PLAN.md) and the follower's seventh question: Birch then asks an
+    eighth; else None."""
+    sys.path.insert(0, os.path.dirname(HERE))
+    import b2decomp, decomp_build
+    if not b2decomp.c_on() or follower_flag(code) is None or decomp_build.symbol('gHoennB2WildSets', code) is None:
+        return None
+    m = re.search(r'#define\s+FLAG_OTHER_REGIONS\s+(\d+)', open(os.path.join(ROOT, 'src', 'include', 'hoenn.h')).read())
+    assert m and int(m.group(1)) >= 16, 'FLAG_OTHER_REGIONS missing from src/include/hoenn.h'
+    return int(m.group(1))
+
+def intro_script(ov294, follower=None, other=None):
     """Script 9 (after the name is confirmed): Birch's six questions (Fairy, split, music, sprite style, seasons, the
     Exp. Share) between his "You're X who's moving to my hometown" and "All right, are you ready?". Script 9 asks the
     first four and runs on into the dead FAREWELL script's room (they are contiguous: 19 of its 21 entries); then it
@@ -485,7 +509,11 @@ def intro_script(ov294, follower=None):
     With `follower` (the flag), a seventh question: the following Pokémon's, YES/NO, the cursor on YES, B = NO, YES sets
     the flag. That needs one place more: script 9 also shows the fifth question's text before its jump (the interpreter
     jumps at once, and YES_NO only reads the entries after it), script 10 goes on to the seventh and "You're ready" text,
-    and script 11, the dead RENAME_RIVAL (its own 4 entries), ends it. Returns three places."""
+    and script 11, the dead RENAME_RIVAL (its own 4 entries), ends it. Returns three places.
+    With `other` too (FLAG_OTHER_REGIONS; notes/OTHER_REGIONS_PLAN.md), an eighth question: Pokémon from other regions,
+    YES/NO, the cursor on YES, B = NO. Script 10 ends with its text and jumps to script 11, which is no longer
+    RENAME_RIVAL's 4 entries but a list in the resident pool (sScripts[11] points there; apply_code installs it): the
+    eighth's YES/NO and "You're ready". Returns the two ov294 places and (None, that list)."""
     def entry(off):
         return bytes(ov294[off:off + 24])
     def e(cmd, *args, run=0):
@@ -526,12 +554,20 @@ def intro_script(ov294, follower=None):
     third = None
     if follower is None:
         second += end
-    else:
+    elif other is None:
         # the seventh (2026-11-01): YES sets FLAG_POKE_FOLLOWER: the first Pokémon walks behind the player (followers.py)
         second += [e('TALK', MSG_FOLLOWER_Q, 0, 1), e('YES_NO', MSG_YES, MSG_NO, 1),
                    e('SET_CONFIG_BIT', follower, 1), e('SET_CONFIG_BIT', follower, 0),
                    end[0], end[1], e('GOTO', RENAME_RIVAL_SCRIPT)]
         third = end[2:]
+    else:
+        # the eighth (2026-11-22): YES sets FLAG_OTHER_REGIONS: Gen 4 / Gen 5 Pokémon in Hoenn's wild tables and the
+        # leaders' other-regions parties (postgame_encounters.py, the decomp's postgame_enc.c). Its text closes script
+        # 10; script 11 (in the resident pool) has its YES/NO, then "You're ready" as before
+        second += [e('TALK', MSG_FOLLOWER_Q, 0, 1), e('YES_NO', MSG_YES, MSG_NO, 1),
+                   e('SET_CONFIG_BIT', follower, 1), e('SET_CONFIG_BIT', follower, 0),
+                   e('TALK', MSG_OTHER_Q, 0, 1), e('GOTO', RENAME_RIVAL_SCRIPT)]
+        pool = [e('YES_NO', MSG_YES, MSG_NO, 1), e('SET_CONFIG_BIT', other, 1), e('SET_CONFIG_BIT', other, 0)] + end
     room = (FAREWELL - ASK_RIVAL_NAME) // 24 + 11                    # script 9's 10 entries + FAREWELL's 11
     assert FAREWELL - ASK_RIVAL_NAME == 240 and len(first) <= room, (len(first), room)
     r = RIVAL_NAMED - OV294
@@ -540,7 +576,10 @@ def intro_script(ov294, follower=None):
     assert struct.unpack_from('<I', ov294, r)[0] == 5, 'RIVAL_NAMED does not start with Black 2\'s LOAD_GRAPHICS (5)'
     assert len(second) <= 14, len(second)
     out = [(o, b''.join(first)), (r, b''.join(second))]
-    if third is not None:
+    if other is not None:
+        assert struct.unpack_from('<I', ov294, scripts + 4 * RENAME_RIVAL_SCRIPT)[0] - OV294 > 0, 'sScripts[11] moved'
+        out.append((None, b''.join(pool)))
+    elif third is not None:
         t = struct.unpack_from('<I', ov294, scripts + 4 * RENAME_RIVAL_SCRIPT)[0] - OV294
         have = [struct.unpack_from('<I', ov294, t + 24 * i)[0] for i in range(4)]
         assert have == [6, 41, 8, 52], f'sScripts[11] is not RENAME_RIVAL: {have}'
@@ -639,8 +678,13 @@ def apply_code(code):
     o = INTRO_COMMANDS - OV294 + 4 * INTRO_CMD['SET_CONFIG_BIT']
     assert struct.unpack_from('<I', ov294, o)[0] == 0x021a2845, 'sCommands[31] is not IntroCmd_SetMsgLanguage'
     struct.pack_into('<I', ov294, o, sym['Intro_SetConfigBit'] | 1)
-    parts = intro_script(ov294, follower_flag(code))
+    parts = intro_script(ov294, follower_flag(code), other_regions_flag(code))
     for so, script in parts:
+        if so is None:                  # the eighth question's list: into the resident pool, sScripts[11] at it
+            import resident
+            base, _, _ = resident.install(code, lambda b, data=script: (data, {}))
+            struct.pack_into('<I', ov294, INTRO_SCRIPTS - OV294 + 4 * RENAME_RIVAL_SCRIPT, base)
+            continue
         ov294[so:so + len(script)] = script
     for p, d in ((p9, arm9), (p167, ov167), (p294, ov294), (p036, ov036)): _save(p, d)
     exports = {k: sym[k] | 1 for k in ('Fairy_IsOn', 'Split_IsClassic', 'Season_Snow')}

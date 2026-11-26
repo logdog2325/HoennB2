@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from exterior_layers import separate
 from dae import Model
-from buildings import Region, rect, decal, box_walls, gable_roof, face, shadow, DOOR_WALL, pc_door_hood, cull_unseen, dark_doorway
+from buildings import Region, rect, decal, box_walls, gable_roof, face, shadow, DOOR_WALL, pc_door_hood, cull_unseen, dark_doorway, PC_DOOR, AUTO_DOOR
 
 TEX = os.path.join(HERE, '..', 'work', 'tex')
 # pack 0 (Nuvema/Accumula): Black 2's own Pokémon Center textures
@@ -78,13 +78,15 @@ def crest_on_roof(m, y0, h, z0, z1, t_deg=58, size=22, y_back=None):
     centre = (0, py + ny * 2.0, pz + nz * 2.0)               # 2 units off the roof (nearer flickers)
     decal(m, CREST, centre, E, (0, ty, tz), size, size)
 
-def poke_building(roof_region, roof_rep):
+def poke_building(roof_region, roof_rep, door=PC_DOOR, crest=True):
     """Sapphire's Pokémon Center / Mart shape: white box, glass front, rounded roof with the Poké Ball crest. The front
     wall is 36 high and the game's curved sliding door (door_pc, 93; door origin x -8, z 16: its arc's ends on the wall)
     stands in it under a white canopy following its curve, below the eave, as Black 2's own Center holds it and as
     every house holds its door; the door stood 4-14 units out from 22-unit walls with its top against the roof
     (door_fix 2026-10-11). The roof tilts: its back eave stays at 22 and the crown 12 over the base, so the Center is
-    no taller behind than before and people standing behind it stay in view (Mauville's Mart)."""
+    no taller behind than before and people standing behind it stay in view (Mauville's Mart). The Mart (map_polish
+    2026-11-22, user decision): Black 2's automatic glass door (264) under a flat canopy, and no Poké Ball crest on its
+    roof (that is the Center's), so a Center and a Mart no longer read alike."""
     m = Model('poke_building')
     G, GB, RH = 36, 22, 12                     # front eave, back eave, crown over the (tilted) base
     yb = lambda z: GB + (G - GB) * (z + 24) / 48          # the roof's base line (eaves at z -24 / +24)
@@ -98,9 +100,9 @@ def poke_building(roof_region, roof_rep):
     band = RED_EAVE if roof_region is RED else BLUE           # eave band, left and right of the door's canopy
     rect(m, band, (-32, G - 2, 22.2), E, UP, 9, 4, rep=(48, 4))
     rect(m, band, (7, G - 2, 22.2), E, UP, 25, 4, rep=(48, 4))
-    pc_door_hood(m, WHITE, WHITE, -8, 16, 31, 35, band_rep=(12, 9))
+    pc_door_hood(m, WHITE, WHITE, -8, 16, 31, 35, band_rep=(12, 9), door=door)
     round_roof(m, roof_region, -32, 32, -24, 24, G, RH, rep=roof_rep, y_back=GB)
-    crest_on_roof(m, G, RH, -24, 24, y_back=GB)
+    if crest: crest_on_roof(m, G, RH, -24, 24, y_back=GB)
     return m
 
 def house():
@@ -119,7 +121,8 @@ def house():
 
 def main(out):
     os.makedirs(out, exist_ok=True)
-    models = {'center': poke_building(RED, (14, 18)), 'mart': poke_building(BLUE, (56, 20)), 'house': house()}
+    models = {'center': poke_building(RED, (14, 18)), 'mart': poke_building(BLUE, (56, 20), door=AUTO_DOOR, crest=False),
+              'house': house()}
     used = set()
     for name, m in models.items():
         separate(m)        # layers >= 1 unit apart (melonDS flicker; b2tools/exterior_layers.py)

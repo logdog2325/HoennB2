@@ -77,6 +77,7 @@ typedef unsigned long long u64;
 #define ScriptReadVar              FN(u16 *(*)(void *, void *), 0x021548e8)
 #define SubwayPkm_FromSet          FN(void (*)(void *, u32, u32, u32, u32, u32, u32, u32, u32), 0x02162490)
 #define SetupTrialHouseBattle      FN(void *(*)(void *, void *, u32, void *, void *, u32), 0x02161fc4)
+#define setLevel                   FN(void (*)(void *, u32), 0x0201ef2c)          /* poke_tool.c: the level's EXP, RecalcStats */
 #define BattleCall_Create          FN(void *(*)(void *, void *, void *), 0x0216881c)
 /* ---- ov167 (the battle) */
 #define GetBattleMonStat           FN(u32 (*)(void *, u32), 0x021bb1b4)
@@ -762,6 +763,23 @@ static u32 opp_name_line(u32 fac, u32 t, u32 *file) {    /* both battle rooms' t
     return PA_NAME_BASE + t;
 }
 
+/* ---- Lv. 50 with Pokémon above it (user 2026-11-25; notes/FRONTIER.md 2.4): the Tower, Dome, Palace and Arena take
+ * any level at Lv. 50 and battle it at Lv. 50, as Black 2's Battle Subway / PWT (PokeRegulation level mode 3, "a cap":
+ * poke_regulation.c getLevel). The capped Pokémon are the battle's copies (BtlSetup party 0, made by
+ * SetupTrialHouseBattle): its BtlSetup_PostProcessTrialHouse makes the battle type 2, so ov166's return never copies
+ * them back (event_battle_return.c: PokeParty_Copy only for wild / trainer battles) and no experience is given; the
+ * party keeps its real levels. setLevel = the level's EXP and RecalcStats (HP kept, at most the new max). The Pike and
+ * the Pyramid battle the real party (HP, status and items carry on between battles): they keep "Level 50 or lower". */
+#define FRONTIER_MAX_LEVEL_50 50
+void PA_CapLevel50(void *party) {
+    u32 i, n = PokeParty_GetPkmCount(party);
+    for (i = 0; i < n; i++) {
+        void *pkm = PokeParty_GetPkm(party, i);
+        if (!PokeParty_GetParam(pkm, P_SPECIES, 0) || PokeParty_GetParam(pkm, P_IS_EGG, 0)) continue;
+        if (PokeParty_GetParam(pkm, P_LEVEL, 0) > FRONTIER_MAX_LEVEL_50) setLevel(pkm, FRONTIER_MAX_LEVEL_50);
+    }
+}
+
 /* ---- the battle: our event around Black 2's battle event */
 typedef struct { void *gsys, *setup; u16 *out; u8 rule, doubles; } BattleWork;
 static void reset_battle_state(u32 rule, u32 doubles) {
@@ -818,7 +836,8 @@ static u32 start_battle(void *env, u16 *var, u32 fac, u32 tent) {
         SubwayPkm_FromSet(tr + TRAINER_PKM + i * PKM_SIZE, ARC_SETS, PA_SET_BASE + ids[i], 0, 0x77 + i, 0, i, 0, HEAP_TAIL);
     VSPlayerBlk_Alloc(4);
     setup = SetupTrialHouseBattle(gsys, pl, doubles, tr, 0, 3);
-    PokeParty_Copy(pl, *(void **)((u8 *)setup + SETUP_PARTY0));    /* the three as they are (no Lv. 50 scaling) */
+    PokeParty_Copy(pl, *(void **)((u8 *)setup + SETUP_PARTY0));    /* the three as they are ... */
+    if (!tent && !lvl_mode(k)) PA_CapLevel50(*(void **)((u8 *)setup + SETUP_PARTY0));   /* ... Lv. 50: above it, at 50 */
     PokeParty_Copy(op, *(void **)((u8 *)setup + SETUP_PARTY1));
     GFL_HeapFree(tr);
     GFL_HeapFree(pl);
@@ -854,6 +873,14 @@ static u32 tower_status(const u16 *k, u32 wins) {        /* GetFrontierBrainStat
     if (ws == a[1]) return 4;                           /* FRONTIER_BRAIN_STREAK_LONG */
     if (ws > a[1] && (ws - a[1]) % a[2] == 0) return 4;
     return 0;
+}
+/* The tower's seven trainers: Black 2's Subway battle (ov033 BsubwayScr_CreateBtlSetup 0x0217c0f8's `bl
+ * SetupTrialHouseBattle` -> here, frontier_palace_arena.py TOWER_SETUP_CALL; ov033 runs only in the tower's zones):
+ * the same call, then in the Lv. 50 room (play mode 0; the Open Level room is 5) the battle's copies above Lv. 50 at 50 */
+void *PA_TowerSetup(void *gsys, void *party, u32 mode, void *trainers, void *partner, u32 count) {
+    void *setup = SetupTrialHouseBattle(gsys, party, mode, trainers, partner, count);
+    if ((mode & 0xff) != TOWER_MODE_OPEN) PA_CapLevel50(*(void **)((u8 *)setup + SETUP_PARTY0));
+    return setup;
 }
 static u32 tower_battle(void *env, u16 *var, u32 status) {
     void *gd = FieldScriptEnv_GetGameData(env), *gsys = FieldScriptEnv_GetGameSystem(env);
@@ -894,7 +921,8 @@ static u32 tower_battle(void *env, u16 *var, u32 status) {
         SubwayPkm_FromSet(tr + TRAINER_PKM + i * PKM_SIZE, ARC_SETS, PA_SET_BASE + i, 0, 0x77 + i, 0, i, 0, HEAP_TAIL);
     VSPlayerBlk_Alloc(4);
     setup = SetupTrialHouseBattle(gsys, pl, 0, tr, 0, 3);
-    PokeParty_Copy(pl, *(void **)((u8 *)setup + SETUP_PARTY0));    /* the three as they are */
+    PokeParty_Copy(pl, *(void **)((u8 *)setup + SETUP_PARTY0));    /* the three as they are ... */
+    if (bsw[BSW_PLAY_MODE] != TOWER_MODE_OPEN) PA_CapLevel50(*(void **)((u8 *)setup + SETUP_PARTY0));   /* ... Lv. 50 room: at 50 */
     PokeParty_Copy(op, *(void **)((u8 *)setup + SETUP_PARTY1));
     GFL_HeapFree(tr);
     GFL_HeapFree(pl);

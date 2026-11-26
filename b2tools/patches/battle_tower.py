@@ -29,7 +29,8 @@ apply_code (all same-size edits; addresses from the decomp's b2_us symbols, chec
     personality: the sets' .nature is never read); the stats are recalculated as SetNature did.
   - func_ov012_02165f70 (script command 300, the party list) 0x02165fd4 `movs r0, #20; str r0, [sp, #4]` (the
     regulation of play modes 0/4/5) -> `bl` a helper in ov033 (below): mode 0 takes REG_LV50 (arc 106 file 38, written
-    here: Black 2's regulation 20 with level mode 2 = "Level 50 or less", func_0201f09c), the others 20 (level mode 3:
+    here: Black 2's regulation 20 with level mode 2 = "Level 50 or less", func_0201f09c; Emerald keeps 20's mode 3, the
+    cap, since 2026-11-25: frontier_palace_arena.py lowers its battle copies to 50), the others 20 (level mode 3:
     no level check = Sapphire's Lv. 100 room). ov033 is loaded whenever the field is (ov036 FieldRoutine_Open).
   ov033
   - func_ov033_0217c11c (0x148 bytes: the trainer of each of the seven battles, called by func_ov033_0217b9dc with the
@@ -238,8 +239,14 @@ def apply(files):
     assert len(regs) == REG_LV50, len(regs)
     reg = bytearray(regs[REG_BASE])
     assert reg[4:6] == bytes([50, 3]), reg[:8].hex()
-    reg[5] = 2                                      # level mode 2: Level 50 or less, nothing scaled (func_0201f09c)
+    # Sapphire / Ruby: level mode 2, Level 50 or less, nothing scaled (func_0201f09c), as Sapphire's Lv. 50 room.
+    # Emerald (user 2026-11-25, notes/FRONTIER.md 2.4): Black 2's own mode 3, a cap: any level may be picked, and
+    # frontier_palace_arena's PA_TowerSetup lowers the battle's copies above Lv. 50 to 50 (the Subway's rule)
+    import version
+    cap = version.is_emerald()
+    reg[5] = 3 if cap else 2
     regs.append(bytes(reg))
     narcio.save(files, 106, regs)
     return (f'arc 211: {len(bt["sets_50"])} + {len(bt["sets_100"])} sets; arc 212: {2 * len(bt["trainers"])} trainers '
-            f'(files 1-{2 * len(bt["trainers"])}); arc 106 file {REG_LV50} (Lv. 50 or less)')
+            f'(files 1-{2 * len(bt["trainers"])}); arc 106 file {REG_LV50} '
+            + ('(Lv. 50: any level, battles at 50)' if cap else '(Lv. 50 or less)'))

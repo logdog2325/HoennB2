@@ -34,8 +34,13 @@ TEXTURES = {
     # Black 2's rocks (overworld_polish 2026-10-08): the images of its rock models rock_01/02 and searock_01/02, which
     # are in every exterior building texture set (a/1/7/4; 32x32, 16 colours, colour 0 clear): 'ext46' as terrain/ship.py
     'rock01': 'ext46', 'searock1.1': 'ext46',
+    # map_polish 2026-11-22 (user decision 2026-11-22, notes/MAP_POLISH.md point 1): sand and desert meet grass with a
+    # soft edge made from Black 2's own grass/path edge art (michi01a: its grass tufts and the shadow under them, the
+    # path part clear), one per sand: 'derived:<source texture>:<sand texture>' (grass_edge_image; patches/hoenn_textures.py
+    # builds them for each season from that season's michi01a)
+    'michi01a_es': 'derived:michi01a:sea_jimen', 'michi01a_ed': 'derived:michi01a:sabaku01',
 }
-WRAP = {'nagakusa01b': ('WRAP', 'CLAMP'), 't02_ki_sita': ('CLAMP', 'CLAMP'), 'kusa_ec1s': ('WRAP', 'CLAMP'),
+WRAP = {'michi01a_es': ('WRAP', 'CLAMP'), 'michi01a_ed': ('WRAP', 'CLAMP'), 'nagakusa01b': ('WRAP', 'CLAMP'), 't02_ki_sita': ('CLAMP', 'CLAMP'), 'kusa_ec1s': ('WRAP', 'CLAMP'),
         'kusa_ec2s': ('WRAP', 'CLAMP'), 'rock01': ('CLAMP', 'CLAMP'), 'searock1.1': ('CLAMP', 'CLAMP')}
 # Hoenn's long grass: 'nagakusa' = Black 2's own very tall grass (Route 7: a raised mat that hides the player's legs,
 # like Sapphire's long grass); 'dark' = Black 2's dark (double-battle) grass, Route 1's tall-grass layers in kusa_ec1s/
@@ -44,6 +49,10 @@ import os as _os
 LONG_GRASS = _os.environ.get('HOENN_LONG_GRASS', 'nagakusa')
 BEACH_PROPS = ('other:beach_umbrella', 'other:beach_chair', 'other:beach_mat')   # on Route 109's sand
 DESERT_MAPS = {'Route111'}     # sand drawn as Black 2's desert (sabaku01) with Route 4's sand collision
+SAND_EDGES = _os.environ.get('HOENN_SAND_EDGES', '1') != '0'     # (map_polish: soft grass edges on sand; 0 = off)
+EDGE_MODE = ['full']   # (world.py chunk_fit, a cell over the chunk buffer: 'cheap' = a sand corner tile is one quad,
+                       #  not 2x2; 'none' = no edges in that cell)
+EDGE_MATS = ('michi01a_es', 'michi01a_ed')    # (the edge decals: EDGE_TEX_OF's values)
 ROCKS = _os.environ.get('HOENN_ROCKS', 'cards')     # 'cards' = Black 2's rock models' cards (draw_rocks); 'iwa' = iwa01 boulders
 
 T, HALF = 16, 256
@@ -130,6 +139,121 @@ def draw_sand(m, k):
         rows.setdefault((tz, mat), []).append(tx)
     for (tz, mat), xs in rows.items():     # y 0 in the ground's place (ground_cover): 0.5 over it flickered
         for a, b in runs(xs): flat(m, mat, X(a), Z(tz), X(b + 1), Z(tz + 1), 0)
+    if SAND_EDGES and EDGE_MODE[0] != 'none': draw_grass_edges(m, k, {(tx, tz): mat for (tz, mat), xs in rows.items() for tx in xs})
+
+# ------------------------------------------------------------------- soft grass edges on sand (map_polish 2026-11-22)
+# The sand (sea_jimen, Route 111's sabaku01) was drawn tile by tile: where it met grass the edge was a hard straight
+# line with stair-stepped corners (1,496 grass/sand and 273 grass/desert tile edges in Sapphire/Ruby; Black 2 never
+# puts its sand straight against grass). Black 2 edges its dirt paths with michi01a, a strip whose v runs from 1 at the
+# grass to 0 one tile into the path (build_chunk.path_tile: straight edges, rounded corners). The sand keeps its own
+# texture and gets the same strip as a decal 2 units over it (Black 2's decal spacing) in grass_edge_image's texture:
+# michi01a's grass tufts, the shadow under them in the sand's own colour, the rest clear: the grass overhangs the sand.
+GRASSY = {'grass', 'tall_grass', 'flowers', 'long_grass'}
+EDGE_TEX_OF = {'sea_jimen': EDGE_MATS[0], 'sabaku01': EDGE_MATS[1]}
+
+def grass_edge_image(michi, sand, shape=None):
+    """michi01a (PIL image, this season's) and the sand texture -> the edge decal (RGBA): michi01a's grass tufts in
+    this season's colours, the shadow under them (1-2 texels) in the sand's mean colour darkened to 85%, every other
+    texel clear. shape: the summer michi01a, whose green texels say where the tufts are (an autumn or winter michi01a
+    has the same drawing in other colours)."""
+    from PIL import Image
+    mi, sa, sh = michi.convert('RGBA'), sand.convert('RGBA'), (shape or michi).convert('RGBA')
+    px = [p for p in sa.getdata() if p[3] > 0]
+    mean = tuple(sum(p[i] for p in px) // len(px) for i in range(3))
+    shade = tuple(int(c * 0.85) for c in mean) + (255,)
+    out = Image.new('RGBA', mi.size, (0, 0, 0, 0))
+    w, h = mi.size
+    green = lambda x, y: (lambda p: p[3] > 0 and p[1] > p[0] + 10 and p[1] > p[2] + 10)(sh.getpixel((x, y)))
+    for y in range(h):
+        for x in range(w):
+            if green(x, y): out.putpixel((x, y), mi.getpixel((x, y)))
+            elif y <= h * 0.4 and any(green(x, yy) for yy in range(max(0, y - 2), y)):
+                out.putpixel((x, y), shade)
+    return out
+
+def draw_grass_edges(m, k, sand_tiles):
+    """The edge decal over every sand tile with grass within one tile at the same height: v from the distance to the
+    nearest such grass tile (build_chunk.path_tile's rule). A tile whose grass is all on one side, the tile beside it on
+    that side included, has v changing across the edge only: one quad, and a straight run of such tiles one quad (chunk
+    buffer: the full chunks keep their crack protection); corners take path_tile's 2x2 quads. 4 units over the sand,
+    2 clear of everything flat at 2 (buildings' and signs' shadows h_kage, the tall grass's lowest layer kusa_ec3, the
+    paths) and at 6 (kusa_ec2): at 2 it lay in the Pokemon Center's shadow (outdoor_check layer, melonDS flicker). It is
+    drawn DZ further south, so the game's camera (185.73 up, 142.05 back) sees it where a decal at 2 would be."""
+    H = sys.modules.get('terrain.heights'); F = getattr(H, 'FIELD', None) if H else None
+    hy = (lambda tx, tz: F.y(k.cell.X + tx, k.cell.Z + tz)) if F is not None else (lambda tx, tz: 0)
+    y = 4.0
+    DZ = 1.5                # ((y - 2) * 142.05 / 185.73 = 1.53 rounded: off-grid vertices cost the full cells bytes)
+    n0 = {t: len(m.tris.get(t, [])) for t in EDGE_MATS}
+    runs_ = {}                                      # (side, tex, line, flowers south) -> [along...]: straight edges
+    SIDES = {'n': (0, -1), 's': (0, 1), 'w': (-1, 0), 'e': (1, 0)}
+    # (the flowers (world.py) and trees' shadows are at 4 too: where the tile south is flowers, the decal stops at the
+    #  tile's edge as seen - no extension, DZ taken back - not 1.5-3.5 units in over them: outdoor_check layer)
+    fl = lambda tx, tz: k.cls(tx, tz) == 'flowers'
+    for (tx, tz), mat in sand_tiles.items():
+        tex = EDGE_TEX_OF.get(mat)
+        if not tex: continue
+        h0 = hy(tx, tz)
+        grass = [(tx + dx, tz + dz) for dx in (-1, 0, 1) for dz in (-1, 0, 1) if (dx or dz)
+                 and (tx + dx, tz + dz) not in sand_tiles and k.cls(tx + dx, tz + dz) in GRASSY and hy(tx + dx, tz + dz) == h0]
+        if not grass: continue
+        side = None
+        for sd, (dx, dz) in SIDES.items():
+            if (tx + dx, tz + dz) in grass and all((gx - tx) * dx + (gz - tz) * dz == 1 for gx, gz in grass):
+                side = sd; break
+        if side:
+            line, along = (tz, tx) if side in 'ns' else (tx, tz)
+            runs_.setdefault((side, tex, line, side == 's' and fl(tx, tz + 1)), []).append(along); continue
+        x0, z0 = X(tx), Z(tz)
+        def v_at(x, z):
+            d = 1.0
+            for gx, gz in grass:
+                rx0, rz0 = X(gx), Z(gz)
+                dx = max(rx0 - x, 0, x - (rx0 + 16)); dz = max(rz0 - z, 0, z - (rz0 + 16))
+                d = min(d, (dx * dx + dz * dz) ** 0.5 / 16)
+            return 1 - d
+        # (a decal 2 units up shows 1.5 units north of where it lies, and this one is seen as if it were at 2 (DZ): on
+        # an edge with grass to the south it is drawn 2 units out over the grass, or a thin line of sand showed between
+        # the grass and the tufts)
+        south, sfl = (tx, tz + 1) in grass, fl(tx, tz + 1)
+        pt = lambda x, z: (x, y, z + ((-DZ if sfl else 2.0 if south else 0.0) if z == z0 + 16 else 0.0), (x + z) / 32,
+                           v_at(x, z))
+        if EDGE_MODE[0] == 'cheap':
+            # one quad (v is 0 or 1 at a tile's corners) when one corner is the odd one out: an inner corner (the odd
+            # corner 0) split along the diagonal through it; an outer corner (grass on a diagonal only: the odd corner
+            # 1) only the triangle past the other diagonal, a chamfer through the half-way points as the 2x2 draws (the
+            # rest is clear). 1-2 triangles, not 6-8; any other tile (sand between grass on two sides) keeps the 2x2
+            q = [pt(x0, z0 + 16), pt(x0 + 16, z0 + 16), pt(x0 + 16, z0), pt(x0, z0)]
+            hi = [v[4] > 0.5 for v in q]
+            odd = [i for i in range(4) if hi.count(hi[i]) == 1]
+            if odd:
+                i = odd[0]
+                r = (i - 1) % 4 if hi[i] else i            # (quad() splits along q[0]-q[2])
+                q = q[r:] + q[:r]
+                if hi[i]: m.tri(tex, q[:3])
+                else: m.quad(tex, q)
+                continue
+        for qx in (0, 8):
+            for qz in (0, 8):
+                a, b = x0 + qx, z0 + qz
+                q = [pt(a, b + 8), pt(a + 8, b + 8), pt(a + 8, b), pt(a, b)]
+                if max(v[4] for v in q) <= 0.45: continue          # (all of it below the tufts' shadow: clear texels)
+                m.quad(tex, q)
+    for (side, tex, line, sfl), alongs in runs_.items():
+        for a0, a1 in runs(alongs):
+            if side in 'ns':
+                xa, xb, z_e, z_i = X(a0), X(a1 + 1), (Z(line) if side == 'n' else Z(line + 1)), (Z(line + 1) if side == 'n' else Z(line))
+                if side == 's': z_e += -DZ if sfl else 2.0         # (out over the grass: see above)
+                q = [(xa, y, z_e, (xa + z_e) / 32, 1.0), (xb, y, z_e, (xb + z_e) / 32, 1.0),
+                     (xb, y, z_i, (xb + z_i) / 32, 0.0), (xa, y, z_i, (xa + z_i) / 32, 0.0)]
+            else:
+                za, zb, x_e, x_i = Z(a0), Z(a1 + 1), (X(line) if side == 'w' else X(line + 1)), (X(line + 1) if side == 'w' else X(line))
+                if fl(line, a1 + 1): zb -= DZ
+                q = [(x_e, y, za, (x_e + za) / 32, 1.0), (x_e, y, zb, (x_e + zb) / 32, 1.0),
+                     (x_i, y, zb, (x_i + zb) / 32, 0.0), (x_i, y, za, (x_i + za) / 32, 0.0)]
+            face(m, tex, q, UP)
+    for t in EDGE_MATS:
+        if t in m.tris:
+            m.tris[t][n0[t]:] = [[(v[0], v[1], v[2] + DZ) + tuple(v[3:]) for v in tri] for tri in m.tris[t][n0[t]:]]
 
 # Sand under what stands on sand (overworld_polish 2026-10-08): Dewford's houses, Gym and trees and Route 109's Seashore
 # House stood on squares of grass in a sand town (world.py draws grass under every tile no module covers). Sapphire's
@@ -1155,6 +1279,8 @@ def _world_groups(world):
     if key in _CACHE: return _CACHE[key]
     by = {}
     for p, e in world.items():
+        if e[1] == 'rock' and len(e) > 2 and e[2]: continue      # (map_polish 2026-11-22: a rock tile Sapphire lets you
+        #   walk on - Route 117 (221-223, 200) - gets no rock card: you walked through it; its ground is drawn instead)
         if e[1] in ('rock', 'other:big_tree', 'other:beach_umbrella', 'other:archway', 'other:market_awning'):
             by.setdefault(e[1], set()).add(p)
     rocks = []
@@ -1406,7 +1532,9 @@ def draw_other(m, k):
     for tx, tz in k.tiles('other:berry_soil'):
         flat(m, 't02_ki_sita', X(tx), Z(tz), X(tx + 1), Z(tz + 1), 0, lambda x, z: ((x - X(tx)) / T, 1 - (z - Z(tz)) / T))
     # beach chairs: a wooden lounger (Accumula's bench slats, nagaisu) per vertical run, back raised at the north end
-    for c, back in (('other:beach_chair', 10), ('other:beach_mat', 1)):
+    # (map_polish 2026-11-22: the chair's back 4 units over its seat, not 10: Sapphire lets you walk over the chairs, and
+    #   a back 13 high read as a solid object the player walked through)
+    for c, back in (('other:beach_chair', 4), ('other:beach_mat', 1)):
         cols = {}
         for tx, tz in k.tiles(c): cols.setdefault(tx, []).append(tz)
         for tx, zs in cols.items():

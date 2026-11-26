@@ -294,11 +294,17 @@ class Cave:
                     elif b == MB_SLOPE: special[(x, z)] = 'slope'
                     elif b in DIRWALL: wall_dirs[(x, z)] = DIRWALL[b]
         # muddy slopes (MB_MUDDY_SLOPE, Granite Cave B1F): you slide down them and can't climb them without the Mach
-        # Bike, so the top tile of each run becomes a south ledge (jumped over from above, a wall from below)
+        # Bike. The top tile of each run is drawn as a south ledge (Black 2's ridge), but its cell is walkable floor
+        # (slope_tops, cave_collision): the bike rides up (Gen 3: the Mach Bike at top speed; Black 2 has one bike),
+        # and on foot each slope tile's step trigger slides you back down (converter/gen_caves.py, as pokeemerald's
+        # ForcedMovement_MuddySlope). As a real ledge (until 2026-11-25) it walled B1F's north (the cracked floors,
+        # three ladders down to B2F's two item balls) off for good: Discord, field_bugs.
+        slope_tops = set()
         for (x, z), s in list(special.items()):
             if s == 'slope' and special.get((x, z - 1)) != 'slope':
-                kind[z][x] = 'ledge'; ledge_dir[(x, z)] = 's'
+                kind[z][x] = 'ledge'; ledge_dir[(x, z)] = 's'; slope_tops.add((x, z))
         self.kind, self.special, self.ledge_dir, self.wall_dirs = kind, special, ledge_dir, wall_dirs
+        self.slope_tops = slope_tops
         # warps: each Sapphire warp event -> a Black 2 warp spot (zone tile + type/dir) and what the tiles look like
         ladders = {tuple(map(int, k.split(','))): v for k, v in self.r.get('ladders', {}).items()}
         up_ids, down_ids = self.ids('ladder_up'), self.ids('ladder_down')
@@ -1191,6 +1197,11 @@ class Cave:
         # swaps an outside template (copied from an exit to the open air) back to the dark one
         swap = src.get('outside', {}) if a['to_outside'] else src.get('inside', {})
         x, z = a['x'], a['z']
+        # (map_polish 2026-11-22) an exit walked into southwards inside the map: the template's tunnel runs south, towards
+        # the camera, which sees it from above; its bright "outside" ground showed as a white slab in the middle of the
+        # floor (Meteor Falls 1F's Route 114 exit, Sapphire (27, 18)). There it keeps the dark inside textures (a dark
+        # way out, as the cave's own holes); exits on the map's last rows keep the bright ones
+        if a['to_outside'] and a['face'] == 's' and z < self.H - 2: swap = src.get('inside', {})
         y = self.fy.get((x - STEP[a['face']][0], z - STEP[a['face']][1]), 0)
         # anchor: the middle of the floor-side edge of the arch tile; the template stands on a south wall (+z = into it)
         ax = {'s': self.lx(x) + 8, 'n': self.lx(x) + 8, 'e': self.lx(x), 'w': self.lx(x + 1)}[a['face']]
@@ -1475,7 +1486,9 @@ def cave_collision(cave):
         for x in range(cave.W):
             k = cave.kind[z][x]; y = cave.fy.get((x, z), 0)
             zx, zz = cave.ox + x, cave.oz + z
-            if k == 'ledge':
+            if k == 'ledge' and (x, z) in getattr(cave, 'slope_tops', ()):   # a muddy slope's top: floor (no encounters)
+                cells[(zx, zz)] = (0, flat_record(y), 0x0A, 0x80)
+            elif k == 'ledge':
                 cells[(zx, zz)] = (0, flat_record(y), LEDGE_CLASS[cave.ledge_dir[(x, z)]], 0x1)
             elif k == 'water':                           # Wellspring's cave water: 0x3f / 0x16 (0x12 without encounters)
                 b_ = sm['beh'][z][x]
@@ -1535,7 +1548,12 @@ def spot_y(cave, s):
 def cave_camera(cave):
     """Camera target box (a/1/0/9, world units): Black 2's caves let the camera follow over the whole matrix and a
     little past it (Victory Road 591: -8..520 x -40..568 for one chunk; Wellspring 324: 8..600 x -104..536)."""
-    return [-8, 512 * cave.mw + 8, -40, 512 * cave.mh + 56]
+    box = [-8, 512 * cave.mw + 8, -40, 512 * cave.mh + 56]
+    # (map_polish 2026-11-22) recipe "camera": [x0, x1, z0, z1] overrides any of them (null keeps it): Meteor Falls 1F's
+    # Route 114 entrance is 3 tiles from the map's east edge, and the camera showed the black past the matrix there
+    for i, v in enumerate(cave.r.get('camera') or []):
+        if v is not None: box[i] = v
+    return box
 
 # ------------------------------------------------------------------------------------------------ output
 def build(name, out_root=OUT, recipe=None):

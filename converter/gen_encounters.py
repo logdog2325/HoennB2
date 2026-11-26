@@ -126,8 +126,9 @@ def main():
     sizes = [len(x) for x in narcio.load(files, 127)]
     hoenn_zones = {mc['zone'] for mc in all_maps.values()}
     keep = {headers[z]['encounters'] for z in (427, 428)}          # Aspertia: the test harness starts there
+    import gen_other_regions          # (the post-game and other-regions twins' ids: never a map's file)
     free = sorted({h['encounters'] for i, h in enumerate(headers) if i not in hoenn_zones and h['encounters'] < n_files}
-                  - keep - {headers[z]['encounters'] for z in hoenn_zones})
+                  - keep - {headers[z]['encounters'] for z in hoenn_zones} - gen_other_regions.twin_file_ids())
     out_dir = version.overlay_dir(os.path.join(ROOT, 'src', 'encounters'))
     os.makedirs(out_dir, exist_ok=True)
     for f in os.listdir(out_dir):

@@ -85,6 +85,7 @@ typedef signed int s32;
 #define SubwayPkm_FromSet          FN(void (*)(void *, u32, u32, u32, u32, u32, u32, u32, u32), 0x02162490)
 #define SubwayParty_Make           FN(void (*)(void *, const void *, u32, u32, u32), 0x021621d4)
 #define SetupTrialHouseBattle      FN(void *(*)(void *, void *, u32, void *, void *, u32), 0x02161fc4)
+#define setLevel                   FN(void (*)(void *, u32), 0x0201ef2c)          /* poke_tool.c: the level's EXP, RecalcStats */
 #define SubwayBattle_Event         FN(void *(*)(void *, void *, void *), 0x02166070)
 /* ov033 (bsubway_scr.c, loaded with the field) */
 #define BSubwayWork_Create         FN(u8 *(*)(void *, u32, u32), 0x0217b478)
@@ -110,6 +111,7 @@ typedef signed int s32;
 #define BSW_UNKC    12
 #define TRAINER_PKM 0x30
 #define PKM_SIZE    60          /* BSubwayPokemon */
+#define SETUP_PARTY0 36         /* BtlSetup party[0]: the battle's copies of the player's Pokémon */
 #define SETUP_PARTY1 40         /* BtlSetup party[1] */
 #define SETUP_RESULT 0xa8       /* BtlSetup unkA8: 1 = the player won (Black 2's command 332) */
 #define P_SPECIES 0x05
@@ -876,6 +878,14 @@ void *FR_BuildSetup(u8 *bsw, void *gsys) {
     /* the battle mode: Black 2's Subway modes (BtlSetup_SetTrainerTrialHouse: 0 single, 1 double) */
     setup = SetupTrialHouseBattle(gsys, pl, rec(gd)[K_BATTLE_MODE] & 1 ? 1 : 0, bsw + BSW_TRAINERS,
                                   bsw + BSW_UNK2C8 + 288 * ((*(u16 *)(bsw + BSW_UNKC) >> 5) & 7), n);
+    if (s[S_MAGIC] == MAGIC_DOME && !(rec(gd)[K_LVL] & 1)) {   /* Lv. 50 (user 2026-11-25): any level enters, the battle's */
+        void *bp = *(void **)((u8 *)setup + SETUP_PARTY0);      /* copies above Lv. 50 battle at 50, as the Subway / PWT */
+        for (i = 0; i < n; i++) {                               /* (frontier_palace_arena.c PA_CapLevel50: never copied back) */
+            void *p = PokeParty_GetPkm(bp, i);
+            if (PokeParty_GetParam(p, P_SPECIES, 0) && !PokeParty_GetParam(p, P_IS_EGG, 0) && PokeParty_GetParam(p, P_LEVEL, 0) > 50)
+                setLevel(p, 50);
+        }
+    }
     PokeParty_Copy(op, *(void **)((u8 *)setup + SETUP_PARTY1));
     GFL_HeapFree(pl);
     GFL_HeapFree(op);

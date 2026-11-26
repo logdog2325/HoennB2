@@ -13,7 +13,8 @@ Clerks: Black 2's Pokémon Center clerk pattern (its scripts 0796.s etc.): 0x800
 b2tools/shops_data.py -> data/hoenn_shops.json, installed by the build patch `shops`. Sapphire marts that switch to a
 bigger list after a story flag do so here behind #ifdef: the flag's name is Sapphire's, and the branch assembles in as
 soon as src/include/hoenn.h defines it (until then the clerk sells the starting list, as Sapphire does before the
-flag).
+flag). The same way, Lilycove Dept. Store 3F's evolution-item clerk sells a list with two more stones with Birch's
+"other regions" answer (FLAG_OTHER_REGIONS, behind #ifdef HOENN_OTHER_REGIONS: our C on; data/trade_evos.json).
 People: Sapphire's people whose script is one message (as gen_interiors), plus the clerks; story people (flags,
 gifts, Pokémon cries, lottery, decorations) are left for the story phase and listed by `python3 shops_rooms.py --todo`.
 """
@@ -95,6 +96,13 @@ def npc_block(i, msg, what):
 """
 
 
+def other_regions_shop():
+    """(Sapphire label, shop id) of the list a clerk sells with Birch's "other regions" answer (data/trade_evos.json "shop"
+    "other_regions": FLAG_OTHER_REGIONS, notes/OTHER_REGIONS_PLAN.md), or None."""
+    shop = json.load(open(os.path.join(ROOT, 'data', 'trade_evos.json')))['shop']
+    return (shop['label'], shop['other_regions']['id']) if 'other_regions' in shop else None
+
+
 def clerk_block(i, labels, what, greet_msg=None):
     """Shop clerk: Black 2's Center clerk pattern with Sapphire's list(s)."""
     base = [l for l in labels if l not in EXPANDED]
@@ -114,6 +122,14 @@ def clerk_block(i, labels, what, greet_msg=None):
               f'    VMJumpIf CMP_STACK, L_Shop{i}_Expanded', f'    VMJump L_Shop{i}_Open',
               f'L_Shop{i}_Expanded:', f'    WorkSet 0x8000, {ID_FOR[exp[0]]}' + ' ' * 17 + f'// {exp[0]}',
               f'L_Shop{i}_Open:', '#endif']
+    other = other_regions_shop()
+    if other and other[0] in labels:     # Birch's "other regions" answer: the same clerk's list + its items, by the flag
+        s += ['#ifdef HOENN_OTHER_REGIONS                 // (data/trade_evos.json "other_regions"; notes/OTHER_REGIONS_PLAN.md)',
+              '    VMStackPushFlag FLAG_OTHER_REGIONS', '    VMStackPushConst 1',
+              '    VMStackCmp CMP_NE                   // (CMP_STACK jumps when the compare is false: NE = flag set)',
+              f'    VMJumpIf CMP_STACK, L_Shop{i}_Other', f'    VMJump L_Shop{i}_OtherOpen',
+              f'L_Shop{i}_Other:', f'    WorkSet 0x8000, {other[1]}' + ' ' * 17 + f'// {other[0]} + the other regions\' items',
+              f'L_Shop{i}_OtherOpen:', '#endif']
     s += [f'    WorkSet 0x8001, {greet}', '    RTCallGlobal 10110', '    VMStackPop 0x8001', '    VMStackPop 0x8000',
           '    FinishAllEvents', '    ActorsUnpauseAll', '    VMHalt', '']
     return '\n'.join(s)

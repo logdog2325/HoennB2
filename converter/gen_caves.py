@@ -121,6 +121,11 @@ def sapphire_table(name, version_=None):
 def _table_key(t):
     return json.dumps({k: t[k] for k in sorted(t) if k.endswith('_mons')}, sort_keys=True)
 
+def _twin_ids():
+    """The post-game and other-regions twins' ids (converter/gen_other_regions.py twin_file_ids): never a map's file."""
+    import gen_other_regions
+    return gen_other_regions.twin_file_ids()
+
 def allocate(name, reg):
     """A free Unova encounter file (no Hoenn zone's, not Aspertia's test-harness ones, not in the registry). A map whose
     Sapphire table is identical to an allocated map's shares that map's file (dive agent: Seafloor Cavern's rooms,
@@ -141,7 +146,7 @@ def allocate(name, reg):
     hoenn = {m['zone'] for m in zones.values()} | {r['zone'] for r in rooms.values()}
     keep = {headers[z]['encounters'] for z in (427, 428)}
     free = sorted({h['encounters'] for i, h in enumerate(headers) if i not in hoenn and h['encounters'] < len(sizes)}
-                  - keep - {headers[z]['encounters'] for z in hoenn} - set(reg.values()))
+                  - keep - {headers[z]['encounters'] for z in hoenn} - set(reg.values()) - _twin_ids())
     assert free, 'no free Unova encounter file left (a/1/2/7 keeps its file count: savestates)'
     reg[name] = free[0]
     return free[0]
@@ -410,6 +415,25 @@ def main(names):
                          f'MapChangeCore {dz}, {tx}, {round(dc.fy.get((lx, lz), 0) / 16)}, {tz}, 1',
                          'FinishAllEvents', 'ActorsUnpauseAll', 'VMHalt']))
                     trig.append(dict(script=k, var=0, value=0, at=[x, z], **level_y(c, x, z)))
+        # muddy slopes (MB_MUDDY_SLOPE: Granite Cave B1F's, the only way up to its north): on foot you slide back down
+        # to the floor below the run, facing as you were (pokeemerald field_player_avatar.c ForcedMovement_MuddySlope:
+        # south, PlayerWalkFast, facingDirectionLocked); riding the bike nothing happens, so it rides up (Gen 3: the
+        # Mach Bike at top speed; Black 2 has one bike, as the cracked floors). The run's top tile is walkable floor
+        # drawn as a ledge (b2tools/models_cave.py slope_tops). field_bugs 2026-11-25 (Discord: B1F's north unreachable)
+        for (x, z) in sorted((t for t, s in c.special.items() if s == 'slope'), key=lambda t: (t[1], t[0])):
+            n = 1
+            while c.special.get((x, z + n)) == 'slope': n += 1
+            k += 1
+            lab, mv = f'L_Slide_{k}', f'Mv_Slide_{k}'
+            blocks.append(step_script(k, f'muddy slope ({x},{z}): on foot you slide down to ({x},{z + n}); the bike rides up',
+                ['PlayerGetExState 0x8010', 'VMStackPush 0x8010', 'VMStackPushConst 1', 'VMStackCmp CMP_EQ',
+                 f'VMJumpIf CMP_STACK, {lab}', 'VMHalt']) + f'{lab}:\n' + ''.join(f'    {l}\n' for l in
+                ['ActorsPauseAll', f'ActorCmdExec 255, {mv}', 'ActorCmdWait', 'FinishAllEvents', 'ActorsUnpauseAll', 'VMHalt',
+                 '.balign 4, 0']) + f'{mv}:\n' + ''.join(f'    {l}\n' for l in
+                ['Move 71, 1                                 // lock_facing_direction',
+                 f'Move 17, {n}                                 // walk_fast_down x{n}',
+                 'Move 72, 1                                 // unlock_facing_direction', 'MoveEnd']))
+            trig.append(dict(script=k, var=0, value=0, at=[x, z], **level_y(c, x, z)))
         # ---- objects
         npcs, signs, msgs = [], [], []
         for lid, o in enumerate(sm['objects'], 1):

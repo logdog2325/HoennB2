@@ -6037,6 +6037,11 @@
    "kind": "var",
    "chapter": "Emerald",
    "note": "Emerald rematches: rows 64-79 of data/emerald/hoenn_rematch.json beaten for the first time today (bit = row % 16; emerald_rematch.c RM_BEATEN: Black 2's after line and no rematch until tomorrow)"
+  },
+  "FLAG_OTHER_REGIONS": {
+   "id": 2564,
+   "kind": "flag",
+   "chapter": "Emerald"
   }
  },
  "reserved": {

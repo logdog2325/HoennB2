@@ -44,15 +44,22 @@ EYE_UP, EYE_BACK = 185.7, 142.0   # the field camera's eye over/south of the pla
 PLAYER_Z = 18.0            # the player in front of the door: the approach tile's centre, ~18 units south of the door face
 CAM = np.array([0.0, math.sin(math.radians(45)), math.cos(math.radians(45))])   # (about the direction to the eye)
 CLEAR_MIN, WALL_MIN, HIDDEN_MAX, INSET_MIN = 2.0, 0.9, 0.15, 1.0
-DOOR_TOPS = {259: 32, 260: 32, 261: 32, 164: 32, 165: 33, 236: 33, 93: 29.8, 101: 30.1}   # (buildings.DOOR_TOP)
+DOOR_TOPS = {259: 32, 260: 32, 261: 32, 164: 32, 165: 33, 236: 33, 93: 29.8, 101: 30.1, 264: 32, 444: 32}   # (buildings.DOOR_TOP)
 # by design (world mode): (frame, door tile) -> why
 ACCEPTED = {('main', (79, 208)): "Rustboro House 2's door looks out over the Trainer's School's walk-behind roof row: "
                                  "the school's back edge hides the door's foot from the camera (Sapphire draws the "
                                  "player behind that roof on the same tile)"}
+# by design (models mode): res -> why (map_polish 2026-11-22: the big buildings' flat automatic door 264, which replaced
+# door_pc's arc bulging 14 units out, stands in its wall under the building's own porch, as Black 2's vestibules)
+ACCEPTED_MODELS = {409: "the League's door stands in its wall under the deep curved porch on four columns (canopy 40-47 "
+                        "high, 16 units out): the camera sees the porch over the door, as Black 2's vestibules",
+                   473: "the Battle Tower's door stands under the white arch porch (piers 10 units out, arch from 34)",
+                   488: "the PWT's door stands under its curved glass canopy between the jambs"}
 OCCLUDER_REACH = 40.0      # occluders this far along the view from the door face (eaves, awnings, porches: Black 2's
                            # stand 2-12 units out; a sign or a lamp a tile or two south is no part of the door's fit)
 LINTEL_REACH = 8.0         # ray length from the door plane to the wall above it (a wall 2-4 units behind the face: 3-5)
 SKIP_TEX = ('h_kage',)     # the translucent ground shadow is no wall or roof
+SIGN_RES = (151, 152, 153, 154)   # Black 2's signboards (ours one tile wide since map_polish): props, not walls
 
 def tris_of(parts, skip_tex=SKIP_TEX):
     """(N,3,3) triangles of parts [(name, img, P, ...)] without the shadow."""
@@ -185,8 +192,10 @@ def model_report():
         B = tris_of(ec.load_dae(r['dae']))
         D = door_tris(r['door'], r['dx'], r['dz'])
         m = measure(B, D)
+        pr = problems(m); acc = ACCEPTED_MODELS.get(res) if pr else None
         rows.append(dict(res=res, what=r['what'], group=r.get('group'), door=r['door'], dx=r['dx'], dz=r['dz'],
-                         model=os.path.relpath(r['dae'], ROOT), **m, problems=problems(m)))
+                         model=os.path.relpath(r['dae'], ROOT), **m, problems=[] if acc else pr,
+                         accepted=pr if acc else None, why=acc))
     return rows
 
 # ------------------------------------------------------------------------------------------------------- the world
@@ -214,8 +223,9 @@ def world_report(wd):
             for c2, (res2, X2, Y2, Z2, rot2) in pl:
                 if abs(X2 - X) > 96 or abs(Z2 - Z) > 96 or res2 in door_res and (res2, X2, Z2) == (res, X, Z): continue
                 r2 = oc.registry(fr).get(res2)
-                if r2 is None or r2['retail']: continue      # Black 2's own props (signs, the fountain, rocks): not walls,
-                                                             # eaves or porches (a sign on the approach tile is no misfit)
+                if r2 is None or r2['retail'] or res2 in SIGN_RES: continue   # Black 2's own props (signs, the fountain,
+                # rocks): not walls, eaves or porches (a sign on the approach tile is no misfit); since map_polish the
+                # signboards are ours (models_polish.py: Black 2's boards narrowed) and still props
                 for n, img, P, UV, A, src in oc.placed_parts(fr, res2, X2, Y2, Z2, rot2, with_door=False):
                     if img and os.path.basename(img).split('.')[0] in SKIP_TEX: continue
                     B.append((P - np.array([X, Y, Z])) @ R)        # world -> this model's frame (R orthonormal)
@@ -224,6 +234,9 @@ def world_report(wd):
             m = measure(B, D)
             tile = (int((X + off[0]) // 16), int((Z + off[2]) // 16))
             pr = problems(m); acc = ACCEPTED.get((fr.name, tile)) if pr else None
+            if pr and not acc and res in ACCEPTED_MODELS:     # (the model's own fit, accepted in models mode: so here
+                own = tris_of(oc.model_parts(fr, res))       # when its neighbours hide no more of the door)
+                if problems(measure(own, D)) == pr: acc = ACCEPTED_MODELS[res]
             rows.append(dict(frame=fr.name, res=res, door=door, what=what, tile=tile, rot=round(rot), **m,
                              problems=[] if acc else pr, accepted=pr if acc else None, why=acc))
     return rows

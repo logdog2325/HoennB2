@@ -54,6 +54,10 @@ typedef int s32;
 #define PokeParty_InitCore         FN(void (*)(void *, u32), 0x0201fd34)
 #define PokeParty_GetPkmRawSize    FN(u32 (*)(void), 0x0201c2c8)
 #define GFL_HeapAllocate           FN(void *(*)(u32, u32, u32, u32, u32), 0x0203a1fc)
+/* GFL_HeapAllocate's 4th argument is the block's debug file name: Black 2 copies it (GFL_HeapSetBlockDebugInfo), so it
+ * must point at readable bytes. NULL reads address 0, a Data Abort on real DS hardware (Discord 2026-11-27, the
+ * Palace on a 2DS; emulators read it silently). An empty name on the stack (position-independent safe). */
+#define HEAP_NO_NAME ((u32)(char[4]){0})
 #define GFL_HeapFree               FN(void (*)(void *), 0x0203a24c)
 #define GFL_StrBufCreate           FN(void *(*)(u32, u32), 0x02048530)
 #define GFL_StrBufFree             FN(void (*)(void *), 0x02048564)
@@ -332,7 +336,7 @@ void TH_LoadTrainer(void *setup, void *gd, u32 client, void **pparty, u32 id, u3
     level = highest_level(gd);                       /* SetTrainerHillMonLevel */
     for (i = 0; i < 3; i++) {                        /* CreateNPCTrainerHillParty: CreateBattleTowerMon */
         const HillMon *h = &t->mons[i];
-        void *pkm = GFL_HeapAllocate(heap, PokeParty_GetPkmRawSize(), 1, 0, 0);
+        void *pkm = GFL_HeapAllocate(heap, PokeParty_GetPkmRawSize(), 1, HEAP_NO_NAME, 0);
         u32 ivs = 0;
         for (j = 0; j < 6; j++) ivs |= (u32)(h->ivs[j] & 31) << (5 * j);
         PokeParty_CreatePkm(pkm, h->species, level, 0, 0xFFFFFFFF, ivs, h->personality ? h->personality : 0x80, 0);

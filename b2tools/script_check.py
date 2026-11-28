@@ -30,7 +30,10 @@ Kinds:
   msg    a balloon (ActorMsg / ParentActorMsg / ActorMsgGendered) waited on with LastKeyWait and still open at an info /
          system window (SystemMsg, InfoMsg, MsgPlaceSign, HoennB2's DexNavCmd info line) or a global script that opens its
          own window (RTCallGlobal 2805 = h_giveitem's obtain-item script, 10740 = sb_givedecoration's): ARM9 undefined
-         instruction (notes/STORY_HANDOFFS.md, found by ch4; HoennB2's extension command 351 is decoded: EXT_CMD)
+         instruction (notes/STORY_HANDOFFS.md, found by ch4; HoennB2's extension command 351 is decoded: EXT_CMD); a
+         balloon opened while a system / info / sign / checker window is still open, in the script or in a global script
+         called with it open (one window pointer in Black 2: the balloon is later closed through NULL, the Pyramid's REST
+         hang; global scripts hand their open windows back to the caller)
   text   a message id past the end of the zone's (or global script's) text file
   id     a script id (people, signs, triggers, map-script tables, RTCallGlobal, RTReserveScript, MapScriptCondition)
          that resolves to no script; a script file that does not decode
@@ -66,11 +69,19 @@ for base, n, kind in ((8, 1, 'walk'), (12, 1, 'walk'), (16, 1, 'walk'), (20, 1, 
 WATER_OBJECTS = {0x2000, 0x2001, 0x2002, 112, 194}    # 3D objects (missing_objects): sub shadow, Briney's boat, S.S. Tidal
 BERRY_UIDS = range(400, 480)                            # berry trees (data/story/berry_spots.json: uid 400 + k)
 # windows
-OPEN = {'ActorMsg': 'B', 'ParentActorMsg': 'B', 'ActorMsgGendered': 'B', 'ActorMsgVersioned': 'B',
-        'SystemMsg': 'S', 'SystemMsgAsync': 'S', 'InfoMsg': 'I', 'MsgPlaceSign': 'P', 'CheckerMsg': 'C',
-        'DexNavInfoMsg': 'I'}         # (HoennB2's DexNavCmd DN_OP_INFO_MSG: InfoMsg's window, below EXT_CMD)
-CLOSE = {'MsgWinCloseAll': 'BSIPC', 'ActorMsgClose': 'B', 'InfoMsgClose': 'SI', 'MsgPlaceSignClose': 'P',
-         'CheckerMsgClose': 'C'}
+# The decomp's ov036 scrcmd_msg.c (window_close 2026-11-27): 0x36 InfoMsgClose closes the system window only
+# (SystemMsgWin_Close), 0x39 InfoMsgClose_0039 the info window (InfoMsgWin_Close); ScreamMsg is InfoMsg's window in the
+# spiky frame (displayText -> loadMsgBox), TrainerSayMessage a balloon (ActorMsgWin_CreateWindow). Until then 0x36 counted
+# as closing both and 0x39 as nothing, so an InfoMsg closed the right way still looked open (the first window-mixing audit
+# flagged the houses' clock / TV / Emerald news lines and Birch's gift for it: false alarms).
+OPEN = {'ActorMsg': 'B', 'ParentActorMsg': 'B', 'ActorMsgGendered': 'B', 'ActorMsgVersioned': 'B', 'TrainerSayMessage': 'B',
+        'SystemMsg': 'S', 'SystemMsgAsync': 'S', 'InfoMsg': 'I', 'ScreamMsg': 'I', 'MsgPlaceSign': 'P', 'CheckerMsg': 'C',
+        'DexNavInfoMsg': 'I',         # (HoennB2's DexNavCmd DN_OP_INFO_MSG: InfoMsg's window, below EXT_CMD)
+        'Cmd_0230': 'P', 'FunfestDispSalesmanMessage': 'B'}   # (a sign in another font; a Funfest balloon: no Hoenn use)
+CLOSE = {'MsgWinCloseAll': 'BSIPC', 'ActorMsgClose': 'B', 'InfoMsgClose': 'S', 'InfoMsgClose_0039': 'I',
+         'MsgPlaceSignClose': 'P', 'CheckerMsgClose': 'C'}
+WINDOW_NAMES = {'S': 'the system window (SystemMsg)', 'I': 'the info window (InfoMsg)', 'P': 'a sign (MsgPlaceSign)',
+                'C': 'a checker window (CheckerMsg)'}
 # Black 2 commands that Hoenn's patches rewrote (other arguments than the decomp's table): 0x1c9 h_flash_scale (zone_effects.py,
 # hoenn_story.inc: scale, frames), 434 pg_roamer_start (roamers.py, postgame_lib.inc: k, loc)
 HOENN_COMMANDS = {0x1c9: ('u16', 'u16'), 434: ('u16', 'u16')}
@@ -369,6 +380,7 @@ class Checker:
         self._seen = set()
         self.arrivals = []                 # (target zone, x, z, reserved script, from)
         self.global_opens = {}
+        self.global_exit_memo, self.global_balloons = {}, {}   # (global script, windows open at the call) -> ...
         self.unreached = Counter()         # Black 2 leftovers nobody can reach (not findings)
 
     def say(self, zone, kind, msg, where=None):
@@ -589,12 +601,15 @@ class Checker:
         return False
 
     # ---------------------------------------------------------------------------------------------- windows (msg)
-    def window_analysis(self, sf, entry_pcs, on_event, global_opens):
+    def window_analysis(self, sf, entry_pcs, on_event, global_opens, start=''):
         """Follows each entry with the open windows ('' closed; letters of OPEN; 'k' = the balloon was waited on with
-        LastKeyWait, 'y' = with YesNoWin, since its last line); calls on_event(pc, cmd, args, state) at every command.
-        Calls (VMCall/VMCallIf) are followed with the caller's state (memoised per (target, state)); RTCallGlobal leaves
-        the state as it is."""
+        LastKeyWait, 'y' = with YesNoWin, since its last line; `start` at the entries); calls on_event(pc, cmd, args,
+        state) at every command. Calls (VMCall/VMCallIf) are followed with the caller's state (memoised per (target,
+        state)); RTCallGlobal goes on with the windows the global script leaves open (global_exits: h_giveitem's 2805 can
+        leave its "Obtained" line open for the caller's next balloon). Returns the states at RTEndGlobal and at the
+        entries' VMReturn (what a global script hands back)."""
         memo = {}
+        gend = set()
         def step(st, nm):
             if nm in OPEN: return ''.join(sorted((set(st) - {'k', 'y'}) | {OPEN[nm]}))
             if nm in CLOSE:
@@ -619,9 +634,13 @@ class Checker:
                     cmd, args, end = ins
                     nm = cmd.name
                     on_event(pc, cmd, args, st)
+                    if nm == 'RTCallGlobal' and not VAR0 <= args[0] < 0xC000:
+                        for o in self.global_exits(args[0], st): todo.append((end, o))
+                        break
                     st = step(st, nm)
                     if nm == 'VMReturn': exits.add(st); break
-                    if nm in ('VMHalt', 'RTEndGlobal', 'CallTrainerLose'): break
+                    if nm == 'RTEndGlobal': gend.add(st); break
+                    if nm in ('VMHalt', 'CallTrainerLose'): break
                     if nm == 'VMJump': pc = args[0]; continue
                     if nm == 'VMJumpIf': todo.append((args[1], st)); pc = end; continue
                     if nm in ('VMCall', 'VMCallIf'):
@@ -634,7 +653,37 @@ class Checker:
                     pc = end
             memo[key] = exits
             return exits
-        for pc in entry_pcs: run(pc, '')
+        out = set(gend)
+        for pc in entry_pcs: out |= run(pc, start)
+        return out | gend
+
+    def global_script(self, sid):
+        """(file, script file, entry pc) of global script sid, or None"""
+        r = self.rom.resolve(0, sid) if sid >= 2000 else None
+        if r and r[1] is not None:
+            sf = self.rom.script_file(r[0])
+            if sf and 0 <= r[1] < len(sf.entries): return r[0], sf, sf.entries[r[1]]
+        return None
+
+    def global_exits(self, sid, st):
+        """The windows open when global script sid returns, called with st open (st itself when it cannot be
+        followed). Also records in global_balloons[(sid, st)] where it opens a balloon over the caller's (or its own)
+        system / info / sign / checker window."""
+        key = (sid, st)
+        if key in self.global_exit_memo: return self.global_exit_memo[key]
+        self.global_exit_memo[key] = {st}                      # (recursion guard)
+        g = self.global_script(sid)
+        if g is None: return {st}
+        f, sf, pc0 = g
+        found = []
+        def ev(pc, cmd, args, s2):
+            if OPEN.get(cmd.name) == 'B' and set(s2) & set(WINDOW_NAMES): found.append((f, pc, cmd.name, s2))
+            elif cmd.name == 'RTCallGlobal' and set(s2) & set(WINDOW_NAMES) and not VAR0 <= args[0] < 0xC000:
+                found.extend(self.global_balloons.get((args[0], s2), ()))
+        ex = self.window_analysis(sf, [pc0], ev, self.global_opens, st)
+        self.global_balloons[key] = found
+        self.global_exit_memo[key] = ex or {st}
+        return self.global_exit_memo[key]
 
     def global_opens_window(self, sid):
         """Does global script sid open a message window (from a closed state)?"""
@@ -659,19 +708,39 @@ class Checker:
         crashed on one, but the Rustboro boy's turn after his line (RB_LittleBoy, the talked-to speaker) plays fine
         (script_check 2026-10-08, screenshots/script_check/), as do the tested scenes with the same order (Wally's
         tutorial, Room 9, Route 128). A balloon still printing (Black 2's nurse) or answered with YesNoWin is how Black 2's
-        own scripts do it."""
+        own scripts do it.
+        And a balloon (ActorMsg, ParentActorMsg, ...) opened while a system / info / sign / checker window is still open,
+        in the script or in a global script it calls with that window open (window_close 2026-11-27): Black 2 keeps every
+        field message window in one pointer (ov036 scrcmd_msg.c getMapDisplayInfoPtr, a sub-event flag per kind), so the
+        balloon overwrites it; MsgWinCloseAll / InfoMsgClose then delete the balloon as the other kind and clear the
+        pointer, and the balloon's own close runs on NULL (MsgBGPrinter_DeleteTalkWin(NULL), WaitTalkWinClose(NULL) until
+        MI_CpuFill8(NULL, ...) zeroes the start of ITCM, mapped at 0): the Pyramid REST hang and Brandon's bad reads
+        (notes/FRONTIER_PYRAMID.md). Close the window (h_closemessage) before the balloon. No Hoenn script is accepted
+        for it (SOURCES_ACCEPT: only Black 2's unchanged tutors in Emerald's copy of 1236, which nothing reaches)."""
         def ev(pc, cmd, args, st):
             nm = cmd.name
             if stats is not None and 'B' in st:
                 key = nm if nm != 'RTCallGlobal' else f'RTCallGlobal {args[0]}{" (opens a window)" if self.global_opens_window(args[0]) else ""}'
                 stats[(st, key)] += 1
+            under = [WINDOW_NAMES[c] for c in sorted(set(st) & set(WINDOW_NAMES))]
+            if under and stats is None:
+                if OPEN.get(nm) == 'B':
+                    self.say(z, 'msg', f'script file {file_no}: a balloon ({nm}) opens at {pc:#x} while '
+                             f'{" and ".join(under)} is still open (one window pointer: the balloon is closed through NULL)', (file_no, pc))
+                elif nm == 'RTCallGlobal' and not VAR0 <= args[0] < 0xC000:
+                    self.global_exits(args[0], st)
+                    for f2, pc2, nm2, _ in self.global_balloons.get((args[0], st), ())[:1]:
+                        self.say(z, 'msg', f'script file {file_no}: global script {args[0]} called at {pc:#x} with '
+                                 f'{" and ".join(under)} still open opens a balloon ({nm2}, file {f2} {pc2:#x}; one window '
+                                 'pointer: the balloon is closed through NULL)', (file_no, pc))
             if 'B' not in st or 'k' not in st: return
             bad = None
-            if nm in ('SystemMsg', 'SystemMsgAsync', 'InfoMsg', 'MsgPlaceSign', 'DexNavInfoMsg'): bad = f'an info/system window ({nm})'
+            if OPEN.get(nm) in WINDOW_NAMES: bad = f'an info/system window ({nm})'
             elif nm == 'RTCallGlobal' and not VAR0 <= args[0] < 0xC000 and self.global_opens_window(args[0]):
                 bad = f'global script {args[0]} that opens its own window' + (' (h_giveitem)' if args[0] == 2805 else '')
             if bad and stats is None:
-                self.say(z, 'msg', f'script file {file_no}: a balloon waited on (LastKeyWait) is still open at {bad}', (file_no, pc))
+                self.say(z, 'msg', f'script file {file_no}: a balloon waited on (LastKeyWait) is still open at {bad} '
+                         f'(at {pc:#x})', (file_no, pc))
         self.window_analysis(sf, sf.entries, ev, self.global_opens)
 
     # ---------------------------------------------------------------------------------------------- paths
@@ -853,6 +922,17 @@ class Checker:
             if sf is not None and 'msg' in self.kinds: self.check_windows(z, n, sf)
             if {'path', 'zone'} & set(self.kinds): self.check_paths(z)
         if {'path', 'zone'} & set(self.kinds): self.check_arrivals()
+        if 'msg' in self.kinds and not self.only and self.vanilla is not None:
+            # (window_close 2026-11-27) the msg rule on every other script file Hoenn changed or added (not Black 2's
+            # byte for byte): global scripts, and zones the world does not list (the Pyramid's floor, zone 388, whose
+            # REST hang was this rule's case). Reported under a zone that loads the file, else under zone -1.
+            zone_of = {}
+            for z, h in enumerate(self.rom.hdr): zone_of.setdefault(h['scripts'], z)
+            V = self.vanilla
+            for n in range(len(self.rom.scr)):
+                if n in files_done or (n < len(V.scr) and self.rom.scr[n] == V.scr[n]): continue
+                sf = self.rom.script_file(n)
+                if sf is not None: self.check_windows(zone_of.get(n, -1), n, sf)
 
 
 # ------------------------------------------------------------------------------------------------------ by design
@@ -974,6 +1054,12 @@ ACCEPT = [   # (zone name regex, kind regex, message regex, why); checked on the
      "last press left it (th_p7 2026-10-19, emulator: every rider where Emerald puts it after each of 50+ presses)"),
 ]
 
+ACCEPT.append(('^no zone', 'msg', r'^script file 1236: a balloon (\(ActorMsg\) opens at 0x21a |\(ParentActorMsg\) opens '
+               r'at 0x96c |waited on \(LastKeyWait\) is still open at an info/system window \(SystemMsg\) \(at 0x(a43|c34|b3f|ad3)\))',
+               "Emerald's copy of 1236 (src/field_scripts/emerald/1236_global_2280.s): Black 2's own move tutors 2280-2288, "
+               "unchanged, which no Hoenn script calls (in the ROM only Black 2's files 106 and 246 do, which no Hoenn zone "
+               "loads); SOURCES_ACCEPT has each case's reason (window_close 2026-11-27: the build's run checks global files too)"))
+
 if version.is_emerald():         # (mtpyre 2026-10-19) only Emerald assembles these scripts without running them
     ACCEPT.append(('LavaridgeTown_Gym_(1F|B1F)$', 'mapc',
                    r'MapChangeCore (148 \(LavaridgeTown_Gym_B1F\) \((4,22|7,21|1,24|1,12|5,13|5,10|5,7|11,19|11,15)\)|'
@@ -1034,7 +1120,16 @@ def sources_msg(rom, world, rooms):
 
 SOURCES_ACCEPT = [   # (source file, label, why) of --sources findings by design
     ('1236_global_2280.s', 'L_09DC', "Black 2's own move tutors (1236.s, unchanged; entries 4-7, which no Hoenn script calls): "
-     "an unwaited balloon, then SystemMsg + LastKeyWait (it waits on the SystemMsg) and another SystemMsg, as vanilla does")]
+     "an unwaited balloon, then SystemMsg + LastKeyWait (it waits on the SystemMsg) and another SystemMsg, as vanilla does"),
+    *[('1236_global_2280.s', lab, "as L_09DC (Black 2's own tutors' move-learning lines, unchanged and unreached)")
+      for lab in ('L_0AAA', 'L_0B0B', 'L_0BCD')],
+    ('1236_global_2280.s', 'L_01CB', "Black 2's own Draco Meteor tutor (1236.s unchanged, global 2280, Script_1): no Hoenn "
+     "script calls 2280-2288 (in the ROM only Black 2's files 106 and 246 do, zones 53 and 123 in Black 2, which no Hoenn "
+     "zone loads), and its balloon after L_098A comes only when the move was learned, whose path closes the system window "
+     "first (L_0A2D InfoMsgClose); the checker does not follow 0x8010 (window_close 2026-11-27)"),
+    ('1236_global_2280.s', 'L_090F', "Black 2's own shard tutors (1236.s unchanged, global 2286, Script_7): no Hoenn script "
+     "calls 2280-2288 (as L_01CB); its balloon after L_098A comes only when the move was not learned, and every such path "
+     "ends in L_0AF9's InfoMsgClose (\"did not learn\"); the checker does not follow 0x8010 / 0x8028 (window_close 2026-11-27)")]
 
 def main():
     ap = argparse.ArgumentParser()
@@ -1070,7 +1165,7 @@ def main():
         return f'  [{os.path.basename(src) if src else f"file {f}"}: {lab[best]}+{pc - best:#x}]' if best is not None else ''
     tot, acc = Counter(), Counter()
     for z, kind, msg, w in C.out:
-        zn = f'zone {z} {W.name(z)}'
+        zn = f'zone {z} {W.name(z)}' if z >= 0 else 'no zone (global scripts)'
         why = accepted(zn, kind, msg)
         if why: acc[kind] += 1
         else: tot[kind] += 1

@@ -267,6 +267,10 @@ L_PYF_Rest:                                     // gText_BattlePyramidConfirmRes
     PlayerGetGPos PY_T1, PY_T2
     EmPyr PY_T1, PY_REST_POS, PY_T2             // Continue brings the player back here (through the lobby)
     EmPyr PY_T3, PY_SYNC
+    // The question's system window closes first: "Saving…" is a balloon, and Black 2 keeps one message window
+    // (scrcmd_msg.c mapDisplayInfoPtr): a balloon opened over the system window was freed as one, then NULL (the hang
+    // after "Saving…", 2026-11-27: notes/FRONTIER_PYRAMID.md)
+    h_closemessage
     fr_rest_and_quit PY_LOBBY_ZONE, 7 + PY_LOBBY_OX, 13 + PY_LOBBY_OZ, 0, PYL_FLOOR_SAVING, PY_PLAYER
 L_PYF_Retire:                                   // gText_BattlePyramidConfirmRetire -> BattlePyramid_Retire
     SystemMsg PYL_FLOOR_CONFIRM_RETIRE, 2

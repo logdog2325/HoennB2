@@ -100,17 +100,63 @@ Raw ops for C-free special cases: `FrOp FR_OP_*` / `FrGet FR_GET_*` (listed in h
   FRONTIER_MAX_LEVEL_50` is ineligible; Black 2's regulation level mode 2, "50 or less"). **Since 2026-11-25 (user,
   Discord: "no Pokémon at 50, could it scale like the PWT?")** the Tower, Dome, Palace and Arena take any level at
   Lv. 50 and battle it at Lv. 50, Black 2's Subway / PWT rule (regulation level mode 3, a cap): `fr_lobby_attendant`
-  checks them as Open Level and passes `scaled` to `fr_pick_party` (facility <= ARENA, at assembly time; their "not
-  enough" line is the Open Level one, which names no level); the Tower's own pick uses arc 106 file 38 with mode 3 in
-  Emerald (battle_tower.py). The battles lower the battle's copies (BtlSetup party 0) above Lv. 50 to 50 with Black
+  checks them as Open Level and passes `scaled` to `fr_pick_party` (facility <= ARENA at assembly time then, every
+  facility since 2026-11-27; their "not enough" line is the Open Level one, which names no level); the Tower's own
+  pick uses arc 106 file 38 with mode 3 (battle_tower.py; Sapphire / Ruby's Lv. 50 room too since 2026-11-27,
+  notes/BATTLE_TOWER.md). The battles lower the battle's copies (BtlSetup party 0) above Lv. 50 to 50 with Black
   2's setLevel (EXP of the level + RecalcStats): frontier_palace_arena.c PA_CapLevel50 in start_battle (not the
   tents), tower_battle (Anabel, play mode != 5) and PA_TowerSetup (ov033 0x0217c0f8, BsubwayScr_CreateBtlSetup's `bl
   SetupTrialHouseBattle`: the tower's seven trainers), frontier_factory_dome.c FR_BuildSetup (the Dome). Safe because
   SetupTrialHouseBattle's BtlSetup_PostProcessTrialHouse makes the battle type 2: ov166 copies the battle's party back
-  only for wild / trainer battles (event_battle_return.c), so the party keeps its levels and gains no EXP. **Not the
-  Pike or the Pyramid**: they battle the real party (BtlSetup_LoadPlayerParty, a trainer / wild battle whose party is
-  copied back, HP / status / items carried from battle to battle), so a lowered copy would overwrite the real
-  Pokémon; they keep "50 or lower". The Factory's rentals are Lv. 50 anyway. **Open Level**: any level.
+  only for wild / trainer battles (event_battle_return.c), so the party keeps its levels and gains no EXP.
+  **The Pike and the Pyramid too since 2026-11-27 (user, Discord; supersedes their "50 or lower" of 2026-11-25)**: they
+  battle the real party (BtlSetup_LoadPlayerParty, a wild / trainer battle that ov166 copies back: HP, status, PP and
+  held items carry from battle to battle), so the real party is never lowered either. The battle's copies above Lv. 50
+  get setLevel(50) with the HP scaled to the Lv. 50 maximum (nearest, never 0 for a Pokémon that has HP, 0 stays 0):
+  frontier_pike.c pk_cap50 in PK_LoadPlayerParty, frontier_pyramid.c PY_LoadParty (after the trim to the three;
+  Lv. 50 mode only). The copy-back (emerald_mech.c EM_PartyCopyBack, ov166 0x0219cf6e) knows such a copy by its lower
+  EXP (same personality and species; a battle never lowers EXP, and these battles give none) and writes into the real
+  Pokémon only what ov167's BattleMon_WriteToSrc changed on it: the HP scaled back to the real maximum (the HP it
+  had when the battle left it unchanged), the status, the moves with PP and PP Ups (as SetMovesAndPP: Sketch stays,
+  as in Emerald), the held item; then the slot copy keeps that. The real level, EXP and stats are never written, so
+  every exit keeps the true levels with no restore step: win, loss, retire, Lucy / Brandon, the heal and status rooms
+  (they work on the real party at its own maximum), the Pyramid's wild battles and Battle Bag, rest and quit, a soft
+  reset or power-off (even mid-battle: the save holds the real party) and Continue. Entry: the lobby macro scales
+  every facility (`(\fac) <= FRONTIER_FACILITY_PYRAMID`; the Factory picks none, its bytes are unchanged), the
+  Pyramid's own pick (PY_ELIGIBLE: no level rule; the Open Level "not enough" line; `fr_pick_party 3, cancel, 1`).
+  Kept as Emerald at Lv. 50: the trainers' and Lucy's / Brandon's level (50), the wild Pokémon's levels (the Pike 50
+  - delta, the Pyramid's table level -5..+5), the Pike's Keen Eye / Intimidate encounter check, which counts a lead
+  above 50 as 50 (its battle level; Emerald's lead was never above 50). Not scaled: Black 2's own Pickup / Honey
+  Gather after a won battle (ov166 PickupItems, on the real party) picks by the real level. The Factory's rentals are
+  Lv. 50 anyway. **Open Level**: any level, nothing scaled.
+  **Tested 2026-11-27 on the Emerald v4.1 candidate (SHA-1 c66e14a6…, main 192d61f5; work/agents/gc_research/tools
+  fr_lv50.py / run_v41.sh, the true values compared by personality after every battle, room and exit; proofs
+  screenshots/discord_2026-11-27/)**: Pike Lv. 50 with three Lv. 70: entry, single / status / double / wild (x2) /
+  part heal / hard / full heal rooms then the goal (won: items and order back), Lucy, a real loss, rest -> reset ->
+  Continue -> retire, power-off mid-battle -> Continue, Open Level; Pyramid Lv. 50: entry, floor battles (wild Lv.
+  35-38 = the table's -5..+5), Brandon at the top, a real wild loss, power-off, Open Level; every copy at Lv. 50 with the
+  scaled HP, every real Pokémon back with its level, EXP and stats, the HP scaled back (128/213 -> 93/155 -> 128). An
+  ordinary field battle still gives EXP (copy-back's normal path). The Pyramid's REST hangs on v4.1 and v4.0 alike
+  (notes/FRONTIER_PYRAMID.md, bad reads): its Rest -> Continue path is untested here.
+  **The NULL heap-name fix (main 1bc1cec8) under the ARM9 bad-read watcher, 2026-11-27** (work/agents/v19_melon/w.py;
+  it is watching: on v4.0 the Palace's battle shows `arm9 read 0x00000000 x4 at 0x0203a2ec`, the 2DS crash's PC): on
+  v4.1 0 ARM9 bad reads in a battle of the Palace, Arena, Dome, Factory, Tower, the Verdanturf / Fallarbor / Slateport
+  tents, Trainer Hill (1F), the Pike (every room kind, Lucy, a loss) and the Pyramid's floor battles. The Pyramid's
+  REST, top (Brandon) and lost wild battle read bad addresses on v4.1 and v4.0 alike (notes/FRONTIER_PYRAMID.md).
+  **Emerald v4.1 candidate 2 (SHA-1 2103e9f8…, main 84eb5f36), 2026-11-28, everything under the watcher**
+  (work/agents/gc_research/tools: run_c2.sh, w_log.py; fr_lv50.py, fr.py rest, pg.py; proof sheets
+  screenshots/discord_2026-11-28/): 0 ARM9 bad reads in every run (only the usual 56 ARM7 addresses; at a soft reset
+  also 4 accesses of 0x0 from neither CPU at 0x037ff4f0). PASS: the Pyramid floor's REST -> reset -> Continue on the
+  floor -> a battle -> RETIRE and the top's REST -> Continue on the top -> RETIRE (v4.1: hung after "Saving..."),
+  Brandon silver and gold (streak 21; streak 70 with the Silver Symbol: the symbol, then his next balloon), a lost wild
+  battle on a floor (v4.1: 6 reads of 0x4) and in the Pike's wild room, true levels / EXP / stats back on every path;
+  REST -> save and quit -> soft reset -> Continue -> the next battle in the Tower, Palace, Arena and Fallarbor tent.
+  Not exercised (test-tool limits, not game failures; the party unchanged and 0 ARM9 reads each time; REST is not
+  changed in this batch): the Factory and the Slateport tent (the rental battle never ended under the bot), the
+  Verdanturf tent (the first battle still on when the REST step started) and the Dome (the tool's pick of REST on its
+  five-entry list did not take); their REST scripts are covered by the window audit (script_check msg 0 open). Also PASS:
+  Emerald's S.S. Ticket / Lati news scene (E13, RED) and Birch's two postgame starters, party path (DexNav first, then
+  Treecko and Torchic with the nickname question) and PC path (both "transferred to someone's PC").
 - **Banned**: Black 2's own Battle Subway list (arc 106 file 20, read at build time): Mewtwo, Mew, Lugia, Ho-Oh, Celebi,
   Kyogre, Groudon, Rayquaza, Jirachi, Deoxys (= Emerald's gFrontierBannedSpecies, exactly) and the Gen 4/5 species Emerald
   never had: Dialga, Palkia, Giratina, Phione, Manaphy, Darkrai, Shaymin, Arceus, Victini, Reshiram, Zekrom, Kyurem,

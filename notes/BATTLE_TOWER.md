@@ -49,7 +49,8 @@ Save blocks: **0x39** score (u16[9] at +8 current streak per mode, +0x1A best, +
 - The party draws 3 sets at random from the list: no repeated species, items deduplicated in up to 50 tries. A list
   with fewer than 3 species loops forever, so gen_battle_tower.py asserts against it.
 - IVs: `func_ov012_02162828(id)`; level: `BtlSetup_SetTrialHouseParty` 0x02161fac (Black 2's constant 50 at 0x02161fba);
-  the player's levels: `SetupTrialHouseBattle` 0x02162006 (`RestrictPlayerParty` to exactly 50); nature:
+  the player's levels: `SetupTrialHouseBattle` 0x02162006 (`RestrictPlayerParty` to exactly 50: `setLevel` when the
+  level differs, 0x02162362 `cmp r5, r0; beq`; level 0 = untouched); nature:
   `genSubwayBtlInstitutePoke` 0x0216274a (`PokeParty_SetNature`).
 - Regulation **arc 106** (188 B): byte 4 level, byte 5 level mode (1 min, 2 "or less", 3/4 no check); file 20 serves
   modes 0/4/5 (`movs r0, #20; str r0, [sp, #4]` at 0x02165fd4).
@@ -66,9 +67,9 @@ its zone init (ov035 `EventFieldContinue_Callback`). Map-local works 0x4000-0x40
 | Sapphire | here |
 |---|---|
 | LV. 50 room / LV. 100 room (`battleTowerLevelType`) | play mode **0** (Single Train) / **5** (Super Single); VAR_BT_LEVEL_TYPE |
-| Lv. 50: only Pokémon of level ≤ 50 (CheckPartyBattleTowerBanlist) | Sapphire's check unrolled in script (battle_tower_eligible.inc, banned 150/151/249-251/382-386 national), plus arc 106 **file 38** = file 20 with level mode 2 for mode 0 |
+| Lv. 50: only Pokémon of level ≤ 50 (CheckPartyBattleTowerBanlist) | Sapphire's check unrolled in script (battle_tower_eligible.inc, banned 150/151/249-251/382-386 national), plus arc 106 **file 38** = file 20 with level mode 2 for mode 0. **Since 2026-11-27 (user; Emerald's since 2026-11-25)** any level in both rooms: the lobby runs the check as the Lv. 100 room's (level type 1: no level rule, the "not eligible" lines that name no level), file 38 keeps file 20's level mode 3 (the cap), and the Lv. 50 room's battle copies above 50 battle at 50 (next row) |
 | Lv. 100: opponents level 100 (Sapphire's own rule, not scaled) | opponents level 50 + 10 × mode (ov033 helper called from 0x02161fac) |
-| player keeps their levels | 0x02162006 `movs r3, #50` → 0 |
+| player keeps their levels (tested 2026-11-27 on Sapphire / Ruby v21.1: three Lv. 70 battle at 50, a Lv. 45 stays 45, rest -> Continue, Lv. 100 room unchanged, the refusal names no level; the real party unchanged) | 0x02162006 `movs r3, #50` → 0. **Since 2026-11-27**: 0x02162006 `movs r3, #50; movs r4, #50` → `bl` an ov033 helper (after the sprite table: r3 = 50 + 10 × play mode, r4 = 50) and RestrictPlayerParty 0x02162364 `beq` → `bhs`: a copy above the cap gets `setLevel(cap)`, the others keep their level (Lv. 50 room: above 50 at 50; Lv. 100 room: cap 100, nothing). The copies are setup->party[0] of a type-2 battle, never copied back (ov166): the party keeps its levels and EXP. Emerald: still 0 here, frontier_palace_arena's PA_TowerSetup caps them |
 | trainers 0-99, Lv50/Lv100 mon pools, teamFlags | ids k (Lv. 50 sets, arc 211 files 0-299) and 100 + k (Lv. 100 sets, files 300-599); each trainer lists exactly the sets Sapphire's FillBattleTowerTrainerParty could draw |
 | ChooseNextBattleTowerTrainer (tiers by challenge, battle 7 harder) | ov033 0x0217c11c rewritten (same rule; Black 2's caller keeps the seven distinct) |
 | fixed IVs by trainer index (6/9/12/15/18/21/31) | `func_ov012_02162828` rewritten |

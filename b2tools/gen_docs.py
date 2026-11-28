@@ -987,15 +987,35 @@ def options_page(names=None):
     return '\n'.join(L) + '\n'
 
 def _frontier_scaled():
-    """The Lv. 50 rule the page states (user 2026-11-25): the lobby macro takes any level at Lv. 50 for the facilities up
-    to the Arena (hoenn_frontier.inc), whose battles cap the battle copies at 50 (frontier_palace_arena.c PA_CapLevel50 for
-    the Palace, Arena and Tower, frontier_factory_dome.c for the Dome); the Pike and Pyramid keep 50 or lower."""
+    """The Lv. 50 rule the page states (users 2026-11-25 / 2026-11-27): the lobby macro takes any level at Lv. 50 for every
+    facility (hoenn_frontier.inc; the Pyramid's own pick too), whose battles cap the battle copies at 50
+    (frontier_palace_arena.c PA_CapLevel50 for the Palace, Arena and Tower, frontier_factory_dome.c for the Dome,
+    frontier_pike.c / frontier_pyramid.c for the Pike and Pyramid, whose copies emerald_mech.c gives back without a
+    level or EXP)."""
     inc = open(os.path.join(ROOT, 'src', 'include', 'hoenn_frontier.inc'), encoding='utf-8').read()
     pa = open(os.path.join(HERE, 'patches', 'frontier_palace_arena.c'), encoding='utf-8').read()
     fd = open(os.path.join(HERE, 'patches', 'frontier_factory_dome.c'), encoding='utf-8').read()
-    ok = (inc.count('<= FRONTIER_FACILITY_ARENA') >= 1 and '((\\fac)<=FRONTIER_FACILITY_ARENA)' in inc
-          and pa.count('PA_CapLevel50(') >= 4 and 'MAGIC_DOME && !(rec(gd)[K_LVL] & 1)' in fd)
+    pk = open(os.path.join(HERE, 'patches', 'frontier_pike.c'), encoding='utf-8').read()
+    py = open(os.path.join(HERE, 'patches', 'frontier_pyramid.c'), encoding='utf-8').read()
+    em = open(os.path.join(HERE, 'patches', 'emerald_mech.c'), encoding='utf-8').read()
+    pyl = open(os.path.join(FS, 'emerald', '0694_room_BattleFrontier_BattlePyramidLobby.s'), encoding='utf-8').read()
+    ok = (inc.count('<= FRONTIER_FACILITY_PYRAMID') >= 1 and '((\\fac)<=FRONTIER_FACILITY_PYRAMID)' in inc
+          and pa.count('PA_CapLevel50(') >= 4 and 'MAGIC_DOME && !(rec(gd)[K_LVL] & 1)' in fd
+          and 'if (!lvl(rec(gd))) pk_cap50(party);' in pk and 'if (lvl(rec(gd))) return;' in py and 'setLevel(pkm, 50);' in py
+          and 'if (is_capped(b, r)) uncap(b, r);' in em and 'fr_pick_party 3, L_PYL_PickCancel, 1' in pyl
+          and 'FRT_NOT_ENOUGH_50' not in pyl)
     if not ok: raise SystemExit('gen_docs: the Frontier\'s Lv. 50 scaling is not what battle-frontier.md says: update frontier_page')
+
+def _tower_scaled():
+    """Sapphire / Ruby's Battle Tower rule the guide states (user 2026-11-27): the lobby checks both rooms as the Lv. 100
+    room (0042 lobby), the Lv. 50 regulation is Black 2's cap (arc 106 file 38, level mode 3) and SetupTrialHouseBattle's
+    RestrictPlayerParty lowers the battle copies above 50 + 10 x play mode to it (battle_tower.py)."""
+    bt = open(os.path.join(HERE, 'patches', 'battle_tower.py'), encoding='utf-8').read()
+    lobby = open(os.path.join(FS, '0042_room_BattleTower_Lobby.s'), encoding='utf-8').read()
+    ok = ('    reg[5] = 3\n' in bt and "(RESTRICT_SKIP, bytes.fromhex('03d0'), bytes.fromhex('03d2'))" in bt
+          and 't.movs(4, 50); t.movs(3, 10); t.muls(3, 7); t.addi(3, 50)' in bt
+          and re.search(r'WorkSetConst BT_T1, 1 [^\n]*\n#endif[^\n]*\n\s*VMCall Sub_BT_CheckParty', lobby))
+    if not ok: raise SystemExit('gen_docs: the Battle Tower\'s Lv. 50 room is not what the guide says: update its lines')
 
 def frontier_page(names):
     import frontier_core
@@ -1005,11 +1025,11 @@ def frontier_page(names):
          'Pokémon Emerald NDS has the whole Battle Frontier: the Battle Tower, Dome, Palace, Arena, Factory, Pike and '
          'Pyramid, with Emerald\'s rules, Battle Points and prizes.\n',
          '## Rules for every facility\n',
-         '- **Level 50**: in the Battle Tower, Dome, Palace and Arena any level may enter. A Pokémon above Lv. 50 '
-         'battles at Lv. 50, as in Black 2\'s Battle Subway and PWT, and keeps its own level after the battle (the '
-         'Frontier gives no Exp. Points). In the Battle Pike and the Battle Pyramid, where your Pokémon keep their HP, '
-         'status and items from one battle to the next, only Pokémon of level 50 or lower, as in Emerald. The Battle '
-         'Factory\'s rentals are Lv. 50. **Open Level**: any level.',
+         '- **Level 50**: any level may enter. A Pokémon above Lv. 50 battles at Lv. 50, as in Black 2\'s Battle '
+         'Subway and PWT, and keeps its own level and Exp. Points (the Frontier gives no Exp. Points). In the Battle '
+         'Pike and the Battle Pyramid, where your Pokémon keep their HP, status, PP and held items from one battle to '
+         'the next, its HP is scaled to its Lv. 50 maximum for each battle and back to its own afterwards (a Pokémon '
+         'at half HP stays at half HP). The Battle Factory\'s rentals are Lv. 50. **Open Level**: any level.',
          '- **Three Pokémon**, no Eggs.',
          '- **No duplicates**: no species twice, and no held item twice (Pokémon without items are fine).',
          '- **Banned Pokémon**: ' + ', '.join(names.species_t[s] for s in ban) + '.', '',
@@ -2103,10 +2123,12 @@ def postgame_page(names):
         banned = []
         for n in re.findall(r'WorkCmpConst 0x8050, (\d+)', _src('scenes/battle_tower_eligible.inc')):
             if int(n) not in banned: banned.append(int(n))
+        _tower_scaled()
         L += [f'- **The Battle Tower island**: take the S.S. Tidal from Slateport or Lilycove with the {SS}.', '',
               '### Battle Tower\n',
-              '- Two rooms: **Lv. 50** (your Pokémon must be level 50 or lower; the opponents are level 50) and '
-              '**Lv. 100** (any level; the opponents are level 100). Your Pokémon keep their own levels.',
+              '- Two rooms: **Lv. 50** (any level; a Pokémon above Lv. 50 battles at Lv. 50, as in Black 2\'s Battle '
+              'Subway; the opponents are level 50) and **Lv. 100** (any level; the opponents are level 100). Your '
+              'Pokémon keep their own levels and gain no Exp. Points there.',
               '- Three Pokémon, no Eggs, no species twice and no held item twice. Not allowed: '
               + _join(names.species_t[s] for s in sorted(banned)) + '.',
               '- A challenge is seven battles in a row; your Pokémon are healed between battles. You can save and quit '

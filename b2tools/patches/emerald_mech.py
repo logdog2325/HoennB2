@@ -16,7 +16,9 @@ apply_code(code):
      first n, n = bits 12-15 of the partner id, 1-3, 0 = Emerald's MULTI_PARTY_SIZE 3; global 2290 passes how many were
      picked); ov166 0x0219cf6e (after a local battle: PokeParty_Copy of the battle's party
      into the player's) -> EM_PartyCopyBack (a shorter battle party goes back into the first slots, the rest stays;
-     every other battle: PokeParty_Copy as before). Tested: without them Black 2 let the player send out a 4th Pokémon (and with 2 picks, the 3rd slot).
+     every other battle: PokeParty_Copy as before; a Lv. 50 copy of the Battle Pike / Pyramid, known by its lower EXP,
+     gives its Pokémon only the HP (scaled back), status, moves / PP and held item, never a level or EXP: user
+     2026-11-27, notes/FRONTIER.md 2.4). Tested: without them Black 2 let the player send out a 4th Pokémon (and with 2 picks, the 3rd slot).
      The other SetTrainer2v2 caller (ov012 0x021622b8, the Subway/Trial House) is left alone.
   4. arm9 TRAINER_CLASS_BACK_SPRITES (0x02092314, 32 x {u16 class, u16 back sprite}): the entry {37, 5} becomes
      {Steven's class, 5}: the Black 2 class of TRAINER_STEVEN_PARTNER in the Emerald trainer data (emerald_data,

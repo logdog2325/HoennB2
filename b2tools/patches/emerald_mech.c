@@ -26,8 +26,11 @@
  *       passed (1-3; 0 = 3), which are taken off before the original loads the partner (trainer ids are < 0x1000;
  *       EventTrainerBattleCall_Create and BtlSetup_SetTrainerLocal use the partner id for nothing else).
  *   EM_PartyCopyBack: ov166's copy of the battle's party back into the player's party after a local battle
- *       (PokeParty_Copy): when the battle's party is shorter than the player's (only after EM_SetTrainer2v2), its
- *       Pokémon (HP, experience, PP ...) go back into the first slots and the others stay; otherwise PokeParty_Copy.
+ *       (PokeParty_Copy): when the battle's party is shorter than the player's (only after EM_SetTrainer2v2, and the
+ *       Battle Pike's / Pyramid's three), its Pokémon (HP, experience, PP ...) go back into the first slots and the
+ *       others stay; otherwise PokeParty_Copy. A battle copy with less EXP than its own Pokémon is a Lv. 50 copy
+ *       (the Battle Pike / Pyramid at Lv. 50, user 2026-11-27: frontier_pike.c / frontier_pyramid.c cap them; a battle
+ *       never lowers EXP): only the carried state goes back (uncap below), never its level, EXP or stats.
  */
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -37,6 +40,9 @@ typedef unsigned int u32;
 #define FN(type, addr) ((type)((addr) | 1))
 #define GameData_GetParty          FN(void *(*)(void *), 0x0201735c)
 #define PokeParty_GetParam         FN(u32 (*)(void *, u32, void *), 0x0201ccf8)
+#define PokeParty_SetParam         FN(void (*)(void *, u32, u32), 0x0201cd1c)
+#define PokeParty_SetMove          FN(void (*)(void *, u32, u32), 0x0201d224)
+#define udiv(a, b)                 (((u32 (*)(u32, u32))0x0208d868)((a), (b)))   /* arm9 __aeabi_uidivmod (ARM) */
 #define PokeParty_GetPkmCount      FN(u32 (*)(void *), 0x0201fdf8)
 #define PokeParty_GetPkm           FN(void *(*)(void *, u32), 0x0201ff08)
 #define PokeParty_SwapPkms         FN(void (*)(void *, u32, u32, u32), 0x0201ff58)
@@ -59,9 +65,17 @@ typedef unsigned int u32;
  * result, a party to fill with the picks (NULL: none) */
 #define TeamSelect_Create          FN(void *(*)(void *, u32, u32, u32, void *, u8 *, u32 *, u32 *, void *), 0x02161c88)
 
+#define PKM_PARAM_PID     0x00
 #define PKM_PARAM_SPECIES 0x05
+#define PKM_PARAM_ITEM    0x06
+#define PKM_PARAM_EXP     0x08
 #define PKM_PARAM_MOVE1   0x36
+#define PKM_PARAM_PP1     0x3a
+#define PKM_PARAM_PP_UP1  0x3e
 #define PKM_PARAM_IS_EGG  0x4c
+#define PKM_PARAM_STATUS  0x9d
+#define PKM_PARAM_HP      0xa0
+#define PKM_PARAM_MAX_HP  0xa1
 #define MULTI_PARTY_SIZE  3         /* pokeemerald include/constants/global.h */
 #define BTLSETUP_PARTY0   36        /* BtlSetup +36: the player's party (BtlSetup_LoadPlayerParty) */
 #define PARTNER_KEEP_SHIFT 12       /* CallTrainerMultiBattle's partner id: bits 12-15 = how many of the player's */
@@ -134,8 +148,50 @@ void EM_SetTrainer2v2(void *setup, void *gd, void *status, u32 partner, u32 foe1
     while (PokeParty_GetPkmCount(party) > keep) PokeParty_RemovePkm(party, PokeParty_GetPkmCount(party) - 1);
 }
 
+/* The Battle Pike's and Pyramid's Lv. 50 (user 2026-11-27, notes/FRONTIER.md 2.4): their battles take the real party
+ * (a wild / trainer battle, copied back here), and frontier_pike.c / frontier_pyramid.c lower the battle's copies above
+ * Lv. 50 to Lv. 50 (Black 2's setLevel: the EXP of Lv. 50, RecalcStats) with the HP scaled to the Lv. 50 maximum.
+ * Such a copy has less EXP than its Pokémon (a battle only adds EXP, and these give none). It goes back as the real
+ * Pokémon with what the battle changed on it, as ov167's BattleMon_WriteToSrc writes it: the HP (scaled back to the
+ * real maximum; unchanged in battle = the HP it had), the status, the moves with their PP and PP Ups, the held item.
+ * The real Pokémon's level, EXP and stats are never written. */
+static __attribute__((noinline)) u32 hp_scale(u32 hp, u32 from, u32 to) {   /* hp of max `from` at max `to`: nearest, 0 only for 0, at most `to` */
+    u32 h;
+    if (!hp || !from) return 0;
+    h = udiv(hp * to + from / 2, from);
+    return h < 1 ? 1 : h > to ? to : h;
+}
+static u32 pkm_get(void *pkm, u32 p) { return PokeParty_GetParam(pkm, p, 0); }
+/* what goes back: the moves first (PokeParty_SetMove refills the slot's PP), then their PP and PP Ups (as ov167's
+   SetMovesAndPP), the status, the held item */
+static const u8 kCarried[14] = { PKM_PARAM_MOVE1, PKM_PARAM_MOVE1 + 1, PKM_PARAM_MOVE1 + 2, PKM_PARAM_MOVE1 + 3,
+                                 PKM_PARAM_PP1, PKM_PARAM_PP1 + 1, PKM_PARAM_PP1 + 2, PKM_PARAM_PP1 + 3,
+                                 PKM_PARAM_PP_UP1, PKM_PARAM_PP_UP1 + 1, PKM_PARAM_PP_UP1 + 2, PKM_PARAM_PP_UP1 + 3,
+                                 PKM_PARAM_STATUS, PKM_PARAM_ITEM };
+static __attribute__((noinline)) void uncap(void *b, void *r) {   /* b: the battle's Lv. 50 copy of r (the player's) */
+    u32 f = pkm_get(b, PKM_PARAM_HP), cap = pkm_get(b, PKM_PARAM_MAX_HP), h = pkm_get(r, PKM_PARAM_HP);
+    u32 max = pkm_get(r, PKM_PARAM_MAX_HP), j;
+    u16 v[14];
+    for (j = 0; j < 14; j++) v[j] = (u16)pkm_get(b, kCarried[j]);
+    if (f != hp_scale(h, max, cap)) h = hp_scale(f, cap, max);   /* (fainted stays 0; alive never 0) */
+    PokeParty_SetParam(r, PKM_PARAM_HP, h);
+    for (j = 0; j < 14; j++) {
+        if (j < 4) PokeParty_SetMove(r, v[j], j);
+        else PokeParty_SetParam(r, kCarried[j], v[j]);
+    }
+    for (j = 0; j < PKM_WORDS; j++) ((u32 *)b)[j] = ((const u32 *)r)[j];   /* (the copy below then keeps it) */
+}
+static u32 is_capped(void *b, void *r) {         /* the same Pokémon with less EXP: a Lv. 50 copy */
+    return pkm_get(b, PKM_PARAM_PID) == pkm_get(r, PKM_PARAM_PID) && pkm_get(b, PKM_PARAM_SPECIES) == pkm_get(r, PKM_PARAM_SPECIES)
+        && pkm_get(b, PKM_PARAM_EXP) < pkm_get(r, PKM_PARAM_EXP);
+}
+
 void EM_PartyCopyBack(void *battle, void *player) {
     u32 n = PokeParty_GetPkmCount(battle), i, k;
+    for (i = 0; i < n && i < PokeParty_GetPkmCount(player); i++) {
+        void *b = PokeParty_GetPkm(battle, i), *r = PokeParty_GetPkm(player, i);
+        if (is_capped(b, r)) uncap(b, r);
+    }
     if (n >= PokeParty_GetPkmCount(player)) { PokeParty_Copy(battle, player); return; }
     for (i = 0; i < n; i++) {
         const u32 *s = (const u32 *)PokeParty_GetPkm(battle, i);

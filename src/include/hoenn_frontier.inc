@@ -197,8 +197,9 @@
 // The party menu (emerald_mech's EmPickParty: Black 2's battle-entry screen, numbered picks, CONFIRM / CANCEL) with
 // the Frontier's rule: exactly `need` Pokémon, Lv. 50 = level 50 or less (FR_LVL_MODE), no species or held item
 // twice, the banned list. The picks go to FR_PARTY (and FR_PICK + 1 .. + 3); B / CANCEL -> `cancel`.
-// scaled = 1 (fr_lobby_attendant: the Tower, Dome, Palace and Arena, user 2026-11-25): Lv. 50 takes any level, as
-// Open Level, and the facility's battle lowers a Pokémon above Lv. 50 to Lv. 50 in its battle copy (notes/FRONTIER.md 2.4)
+// scaled = 1 (fr_lobby_attendant: every facility, users 2026-11-25 / 2026-11-27; the Pyramid's own pick): Lv. 50 takes
+// any level, as Open Level, and the facility's battle lowers a Pokémon above Lv. 50 to Lv. 50 in its battle copy
+// (notes/FRONTIER.md 2.4)
     .macro fr_pick_party need, cancel, scaled=0
     FrGet FR_LVL_MODE, FR_T0
     .if \scaled
@@ -284,8 +285,8 @@
     VMJumpIf CMP_GT, .Lfrla_cancel\@
     .if \pick
     WorkSet FR_T2, FR_T0
-    .if (\fac) <= FRONTIER_FACILITY_ARENA          // fr_pick_party's scaled facilities: Lv. 50 takes any level
-    fr_check_party FR_LVL_OPEN, FR_T1
+    .if (\fac) <= FRONTIER_FACILITY_PYRAMID        // fr_pick_party's scaled facilities (all seven since 2026-11-27,
+    fr_check_party FR_LVL_OPEN, FR_T1              // the Pike and Pyramid too): Lv. 50 takes any level
     .else
     fr_check_party FR_T2, FR_T1
     .endif
@@ -303,7 +304,7 @@
     .if \pick
     h_msgbox (\tb) + FRT_CHOOSE
     h_closemessage
-    fr_pick_party \pick, .Lfrla_cancel\@, ((\fac)<=FRONTIER_FACILITY_ARENA)
+    fr_pick_party \pick, .Lfrla_cancel\@, ((\fac)<=FRONTIER_FACILITY_PYRAMID)
     .endif
     .endif
     h_yesno (\tb) + FRT_SAVE_BEFORE, FR_T1
@@ -329,9 +330,9 @@
     VMJump .Lfrla_cancel\@
 .Lfrla_ineligible\@:
     FrGet FR_GET_BANNED_NAMES | 1, FR_T3    // word 1: "Eggs{0100:1} ineligible." as Emerald (", Mew and Mewtwo are")
-    .if (\fac) > FRONTIER_FACILITY_ARENA           // (scaled facilities: the Open Level line, it names no level)
-    WorkCmpConst FR_T0, FR_LVL_50
-    VMJumpIf CMP_NE, .Lfrla_inopen\@
+    .if (\fac) > FRONTIER_FACILITY_PYRAMID || (\pick) == 0   // (scaled facilities: the Open Level line, it names no
+    WorkCmpConst FR_T0, FR_LVL_50                  //  level; a facility without a pick never comes here: the
+    VMJumpIf CMP_NE, .Lfrla_inopen\@               //  Factory's rentals are Lv. 50, its bytes are left as they were)
     .else
     VMJump .Lfrla_inopen\@
     .endif

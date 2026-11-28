@@ -8,6 +8,10 @@ pictures). Claims: notes/FRONTIER.md section 6.
 ## How it plays (as Emerald)
 - **Lobby** (zone 399, the island's door 14 = warp 16 of zone 17): the attendant (`fr_lobby_attendant`): Challenge /
   Info / Exit, Lv. 50 or Open Level, three Pokémon picked on Black 2's pick screen, the save, the walk to the curtain.
+  Lv. 50 takes any level since 2026-11-27 (user): a Pokémon above 50 battles at 50, its HP scaled to the Lv. 50
+  maximum and back; the real party is never lowered (notes/FRONTIER.md 2.4).
+  A lost wild battle (the wild room, and the Pyramid's floors) goes on after the loss since 2026-11-27
+  (PK_WildBattleCallSetup: the field opens again before CallWildBattleEnd; notes/FRONTIER_PYRAMID.md, bad reads).
   Back from a challenge (`fr_lobby_returned`): quit without saving, won (BP; +10 after Lucy), lost; the party's order
   and held items come back. The Hiker, the Twin and the Beauty; the results board and the rules board.
 - **Corridor** (400): "Your Battle Choice challenge has now begun…", room number 1, healing on.

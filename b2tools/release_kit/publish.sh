@@ -17,4 +17,9 @@ gh release create v$SR $R/Pokemon_Sapphire_NDS_v$SR.bps $R/Pokemon_Ruby_NDS_v$SR
 gh release view v$SR --json assets --jq '.assets[] | "\(.name) \(.size)"'
 git -C $HOME/HoennB2_lead tag -f v$SR $LC > /dev/null
 git -C $HOME/Documents/GitHub/HoennB2 tag -f emerald-v$EM $MC > /dev/null
+# the user's Hackdex folder (2026-11-26): newest .bps in folder 1, the replaced ones to Older versions (never overwrite)
+HD="$HOME/Desktop/Hackdex Patches"; N="$HD/1 - Pokemon Sapphire, Ruby, Emerald NDS"; O="$HD/Older versions/Sapphire, Ruby, Emerald NDS"
+mkdir -p "$N" "$O"; for f in "$N"/*.bps(N); do mv -n "$f" "$O/"; done
+cp -c $R/Pokemon_Sapphire_NDS_v$SR.bps $R/Pokemon_Ruby_NDS_v$SR.bps $R/Pokemon_Emerald_NDS_v$EM.bps "$N/"
+echo "Hackdex folder: $(ls "$N" | tr '\n' ' ')"
 echo published

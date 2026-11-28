@@ -12,7 +12,9 @@
  * and these hooks:
  *   PK_LoadPlayerParty: BtlSetup_LoadPlayerParty's calls in BtlSetup_SetWildNormal and BtlSetup_LoadTrainerBase: during a
  *       Pike challenge the battle's copy of the party keeps its first three (the challenge's three, put first by
- *       PK_PARTY_ORDER), as Emerald's party holds only them; emerald_mech's EM_PartyCopyBack copies them back.
+ *       PK_PARTY_ORDER), as Emerald's party holds only them; emerald_mech's EM_PartyCopyBack copies them back. At Lv. 50
+ *       (user 2026-11-27) the copies above Lv. 50 battle at Lv. 50 (pk_cap50); EM_PartyCopyBack gives the real ones
+ *       only what the battle changed (HP scaled back, status, moves / PP, held item), never a level or EXP.
  *   PK_LoadTrainer: BtlSetup_LoadTrainer's calls in BtlSetup_SetTrainer1v1Single and BtlSetup_SetTrainer1v2: the
  *       Pike's battle slots (trainer ids PK_TR_A/B, PK_TR_LUCY) get the Frontier trainer the room chose (class, name,
  *       no items) and Emerald's party for it (FillTrainerParty: sets drawn from the trainer's list, no species or held
@@ -25,6 +27,8 @@
  *       script instead of a random battle.
  *   PK_TrainerMsgExists / PK_TrainerMsgLoad: the battle's trainer lines (ov167): a beaten Pike trainer says Emerald's
  *       speechLose, Lucy "Urk…" / "Darn!"; the slots' own Black 2 lines (mid-battle ones too) never show.
+ *   PK_WildBattleCallSetup: EventWildBattleCall_Callback's EventBattleCall_Setup (ov012 0x02168504): a wild battle of a
+ *       Pike or Pyramid challenge goes on after a loss (unk18), as their trainer battles (CallTrainerBattle ..., 1).
  */
 #ifdef PK_PART_LINES                    /* (the field-time helpers are unused here: the compiler leaves them out) */
 #pragma clang diagnostic ignored "-Wunused-function"
@@ -59,6 +63,10 @@ typedef int s32;
 #define PokeParty_SwapPkms         FN(void (*)(void *, u32, u32, u32), 0x0201ff58)
 #define PokeParty_RemovePkm        FN(u32 (*)(void *, u32), 0x0201fda8)
 #define GFL_HeapAllocate           FN(void *(*)(u32, u32, u32, u32, u32), 0x0203a1fc)
+/* GFL_HeapAllocate's 4th argument is the block's debug file name: Black 2 copies it (GFL_HeapSetBlockDebugInfo), so it
+ * must point at readable bytes. NULL reads address 0, a Data Abort on real DS hardware (Discord 2026-11-27, the
+ * Palace on a 2DS; emulators read it silently). An empty name on the stack (position-independent safe). */
+#define HEAP_NO_NAME ((u32)(char[4]){0})
 #define GFL_HeapFree               FN(void (*)(void *), 0x0203a24c)
 #define GFL_ArcSysReadRange        FN(void (*)(void *, u32, u32, u32, u32), 0x0204a940)
 #define GFL_StrBufLoadString       FN(void (*)(void *, const u16 *), 0x02048614)
@@ -66,6 +74,9 @@ typedef int s32;
 #define BtlSetup_LoadPlayerParty   FN(void (*)(void *, void *, u32), 0x02017f14)
 #define BtlSetup_LoadTrainer       FN(void (*)(void *, void *, u32, void **, u32, u32), 0x02017e54)
 #define BtlSetup_SetFlag           FN(void (*)(void *, u32), 0x02017d18)
+#define EventBattleCall_Setup      FN(void (*)(void *, void *, void *), 0x0216911c)   /* ov012 event_battle.c */
+#define GSYS_GetGameData           FN(void *(*)(void *), 0x02016ad8)
+#define setLevel                   FN(void (*)(void *, u32), 0x0201ef2c)          /* poke_tool.c: the level's EXP, RecalcStats */
 #define FieldEncount_SetupNormal   FN(void (*)(void *, void *, void *, u32, void *), 0x021a1bcc)
 #define CheckCallRandomEncounter   FN(void *(*)(void *, void *, void *), 0x02182af8)
 #define EventScriptCall_Create     FN(void *(*)(void *, u32, u32, u32), 0x0215366c)
@@ -144,6 +155,8 @@ typedef int s32;
 #define K_PK_SEEN 91                             /* 91-92: the trainers met in this challenge (a 32-bit filter) */
 #define K_PK_TR 93                               /* 93/94: the room's Frontier trainers (the battle's lines need them) */
 #define FACILITY_PIKE 5
+#define FACILITY_PYRAMID 6
+#define BCALL_UNK18 0x18                         /* EventBattleCallWork unk18: losing doesn't black the player out */
 #define ST_IN_CHALLENGE 99                       /* Emerald's frontier_set FRONTIER_DATA_CHALLENGE_STATUS, 99 */
 
 /* map-local works of the Pike's rooms (0x4000-0x401F are cleared on every map change, saved with the game) */
@@ -432,7 +445,7 @@ static u32 fixed_iv(u32 t) {                                       /* GetFrontie
 }
 static void make_mon(void *party, u32 heap, u32 species, u32 level, u32 iv, u32 nature, const u16 *moves, u32 item,
                      const u8 *evs) {
-    void *pkm = GFL_HeapAllocate(heap, PokeParty_GetPkmRawSize(), 1, 0, 0);
+    void *pkm = GFL_HeapAllocate(heap, PokeParty_GetPkmRawSize(), 1, HEAP_NO_NAME, 0);
     u32 j, happy = 255, ivs = iv | iv << 5 | iv << 10 | iv << 15 | iv << 20 | iv << 25;
     PokeParty_CreatePkm(pkm, species, level, 0, 0xFFFFFFFF, ivs, GFL_RandomLC(0), 0);
     PokeParty_SetParam(pkm, P_ITEM, item);
@@ -490,12 +503,51 @@ static void fill_lucy(void *gd, void *party, u32 heap) {           /* CreateFron
 }
 
 #ifndef PK_PART_LINES                   /* the Frontier code area's part: the field-time hooks and the command */
+/* Lv. 50 with Pokémon above it (user 2026-11-27, notes/FRONTIER.md 2.4): as the Tower, Dome, Palace and Arena, the
+ * Pike takes any level at Lv. 50 and battles it at Lv. 50. The battle's copies (BtlSetup party 0) above Lv. 50 get
+ * Black 2's setLevel(50) (the EXP of Lv. 50, RecalcStats) and the HP scaled to the Lv. 50 maximum (nearest; never 0
+ * unless fainted: the Pike's HP carries over). After the battle emerald_mech's EM_PartyCopyBack finds them by their
+ * lower EXP and gives the real Pokémon only the carried state (the same scale back); the real party's level and EXP
+ * are never written, so a save, a reset or a power-off anywhere finds the true levels. The Pyramid does the same
+ * (frontier_pyramid.c; keep the three hp_scale copies alike: the copy-back compares the HP it would have made). */
+static u32 hp_scale(u32 hp, u32 from, u32 to) {   /* hp of max `from` at max `to`: nearest, 0 only for 0, at most `to` */
+    u32 h;
+    if (!hp || !from) return 0;
+    h = udiv(hp * to + from / 2, from);
+    return h < 1 ? 1 : h > to ? to : h;
+}
+static void pk_cap50(void *party) {
+    u32 i, n = PokeParty_GetPkmCount(party);
+    for (i = 0; i < n; i++) {
+        void *pkm = PokeParty_GetPkm(party, i); u32 hp, max;
+        if (!pget(pkm, P_SPECIES) || pget(pkm, P_IS_EGG) || pget(pkm, P_LEVEL) <= 50) continue;
+        hp = pget(pkm, P_HP); max = pget(pkm, P_MAX_HP);
+        setLevel(pkm, 50);
+        PokeParty_SetParam(pkm, P_HP, hp_scale(hp, max, pget(pkm, P_MAX_HP)));
+    }
+}
 void PK_LoadPlayerParty(void *setup, void *gd, u32 heap) {
     BtlSetup_LoadPlayerParty(setup, gd, heap);
     if (in_challenge(gd)) {
         void *party = *(void **)((u8 *)setup + 36);
         while (PokeParty_GetPkmCount(party) > 3) PokeParty_RemovePkm(party, PokeParty_GetPkmCount(party) - 1);
+        if (!lvl(rec(gd))) pk_cap50(party);                           /* Lv. 50: above it, at 50 */
     }
+}
+
+/* A scripted wild battle (CallWildBattle) runs Black 2's battle event with unk14 (the script re-enters the field:
+ * CallWildBattleEnd) and without unk18: lost, it returns with the field still closed, because Black 2's own scripts
+ * then black the player out (CallWildLose, EventBattleLose). The Pike's wild room and the Pyramid's floors lose to the
+ * lobby instead (Emerald's WarpToLobbyLost) after CallWildBattleEnd, which then built the map entrance on the closed
+ * field: ARM9 reads of 0x4 through NULL (found 2026-11-27, notes/FRONTIER_PYRAMID.md). In a Pike or Pyramid challenge
+ * the battle goes on after a loss, as their trainer battles do (CallTrainerBattle ..., 1 sets unk18): the field is
+ * opened again (EventFieldOpen_CreateHeadless), no blackout, and the script's own lost path runs. */
+void PK_WildBattleCallSetup(void *work, void *gsys, void *setup) {
+    u16 *r;
+    EventBattleCall_Setup(work, gsys, setup);
+    r = rec(GSYS_GetGameData(gsys));
+    if (r[K_STATUS] == ST_IN_CHALLENGE && (r[K_FACILITY] == FACILITY_PIKE || r[K_FACILITY] == FACILITY_PYRAMID))
+        *(u32 *)((u8 *)work + BCALL_UNK18) = 1;
 }
 
 void PK_LoadTrainer(void *setup, void *gd, u32 client, void **pparty, u32 trainerId, u32 heap) {
@@ -592,7 +644,8 @@ static u32 wild_setup(void *gd, u16 *var) {                        /* the specie
         level = level < 60 ? 60 : level - w.delta < 60 ? 60 : level - w.delta;
     } else level = 50 - w.delta;
     if (!pget(lead, P_IS_EGG) && (pget(lead, P_ABILITY) == A_KEEN_EYE || pget(lead, P_ABILITY) == A_INTIMIDATE)) {
-        u32 pl = pget(lead, P_LEVEL);                              /* CanEncounterWildMon */
+        u32 pl = pget(lead, P_LEVEL);                              /* CanEncounterWildMon (Lv. 50: a lead above */
+        if (!lvl(r) && pl > 50) pl = 50;                            /* it counts as 50, its battle level) */
         if (pl > 5 && level <= pl - 5 && rnd(2) == 0) { *var = 0; return 0; }
     }
     *wk(gd, W_WILD) = (u16)(12 * lvl(r) + 3 * h + m + 1);

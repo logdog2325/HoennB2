@@ -17,6 +17,8 @@ battle loss were not tested (the lead scoped the work down). Claims and code spa
   (EventTrainerEye_CalcLineOfSight); battles use trainer slot 532 filled with Emerald's Frontier trainer and party
   (frontier_pike's data file). After a win, talking to the trainer gives Emerald's hint.
 - Wild Pokemon: Emerald's per-floor tables, rate and level rules (Lv. 50: table level -5..+5).
+- Lv. 50 takes any level since 2026-11-27 (user): a Pokemon above 50 battles at 50 (PY_LoadParty), its HP scaled to
+  the Lv. 50 maximum and back (emerald_mech's EM_PartyCopyBack); the real party is never lowered (notes/FRONTIER.md 2.4).
 - Items: Emerald's pickup tables; found items go into the Battle Bag.
 - Battle Bag: while in the Pyramid, the game's bag pointer (gd+0x190) points at a heap bag built from the Pyramid's
   own store (10 items x 2 level modes in save block 0x3e). The player's own bag (save block 0x19) is never touched; the
@@ -59,3 +61,45 @@ test) back (16-19). Retire runs the same script path as a battle loss (L_PYF_Los
 work/agents/frontier_pyramid/tools: build.sh (env HOENN_TEST_WARP=347,7,13 puts a test door at Littleroot (183,366));
 boot.py, drive.py (Q state, F floor map, Ox,z / In walking on the floor), pyr.py (reads the challenge from RAM and
 recomputes the floor). The test party switch was removed; a test now needs three Pokemon in the party.
+
+## Bad reads found 2026-11-27 (ARM9 watcher, Emerald v4.1 candidate; all three also on v4.0: pre-existing) - fixed
+**Causes and fixes (main, the same day; to be re-tested on candidate 2 with the watcher):**
+- Black 2 keeps every field message window in ONE pointer (ov036 scrcmd_msg.c getMapDisplayInfoPtr) with a sub-event
+  flag per kind. A balloon (ActorMsg) opened while a system window (SystemMsg) is still registered overwrites the
+  pointer; MsgWinCloseAll then deletes the balloon as a system window, clears the pointer and runs the balloon's close
+  on NULL (DeleteTalkWin(NULL), then WaitTalkWinClose(NULL) until MI_CpuFill8(NULL, 0, ...) zeroes the start of ITCM,
+  which is mapped at 0: mainRenderer at 0x01ff8020 is wiped, hence the REST spin). Fixed by closing the system window
+  first: h_closemessage before fr_rest_and_quit (0776 L_PYF_Rest, 0840 L_PYT_Rest) and after the symbol's SystemMsg +
+  LastKeyWait, before Brandon's next balloon (0840, silver and gold). An audit of every Frontier / tent / Trainer Hill /
+  Battle Tower source (a second kind of window opened over another, script_check's window model) found exactly these
+  four, and none after the fix.
+  The whole tree (every script file, every branch: window_close 2026-11-27, notes/TESTING.md) has no other Hoenn case;
+  script_check's msg rule now reports the pattern, and the build's run checks this floor's file too.
+  Re-tested on Emerald v4.1 candidate 2 (main 84eb5f36) under the ARM9 watcher, 2026-11-28: floor REST -> Continue,
+  top REST -> Continue, Brandon silver and gold, a lost wild battle on a floor: all PASS, 0 ARM9 bad reads
+  (notes/FRONTIER.md 2.4; screenshots/discord_2026-11-28/).
+- A scripted wild battle (CallWildBattle) runs Black 2's battle event with unk14 and without unk18: lost, it returns
+  with the field closed (Black 2's scripts then black out: CallWildLose); the floor's CallWildBattleEnd then built the
+  map entrance on the closed field. frontier_pike.c PK_WildBattleCallSetup (ov012 0x02168504) sets unk18 in a Pike or
+  Pyramid challenge, as their trainer battles have it (CallTrainerBattle ..., 1): the field opens again, then the
+  script's own lost path (the lobby) runs, as Emerald's WarpToLobbyLost. The Pike's wild room had the same path.
+
+Findings as recorded:
+Found by work/agents/gc_research/tools (fr_lv50.py under w_log.py, the hits logged with PC/LR as they happen:
+out/v41/*_hits.txt; proof sheets screenshots/discord_2026-11-27/). DeSmuME masks the addresses and goes on (or spins);
+real hardware data-aborts, as the Palace's NULL heap name did (main 1bc1cec8). Not fixed here (testing only).
+- **REST on a floor hangs after "Saving…"** (v4.0 identical): ActorMsgWin_CloseAsync (ov036) ->
+  MsgBGPrinter_DeleteTalkWin on a NULL talk window -> GFL_BitmapFree reads 0x0 (pc 0x02046ee6), MsgBGPrinter_Free ->
+  GFL_StrBufFree writes 0x4 (pc 0x02048568), then ITCM mainRenderer (pc 0x01ff8020-0x01ff830c, from
+  NNS_G2dEndRendering, lr 0x020623f1) spins reading 0x0 / 0x60 (~5 x 10^8 reads in 2 minutes): no save-and-reset.
+  Likely cause: PYF_Menu asks with SystemMsg + YesNoWin and, without closing that window, fr_rest_and_quit opens an
+  ActorMsg balloon on PY_PLAYER for "Saving…" and ends with MsgWinCloseAll (the Pike's REST uses the attendant's talk
+  window and works). Probable fix: h_closemessage before fr_rest_and_quit (0776 floor, 0840 top), then re-test.
+- **The top, Brandon** (v4.1 and v4.0 alike; v4.0 also reads 0x0 at 0x0203a2ec x3, the NULL heap name that 1bc1cec8
+  fixed: gone on v4.1): ScriptNative_ActorMsgWinWaitClosed polls a NULL
+  window (reads 0x1 / 0x8 at 0x021887f8 / 0x021887fa, ~50,000 times), MsgBGPrinter_DeleteSysFrameWindow /
+  ClearSysWindowFrame on NULL (0x02048214, 0x020484ec), DeleteTalkWin(NULL) (0x021887d8), GFL_BGSysLoadScr reads 0x0
+  (0x02044ff4). The game goes on in DeSmuME (Brandon beaten, symbol given). Same window-mixing class.
+- **A lost wild battle on a floor** (v4.0 identical): 6 reads of 0x4 (PokeParty_GetPkmCount on a NULL party, pc
+  0x0201fdf8, and pc 0x0219c4c0 / 0x0219c51e, lr 0x021aecb9 / 0x021aece9 / 0x0219d4ef in the overlay loaded then).
+  The lobby then has the party back with its true levels.

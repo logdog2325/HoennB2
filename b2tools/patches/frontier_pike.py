@@ -32,6 +32,9 @@ apply_code(code):
        Pokémon get their Pike moves);
      ov036 0x021815e6 and 0x02181afe (the field's per-step checks): CheckCallRandomEncounter -> PK_CheckEncounter (Emerald's
        step check in the wild room starts its battle script);
+     ov012 0x02168504 (EventWildBattleCall_Callback): EventBattleCall_Setup -> PK_WildBattleCallSetup (a Pike / Pyramid
+       challenge's wild battle goes on after a loss, unk18, as their trainer battles: the field opens again before the
+       script's CallWildBattleEnd and lost path; without it the map entrance ran on the closed field, 2026-11-27);
      ov167 0x021b3b28 (the battle's mid-battle trainer lines, types 13-20): TrainerMsg_CheckExists -> PK_TrainerMsgExists
        and the TrainerMsg_Load call inside trainers.py's rewrite of ov167 0x021d0288 -> PK_TrainerMsgLoad: a beaten Pike
        trainer says Emerald's speechLose line (the RoomNormal text file, PKL_ROOM_LOSE + its Frontier index, record keys
@@ -59,7 +62,9 @@ CALLS = [(0x02018082, ARM9, 'arm9.bin', 0x02017F14, 'PK_LoadPlayerParty'),
          (0x021A196E, OV036, 'arm9_ov036.bin', 0x021A1BCC, 'PK_EncSetupNormal'),
          (0x021815E6, OV036, 'arm9_ov036.bin', 0x02182AF8, 'PK_CheckEncounter'),
          (0x02181AFE, OV036, 'arm9_ov036.bin', 0x02182AF8, 'PK_CheckEncounter'),
-         (0x021B3B28, OV167, 'arm9_ov167.bin', 0x02030548, 'PK_TrainerMsgExists')]
+         (0x021B3B28, OV167, 'arm9_ov167.bin', 0x02030548, 'PK_TrainerMsgExists'),
+         # EventWildBattleCall_Callback's EventBattleCall_Setup: a challenge's wild battle goes on after a loss (2026-11-27)
+         (0x02168504, OV012, 'arm9_ov012.bin', 0x0216911C, 'PK_WildBattleCallSetup')]
 # the battle's trainer-line print (ov167 0x021d0288, rewritten by the trainers patch: battle_trainer_msg): its call of
 # TrainerMsg_Load is found in those 68 bytes and redirected to PK_TrainerMsgLoad
 BTL_TRAINER_MSG, BTL_TRAINER_MSG_END, TRAINERMSG_LOAD = 0x021D0288, 0x021D0288 + 68, 0x020305D8

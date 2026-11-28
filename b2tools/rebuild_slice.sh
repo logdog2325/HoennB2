@@ -24,7 +24,7 @@ mkdir -p work/java && javac -cp "$CP" -d work/java b2tools/java/*.java   # ToNsb
 for T in littleroot oldale truck_ext petalburg rustboro dewford slateport mauville verdanturf fallarbor lavaridge fortree lilycove mossdeep pacifidlog routes evergrande standalone polish; do
   (cd b2tools && python3 models_$T.py ../work/buildings/$T > /dev/null)
   for d in work/buildings/$T/*.dae; do echo "$d ${d%.dae}.nsbmd"; done > work/buildings/$T/batch.txt
-  java -Djava.awt.headless=true -cp "$CP" ToNsbmd --batch work/buildings/$T/batch.txt work/buildings/$T/palettes.txt > /dev/null
+  java -Djava.awt.headless=true -cp "$CP" ToNsbmd --quads --batch work/buildings/$T/batch.txt work/buildings/$T/palettes.txt > /dev/null
 done
 (cd converter && python3 allocate_zones.py > /dev/null && python3 allocate_interiors.py > /dev/null && for m in $(python3 -c "import json; print(' '.join(json.load(open('../data/hoenn_zones.json'))['maps']))"); do python3 plan_map.py ../external/pokeruby $m > /dev/null; done)
 (cd b2tools && python3 world.py > $REPORT) && head -1 $REPORT
@@ -80,7 +80,10 @@ fi
 # change); fix with the room's generator, or `python3 b2tools/check_exits.py --fix` for rooms made by hand
 (HOENN_VERSION=$RV python3 b2tools/check_exits.py $HOENN_WORLD_DIR | head -40) || true
 for d in $WD/cells/*/; do echo "${d}terrain.dae ${d}terrain.nsbmd"; done > $WD/batch.txt
-java -Djava.awt.headless=true -cp "$CP" ToNsbmd --batch $WD/batch.txt $WD/palettes.txt > /dev/null
+# --quads (polylimit 2026-11-27): flat triangle pairs as DS quads, in the cells and (above) the town buildings: the DS keeps
+# 2048 polygons a frame and Fortree's busiest views filled them with the map, so the people vanished on a DS
+# (notes/WORLD.md "The DS's 2048 polygons"); the same surfaces, fewer polygons
+java -Djava.awt.headless=true -cp "$CP" ToNsbmd --quads --batch $WD/batch.txt $WD/palettes.txt > /dev/null
 # report: outdoor glitch checks over the built world, every frame (the connected world, each warp-only group incl. the
 # event islands when HOENN_STANDALONE builds them, the other layouts): b2tools/outdoor_check.py, notes/WORLD.md "Outdoor
 # checks". Open findings are listed, by-design ones only counted. OUTDOOR_CHECK_KINDS=...,layer,view adds the slow

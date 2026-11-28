@@ -98,6 +98,7 @@ L_PYT_BattleSilver:
     SystemMsg PYL_TOP_RECEIVED_SYMBOL, 2
     MEWait
     LastKeyWait
+    h_closemessage                              // (the symbol's system window before Brandon's balloon: one window)
     fr_symbol_give FRONTIER_FACILITY_PYRAMID, 0
     h_msgbox_actor PYL_TOP_NEXT_MEETING, PYT_BRANDON
     h_closemessage
@@ -128,6 +129,7 @@ L_PYT_BattleGold:
     SystemMsg PYL_TOP_GOLDEN, 2
     MEWait
     LastKeyWait
+    h_closemessage                              // (the symbol's system window before Brandon's balloon: one window)
     fr_symbol_give FRONTIER_FACILITY_PYRAMID, 1
     h_msgbox_actor PYL_TOP_FAREWELL, PYT_BRANDON
     h_closemessage
@@ -196,6 +198,7 @@ L_PYT_Rest:
     PlayerGetGPos PY_T1, PY_T2
     EmPyr PY_T1, PY_REST_POS, PY_T2
     EmPyr PY_T3, PY_SYNC
+    h_closemessage                              // (the question's system window first: see the floor's L_PYF_Rest)
     fr_rest_and_quit PY_LOBBY_ZONE, 7 + PY_LOBBY_OX, 13 + PY_LOBBY_OZ, 0, PYL_TOP_SAVING, PY_PLAYER
 L_PYT_Retire:
     SystemMsg PYL_TOP_CONFIRM_RETIRE, 2

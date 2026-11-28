@@ -47,6 +47,10 @@ typedef int s32;
 #define PokeParty_GetPkmRawSize    FN(u32 (*)(void), 0x0201c2c8)
 #define PokeParty_RemovePkm        FN(u32 (*)(void *, u32), 0x0201fda8)
 #define GFL_HeapAllocate           FN(void *(*)(u32, u32, u32, u32, u32), 0x0203a1fc)
+/* GFL_HeapAllocate's 4th argument is the block's debug file name: Black 2 copies it (GFL_HeapSetBlockDebugInfo), so it
+ * must point at readable bytes. NULL reads address 0, a Data Abort on real DS hardware (Discord 2026-11-27, the
+ * Palace on a 2DS; emulators read it silently). An empty name on the stack (position-independent safe). */
+#define HEAP_NO_NAME ((u32)(char[4]){0})
 #define GFL_HeapFree               FN(void (*)(void *), 0x0203a24c)
 #define GFL_ArcSysReadRange        FN(void (*)(void *, u32, u32, u32, u32), 0x0204a940)
 #define GFL_StrBufLoadString       FN(void (*)(void *, const u16 *), 0x02048614)
@@ -55,6 +59,7 @@ typedef int s32;
 #define GFL_MsgDataFree            FN(void (*)(void *), 0x020487d4)
 #define GFL_MsgDataLoadStrbuf      FN(void (*)(void *, u32, void *), 0x02048838)
 #define BtlSetup_SetFlag           FN(void (*)(void *, u32), 0x02017d18)
+#define setLevel                   FN(void (*)(void *, u32), 0x0201ef2c)          /* poke_tool.c: the level's EXP, RecalcStats */
 #define BagSave_AddItem            FN(u32 (*)(void *, u32, u32, u32), 0x02008268)
 #define BagSave_CheckAvailItemSpace FN(u32 (*)(void *, u32, u32, u32), 0x02008238)
 #define EventScriptCall_Create     FN(void *(*)(void *, u32, void *, u32), 0x0215366c)
@@ -84,6 +89,7 @@ typedef int s32;
 #define P_IS_EGG  0x4c
 #define P_LEVEL   0x9e
 #define P_HP      0xa0
+#define P_MAX_HP  0xa1
 #define A_STENCH 1
 #define A_ILLUMINATE 35
 #define A_INTIMIDATE 22
@@ -574,7 +580,7 @@ static u32 fixed_iv(u32 t) {                                       /* GetFrontie
 }
 static void make_mon(void *party, u32 heap, u32 species, u32 level, u32 iv, u32 nature, const u16 *moves, u32 item,
                      const u8 *evs) {
-    void *pkm = GFL_HeapAllocate(heap, PokeParty_GetPkmRawSize(), 1, 0, 0);
+    void *pkm = GFL_HeapAllocate(heap, PokeParty_GetPkmRawSize(), 1, HEAP_NO_NAME, 0);
     u32 j, happy = 255, ivs = iv | iv << 5 | iv << 10 | iv << 15 | iv << 20 | iv << 25;
     PokeParty_CreatePkm(pkm, species, level, 0, 0xFFFFFFFF, ivs, GFL_RandomLC(0), 0);
     PokeParty_SetParam(pkm, P_ITEM, item);
@@ -628,11 +634,28 @@ static u32 brain_party(u16 *r) {                                   /* GetFronter
     if (n < 2) return n;
     return w == kBrainStreak[0] ? 0 : 1;
 }
+/* Lv. 50 with Pokémon above it (user 2026-11-27, notes/FRONTIER.md 2.4): the battle's copies above Lv. 50 battle at
+ * Lv. 50 with their HP scaled to the Lv. 50 maximum, as frontier_pike.c pk_cap50 (the same hp_scale: keep them alike);
+ * emerald_mech's EM_PartyCopyBack gives the real Pokémon back only the carried state, never a level or EXP */
+static u32 hp_scale(u32 hp, u32 from, u32 to) {   /* hp of max `from` at max `to`: nearest, 0 only for 0, at most `to` */
+    u32 h;
+    if (!hp || !from) return 0;
+    h = udiv(hp * to + from / 2, from);
+    return h < 1 ? 1 : h > to ? to : h;
+}
 void PY_LoadParty(u8 *eng, void *setup, void *gd) {               /* after Black 2's: only the challenge's three */
-    void *party;
+    void *party; u32 i;
     if (!in_challenge(rec(gd))) return;
     party = *(void **)((u8 *)setup + 36);
     while (PokeParty_GetPkmCount(party) > 3) PokeParty_RemovePkm(party, PokeParty_GetPkmCount(party) - 1);
+    if (lvl(rec(gd))) return;
+    for (i = 0; i < PokeParty_GetPkmCount(party); i++) {           /* Lv. 50: above it, at 50 */
+        void *pkm = PokeParty_GetPkm(party, i); u32 hp, max;
+        if (!pget(pkm, P_SPECIES) || pget(pkm, P_IS_EGG) || pget(pkm, P_LEVEL) <= 50) continue;
+        hp = pget(pkm, P_HP); max = pget(pkm, P_MAX_HP);
+        setLevel(pkm, 50);
+        PokeParty_SetParam(pkm, P_HP, hp_scale(hp, max, pget(pkm, P_MAX_HP)));
+    }
 }
 void PY_LoadTrainer(u8 *eng, void *setup, void *gd, u32 client, void **pparty, u32 id, u32 heap) {
     u16 *r = rec(gd); PySave *s = sv(gd); u32 *tbs; TrainerRec tr; u32 t, i;
@@ -746,13 +769,12 @@ enum { PY_INIT, PY_SEED, PY_SETUP, PY_START_X, PY_START_Z, PY_SLOT_KIND, PY_TRAI
 #define PYF_RECORD 1
 #define PYF_FLOOR 2
 
-static u32 eligible(void *gd, u32 l) {                            /* CheckPartyIneligibility, the Pyramid's: no held item */
-    void *party = GameData_GetParty(gd); u32 n = PokeParty_GetPkmCount(party), i, j, k = 0; u16 sp[6];
-    for (i = 0; i < n; i++) {
+static u32 eligible(void *gd) {                                   /* CheckPartyIneligibility, the Pyramid's: no held item; */
+    void *party = GameData_GetParty(gd); u32 n = PokeParty_GetPkmCount(party), i, j, k = 0; u16 sp[6];   /* any level */
+    for (i = 0; i < n; i++) {                                       /* (Lv. 50 battles above it at 50: PY_LoadParty) */
         void *pkm = PokeParty_GetPkm(party, i); u32 s = pget(pkm, P_SPECIES);
         u16 ban;
         if (!s || pget(pkm, P_IS_EGG) || pget(pkm, P_ITEM)) continue;
-        if (l == 0 && pget(pkm, P_LEVEL) > 50) continue;
         for (j = 0; j < PY_N_BANNED; j++) { rd(&ban, PY_DAT, PY_OFF_BANNED + 2 * j, 2); if (ban == s) break; }
         if (j < PY_N_BANNED) continue;
         for (j = 0; j < k && sp[j] != s; j++) ;
@@ -874,7 +896,7 @@ u32 PY_Cmd(u8 *eng, void *vm, void *env) {
         for (i = 0; i < 3 && i < n; i++) PokeParty_SetParam(PokeParty_GetPkm(party, i), P_ITEM, 0);
         *var = 0;
         break; }
-    case PY_ELIGIBLE: *var = (u16)eligible(gd, a & 1); break;
+    case PY_ELIGIBLE: *var = (u16)eligible(gd); break;
     case PY_PICKS_HOLD:                                             /* a pick holds an item (Emerald's lobby refuses it) */
         *var = 0;
         for (i = 0; i < 3; i++) {

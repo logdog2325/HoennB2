@@ -32,7 +32,8 @@ map's sign lands in another zone (none now).
 
 ## Limits to check as Hoenn grows (RESEARCH_WORLD.md)
 Matrix ≤ 900 cells; each chunk ≤ 110,600 B; zones < 615; ≤ 128 models in the building pack; map + building
-textures of the area ≤ ~200 KB (measure VRAM at 0x02141a54).
+textures of the area ≤ ~200 KB (measure VRAM at 0x02141a54). On screen: ≤ 2048 polygons and 6144 vertices a frame,
+the map first, the people last (see "The DS's 2048 polygons a frame" below; work/agents/polylimit/tools/pl.py).
 
 ## World fixes (world_fixes agent, 2026-10-06)
 Tags: **[code]** decomp, **[bytes]** dump/built files, **[test]** DeSmuME (proofs: screenshots/world_fixes/).
@@ -656,3 +657,129 @@ ROMs with the Littleroot test-warp kit, after = the v16.6 + patch builds), rende
 - Left: in the mouths whose rock beside the door's upper row was already at tier 1 (Route 111, Route 120, Lilycove's
   cove), world.py's ground still covers that tile's cut half: a small light square in the opening's top corners
   (previously hidden behind the 9d blocks; world.py's ground is not cut for cave_mouth's opening).
+
+## The DS's 2048 polygons a frame (polylimit, 2026-11-27)
+
+Report (Discord, Emerald v4.0 on a modded 2DS): in Fortree, with the camera on the green-roofed tree house south-east of
+the Center, every person, the player too, vanished; a tile or two further on they came back.
+- **Cause** [test][code]: the DS geometry engine keeps at most 2048 polygons and 6144 vertices a frame (polygon / vertex
+  RAM); what comes after is dropped (melonDS does the same; DeSmuME keeps everything, so our tests never showed it).
+  Only what survives clipping to the view and the facing cull is stored. The field draws the map chunks and their
+  buildings first (FieldG3D_RenderFieldmap, both passes), then effects, then the people's billboards
+  (BlActSys_Draw, fieldmap.c FieldRenderPhase2_Fieldmap), so the people go first. Fortree's map alone, in view:
+  2,047 polygons at (377, 69) (the video's no-people view; people visible at (377, 71): 1,988), 2,230 at the tree
+  house's door (380, 74), where even the last chunk's terrain and buildings lose polygons. Vertices stayed under 6,144
+  (5,739 at worst): polygons are the limit. Not new in v4.0: v3.2 measured the same (2,051 / 2,075 / 1,996 / 2,228
+  at the same tiles); chunk_stream, zone_keep_people, the moved lines and the doors don't change it.
+- **Why so many**: dae.py writes every quad as two triangles and CTRMap's writer keeps them (triangles and triangle
+  strips: each triangle is a DS polygon). Black 2's own maps are drawn with quads. Fortree's cells hold ~3,350
+  triangles each (trees, decks, the ground), the most of any town after Lilycove's (17, 4).
+- **Fix**: ToNsbmd --quads (b2tools/java/ToNsbmd.java quadify): two triangles in a row of one material that share a
+  diagonal, lie in one plane, make a convex quad and carry one affine texture / colour / normal mapping are written as
+  one DS quad. rebuild_slice.sh uses it for every world cell and the town building models, not rooms, caves or
+  objects (agent_build*.sh / ship_hideouts_build.sh still write triangles: their test ROMs show the old counts). The
+  .dae files, and so every checker that reads them, are unchanged. World cells (Emerald): 1,085,518 -> 698,182
+  polygons (-36%), 2,852,048 -> 2,290,004 vertices (-20%), 777 of 786 models smaller; the 9 a little bigger
+  (Lilycove (17, 4) + its season chunks 96,816 -> 98,864 B, Sky Pillar's top, Navel Rock's top: strip-heavy) all fit
+  the chunk buffer (worst 108,796 of 110,600 B). world.py
+  chunk_bytes converts with --quads and counts the bigger of the two sizes (ToNsbmd prints the size as triangles), so
+  chunk_fit decides as before in every cell and the quad chunk always fits (with a work/java compiled before --quads
+  it measures the plain model). Town buildings: 450,288 -> 355,760 B, 8,555 -> 4,519 polygons; pack 0 381,772 ->
+  304,108 B in the measurement clone (more field heap left).
+- **Measured** (headless DeSmuME, work/agents/polylimit/tools/pl.py): after each drawn frame the clipper list of
+  libdesmume (`_clipper`: count, CPoly array 0x290 B each) gives the polygons left after clipping; the ones the
+  material's POLYGON_ATTR bits 6/7 cull by screen winding are dropped and vertices counted as the DS stores them
+  (clipped polygons their clipped vertices, strips sharing). Exec hooks at the field's draw calls (gfx3d_GetNumPolys)
+  tell terrain, buildings, effects and people apart. DeSmuME's RAM_COUNT (0x04000604) can't be used: it counts every
+  polygon submitted, on screen or not (~9,000-10,000 a frame in Fortree, 12 bits wrapping). The walked Fortree grid
+  and the video agree (no people at 2,047+, people at 1,988). `pl.py sweep ZONE WARP TAG 2 4` puts the player on every
+  2nd land / 4th water tile of the zone's matrix in RAM (test setup: grid + world position with the ground height from
+  the ROM's collision; 72 of 73 Fortree tiles gave the walked count exactly, the 73rd a stair), `tools/report.py`
+  lists each place's worst spot. Base state: release_kit/mk_boot.py on the same ROM; `tools/run.sh VER ...`.
+- **Every town and route** (worst camera spot, polygons before the people, margin to 2048; seasons off; autumn adds
+  6-14 in Fortree):
+
+  Emerald v4.0, the main matrix (10,390 spots: every 2nd land tile, every 4th water tile), then the same ROM with
+  every world cell and pack-0 model converted with --quads (a measurement clone; Lilycove's (17, 4) and its season
+  chunks stayed triangles there, too big for their old place in the ROM, so its after-figure is an upper bound):
+
+  | place | worst spot | polygons (margin) | vertices (margin) | polygons, quads | vertices, quads | spots over 2048 |
+  |---|---|---|---|---|---|---|
+  | FortreeCity | (380, 74) | 2230 (-182) | 5739 (+405) | 1466 (+582) | 4720 (+1424) | 4 |
+  | Route112 | (218, 118) | 2069 (-21) | 5823 (+321) | 1408 (+640) | 4672 (+1472) | 1 |
+  | FallarborTown | (140, 72) | 1882 (+166) | 4526 (+1618) | 1206 (+842) | 3866 (+2278) | 0 |
+  | LilycoveCity | (558, 140) | 1864 (+184) | 4585 (+1559) | 1706 (+342) | 4247 (+1897) | 0 |
+  | Route114 | (110, 72) | 1858 (+190) | 4776 (+1368) | 1321 (+727) | 4185 (+1959) | 0 |
+  | OldaleTown | (178, 312) | 1783 (+265) | 4225 (+1919) | 1246 (+802) | 3841 (+2303) | 0 |
+  | EverGrandeCity | (818, 304) | 1637 (+411) | 4509 (+1635) | 1189 (+859) | 3720 (+2424) | 0 |
+  | Route119 | (354, 84) | 1521 (+527) | 4269 (+1875) | 969 (+1079) | 3339 (+2805) | 0 |
+  | MossdeepCity | (732, 178) | 1505 (+543) | 4551 (+1593) | 1113 (+935) | 3782 (+2362) | 0 |
+  | Route113 | (148, 70) | 1472 (+576) | 3507 (+2637) | 925 (+1123) | 2944 (+3200) | 0 |
+  | Route120 | (424, 98) | 1435 (+613) | 3455 (+2689) | 855 (+1193) | 2909 (+3235) | 0 |
+
+  Every other town and route of the main matrix was under 1,400 before the fix (Littleroot 506 the lowest town).
+  Sapphire/Ruby v21.0 (Ruby shares Sapphire's world), the same way (the quad clone measured in boxes round these places;
+  each worst spot re-measured settled, 150 frames after the move):
+
+  | place | worst spot | polygons (margin) | vertices (margin) | polygons, quads | vertices, quads |
+  |---|---|---|---|---|---|
+  | FortreeCity | (380, 74) | 2230 (-182) | 5739 (+405) | 1465 (+583) | 4716 (+1428) |
+  | Route112 | (218, 118) | 2080 (-32) | 5839 (+305) | 1417 (+631) | 4699 (+1445) |
+  | FallarborTown | (140, 72) | 1890 (+158) | 4562 (+1582) | 1214 (+834) | 3894 (+2250) |
+  | Route114 | (110, 74) | 1884 (+164) | 4784 (+1360) | 1348 (+700) | 4239 (+1905) |
+  | LilycoveCity | (558, 140) | 1864 (+184) | 4585 (+1559) | 1705 (+343) | 4243 (+1901) |
+  | OldaleTown | (178, 312) | 1783 (+265) | 4225 (+1919) | 1245 (+803) | 3837 (+2307) |
+  | EverGrandeCity | (818, 304) | 1637 (+411) | 4509 (+1635) | 1188 (+860) | 3716 (+2428) |
+  | MossdeepCity | (730, 198) | 1610 (+438) | 4812 (+1332) | 1238 (+810) | 4093 (+2051) |
+  | Route119 | (354, 84) | 1531 (+517) | 4282 (+1862) | 973 (+1075) | 3346 (+2798) |
+  | Route113 | (148, 70) | 1486 (+562) | 3561 (+2583) | 934 (+1114) | 2978 (+3166) |
+  | Route120 | (424, 98) | 1344 (+704) | 3107 (+3037) | 720 (+1328) | 2291 (+3853) |
+
+  (The S/R sweep's 1,856 at Route 120 (412, 76) was a frame taken while the camera still caught up after the jump:
+  587 settled.) Warp-only outdoor maps (`tools/standalone.sh`: warp 0 of each, then the same sweep), Emerald / S/R,
+  polygons before -> with quads: Mt. Chimney 1871 -> 1394 (both), Sootopolis 1776 -> 1430 / 1789 -> 1443, Mt. Pyre
+  outside 1636 -> 1370, Safari Zone 1622 -> 1156 / 1429 -> 1091, Battle Frontier / Battle Tower outside 1209 -> 886 /
+  1482 -> 1180, Birth Island 1445 -> 1062, Faraway Island 1440 -> 992, Mt. Pyre summit 1393 -> 1119, Jagged Pass 1294
+  -> 1004 / 1196 -> 922, the rest under 1,100.
+- **Sky Pillar's top** (Emerald's Rayquaza awakening, S/R's Rayquaza; Navel Rock's top the same way): 3,976 polygons /
+  7,418 vertices in Emerald at (40, 36), 3,444 / 6,598 in S/R at (42, 38), both limits, so on a DS the summit's far
+  part, the player and Rayquaza vanished. Its floor (C12_tile02, ~4,900 triangles in 3 cells) was cut into slivers:
+  world.py's void cut (build_cell, "nothing is drawn over a void tile") cut every triangle whose box *touched* a void
+  tile on the tile grid, and ground_heights' rectangles end on the holes' edges, so each rectangle was sliced on every
+  tile it spanned (strips 2-16 units wide), its under-floor copy too. Fix (world.py, polylimit 2026-11-27): a flat
+  triangle whose box covers no void tile (its rim not counted) stays whole; the rest is cut as before. Only the maps
+  with void tiles change (Sky Pillar's top and its CLEAN layout, Navel Rock's top): the cells' flat area per material
+  and height is identical (to 0.0 units²), the sloped / vertical faces the same surfaces (Emerald's (1, 1): one
+  cliff material in 12 pieces instead of 20, same area), the under-floor still under the whole floor, and the
+  T-junctions among the floor's flat polygons (what opens cracks; terrain/tjunction.py count) 45 before and after in
+  both worlds. Triangles: Emerald (0, 1) 1882 -> 639, (1, 0) 1268 -> 36, (1, 1) 3080 -> 257, CLEAN layout 902 / 1272
+  / 3262 -> 402 / 40 / 417; S/R 2065 / 1478 / 3004 -> 810 / 26 / 508; Navel Rock's top 894 -> 399. Every other
+  cell of both worlds rebuilds byte for byte. Measured every tile (step 1) with quads on clones: Emerald 424 (the
+  CLEAN layout, which a new game shows) / 458 (the cracked one) polygons, 1,433 vertices at most; Sapphire and Ruby
+  544 / 1,564 (Ruby's summit chunks are Sapphire's, byte for byte); Navel Rock's top 265. Shots of seven views of
+  the scene (the stairs up, the walk to Rayquaza, beside him) before / after: the same picture (~1% of pixels: texel
+  rounding and the rock cards' blended edges, no line or gap).
+- **Caves, rooms, Gyms and the other maps** [test]: tools/bound.py adds up every polygon a zone could ever show (all
+  its matrix's chunks + every placed model of its area's pack, from the ROM) for every Hoenn zone: 440 Emerald, 361
+  Sapphire, 361 Ruby. Under 1,800 there means it can't reach it: every Gym, Center, Mart, house and nearly every room.
+  The 61 / 44 / 43 zones bounded at 1,800 or more were swept like the routes (tools/standalone.sh with their zone
+  lists, Ruby only where its chunks differ from Sapphire's: Seafloor Cavern Room 9, Magma Hideout B1F / B2F). Worst
+  before the fix, none over 1,800 but the outdoor maps above: the deep-water map Underwater2 1,439, Shoal Cave
+  inner room 1,289, Victory Road 1F 1,221 / B1F 1,219, Meteor Falls 1F 1,017, Seafloor Cavern Room 9 836 (Ruby 832),
+  Magma Hideout B2F (Ruby) 791, Slateport Contest Hall 598.
+- **Over 1,800 before the fix, all three versions**: Fortree 2,230, Route 112 2,069-2,080, Fallarbor 1,882-1,890,
+  Route 114 1,858-1,884, Mt. Chimney 1,871, Lilycove 1,864, Sky Pillar's top 3,444-3,976. With the fix none is over
+  1,710 (Lilycove's upper bound); the main matrix's worst after the fix: Lilycove ~1,705, Fortree 1,466, Route 112
+  1,408-1,417.
+
+  The people, follower, shadows and effects drawn after the map took at most ~45 polygons in the sweeps (20 people
+  billboards); a map at 2,000+ leaves none, a map under ~1,850 is safe.
+- **Same picture** [test]: top-screen shots of 14 spots (Fortree, Route 112, Fallarbor, Lilycove, Route 114, Oldale,
+  Ever Grande, Route 119, Route 124, Slateport ...) on v4.0 and on the quad clone, same state and frames: no
+  surface added, lost or moved; the differences are single texels and edge pixels (the DS fills a quad's spans, not two
+  triangles'), the water's animation phase and wandering people. One corner crack pixel of Ever Grande's cliff is gone
+  (no diagonal any more). The clone: work/agents/polylimit/tools/patch_clone.py writes each converted chunk (+ the
+  fog flag and first-vertex fix the build applies; the v4.0 chunks rebuild byte for byte this way) and pack 0 into an
+  APFS clone of the release ROM in place, zero padded, so the base states still load.
+- **To re-measure a build**: mk_boot.py on it, then `tools/run.sh <ver> sweep 16 13 main 2 4` (the main matrix, ~35
+  min) and `tools/standalone.sh <ver>` (warp-only maps), `tools/report.py out/<ver>_main.jsonl <world.json>`.

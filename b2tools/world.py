@@ -452,10 +452,19 @@ def build_cell(m_name, cx, cz, world, trees, cfg_maps):
                     nxt += pieces
                 out = nxt
             return out
+        def area_tiles(xs, zs):                       # the tiles a flat triangle's box covers (its rim not counted)
+            return [(a, b) for a in range(int((min(xs) + 0.01) // 16), int((max(xs) - 0.01) // 16) + 1)
+                    for b in range(int((min(zs) + 0.01) // 16), int((max(zs) - 0.01) // 16) + 1)]
         for mat in list(m.tris):
             keep = []
             for t in m.tris[mat]:
                 xs = [v[0] + 256 for v in t]; zs = [v[2] + 256 for v in t]
+                # (polylimit 2026-11-27) a flat triangle over no void tile stays whole: the ground's rectangles end on
+                # the holes' edges and were cut into slivers on every tile they spanned (Sky Pillar's top: ~4,900
+                # floor triangles in 3 cells, over the DS's 2048 polygons a frame; notes/WORLD.md)
+                if max(v[1] for v in t) - min(v[1] for v in t) < 0.01 and \
+                        not any((X + a, Z + b) in VOID for a, b in area_tiles(xs, zs)):
+                    keep.append(t); continue
                 touch = any((X + a, Z + b) in VOID for a in range(int(min(xs) // 16), int(max(xs) // 16) + 1)
                             for b in range(int(min(zs) // 16), int(max(zs) // 16) + 1))
                 if not touch: keep.append(t); continue
@@ -1257,18 +1266,25 @@ def chunk_bytes(d, model='terrain.dae'):
     """(bridges 2026-10-18) The size of cell directory d's chunk as patches/hoenn_world.py packs it ('WB'/'GC' container:
     20 + model + collision layers + placements, as outdoor_check.py check_size), its model converted here with ToNsbmd
     (rebuild_slice.sh converts every cell again later: the same bytes). None when Java or ToNsbmd is not there.
-    model: another model file of d (season_variants: a season's chunk, its .nsbmd next to it)."""
+    model: another model file of d (season_variants: a season's chunk, its .nsbmd next to it).
+    (polylimit 2026-11-27) Converted with --quads as rebuild_slice.sh converts it (flat triangle pairs as DS quads: the
+    DS keeps 2048 polygons a frame, notes/WORLD.md "The DS's 2048 polygons"); a few strip-heavy cells are a little
+    bigger as quads, so the bigger of the two sizes counts: chunk_fit decides as with triangles and the quads fit."""
     import subprocess
     dae, out = os.path.join(d, model), os.path.join(d, model[:-4] + '.nsbmd')
     pal = os.path.join(OUT, 'palettes.txt')
     write_palettes(pal)
     cp = ':'.join(os.path.join(ROOT, p) for p in ('work/java', 'tools/CTRMap.jar', 'tools/ctrmap-plugins/CTRMapV-1.4.1.jar'))
     try:
-        r = subprocess.run(['java', '-Djava.awt.headless=true', '-cp', cp, 'ToNsbmd', dae, out, pal], capture_output=True)
+        r = subprocess.run(['java', '-Djava.awt.headless=true', '-cp', cp, 'ToNsbmd', '--quads', dae, out, pal], capture_output=True)
+        if r.returncode:                    # (a work/java compiled before --quads: the plain model, as that build writes it)
+            r = subprocess.run(['java', '-Djava.awt.headless=true', '-cp', cp, 'ToNsbmd', dae, out, pal], capture_output=True)
     except OSError:
         return None
     if r.returncode or not os.path.exists(out): return None
-    n = 20 + os.path.getsize(out) + sum(os.path.getsize(os.path.join(d, f)) for f in ('collision.per', 'placements.bin'))
+    import re
+    tri = re.search(rb'\((\d+) bytes as triangles\)', r.stdout)
+    n = 20 + max(os.path.getsize(out), int(tri.group(1)) if tri else 0) + sum(os.path.getsize(os.path.join(d, f)) for f in ('collision.per', 'placements.bin'))
     if os.path.exists(os.path.join(d, 'collision1.per')): n += 4 + os.path.getsize(os.path.join(d, 'collision1.per'))
     return n
 

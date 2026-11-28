@@ -19,8 +19,16 @@ apply_code (all same-size edits; addresses from the decomp's b2_us symbols, chec
     constant 4 at all three call sites: SetupTrialHouseBattle 0x02162010 / 0x02162030 / 0x0216204c) becomes a `bl` to a
     helper in ov033 that sets r0 = 4 and r2 = the level; `movs r2, #50` becomes a nop.
   - SetupTrialHouseBattle 0x02162006 `movs r3, #50` (RestrictPlayerParty's level: every chosen Pokémon set to exactly 50)
-    -> 0 (RestrictPlayerParty skips the level when it is 0): the player's Pokémon battle at their own levels, as in
-    Sapphire (the Lv. 50 room only takes Pokémon of Level 50 or less, below).
+    -> 0 in Emerald (RestrictPlayerParty skips the level when it is 0; frontier_palace_arena's PA_TowerSetup caps the
+    battle copies). Sapphire / Ruby (user 2026-11-27: the Lv. 50 room takes Pokémon above 50 and battles them at 50,
+    like Emerald's, battle copies only): 0x02162006-0x02162009 (`movs r3, #50; movs r4, #50`) -> `bl` a helper in
+    ov033 (below: r3 = 50 + 10 x play mode, r4 = 50 as before; mode 0 = 50, mode 5 = 100), and RestrictPlayerParty
+    0x02162364 `beq` (skip setLevel when the level is the cap) -> `bhs` (skip it when the level is the cap or lower): a
+    Pokémon above the cap battles at it, one at or below keeps its level (Sapphire's own levels in both rooms; the
+    Lv. 100 room's cap 100 changes nothing). RestrictPlayerParty writes setup->party[0], the battle's copies; the
+    battle type is 2 (BtlSetup_PostProcessTrialHouse), which ov166 never copies back: the party keeps its levels and
+    EXP. Its other caller (SetupInfinityDungeonBattle, level 0) and SetupTrialHouseBattle's (the Trial House, which
+    Hoenn never reaches) are unaffected.
   - func_ov012_02162828 (the trainer's IVs by trainer id, its only caller func_ov012_02162864 0x02162884): Sapphire's
     FillBattleTowerTrainerParty fixed IVs by trainer k = id mod 100: k < 20: 6, < 30: 9, < 40: 12, < 50: 15, < 60: 18,
     < 70: 21, else 31.
@@ -29,15 +37,17 @@ apply_code (all same-size edits; addresses from the decomp's b2_us symbols, chec
     personality: the sets' .nature is never read); the stats are recalculated as SetNature did.
   - func_ov012_02165f70 (script command 300, the party list) 0x02165fd4 `movs r0, #20; str r0, [sp, #4]` (the
     regulation of play modes 0/4/5) -> `bl` a helper in ov033 (below): mode 0 takes REG_LV50 (arc 106 file 38, written
-    here: Black 2's regulation 20 with level mode 2 = "Level 50 or less", func_0201f09c; Emerald keeps 20's mode 3, the
-    cap, since 2026-11-25: frontier_palace_arena.py lowers its battle copies to 50), the others 20 (level mode 3:
-    no level check = Sapphire's Lv. 100 room). ov033 is loaded whenever the field is (ov036 FieldRoutine_Open).
+    here: Black 2's regulation 20, whose level mode 3 is the cap: any level may be picked, func_0201f09c; level mode 2,
+    "Level 50 or less", until Emerald's 2026-11-25 and Sapphire / Ruby's 2026-11-27 choices: the battle copies above 50
+    battle at 50, above), the others 20 (level mode 3: no level check = Sapphire's Lv. 100 room). ov033 is loaded
+    whenever the field is (ov036 FieldRoutine_Open).
   ov033
   - func_ov033_0217c11c (0x148 bytes: the trainer of each of the seven battles, called by func_ov033_0217b9dc with the
     sets won in this streak, the battle 0-6 and the play mode; r4-r7 preserved): Sapphire's ChooseNextBattleTowerTrainer:
     challenge c = sets won + 1; c <= 7: battles 1-6 one of trainers (c-1)*10 + 0..19 ((rand & 0xFF) * 5 >> 6), battle 7
     one of (c-1)*10 + 20..29 ((rand & 0xFF) * 5 >> 7); c >= 8: one of 70..99 ((rand & 0xFF) * 30 >> 8); + 100 in play mode
-    5. Black 2's caller keeps the seven different. The regulation helper follows it in the freed bytes.
+    5. Black 2's caller keeps the seven different. The regulation helper follows it in the freed bytes (and in
+    Sapphire / Ruby, after the sprite table, the player's level helper of SetupTrialHouseBattle).
   - func_ov033_0217bca0 (command 308, the opponent's field sprite: tail call `ldr r3, =func_ov012_02162b38; bx r3` with
     the trainer's class): its literal (0x0217bcb0) -> a lookup in the freed bytes with the tower's own {class, sprite}
     pairs (data/battle_tower.json "sprite": Sapphire's OBJ_EVENT_GFX via data/sprite_map.json) for the classes whose
@@ -65,6 +75,8 @@ RAND = 0x0217c328                               # randFFFFFFFFdivFFFF (bsubway_s
 IV_FUNC, IV_FUNC_SIZE = 0x02162828, 0x3c
 SET_NATURE_CALL, SET_NATURE, RECALC_STATS = 0x0216274a, 0x0201d5e0, 0x0201d5f4
 REG_CALL = 0x02165fd4
+PLAYER_LEVEL = 0x02162006                       # SetupTrialHouseBattle: `movs r3, #50; movs r4, #50` (RestrictPlayerParty)
+RESTRICT_SKIP = 0x02162364                      # RestrictPlayerParty: `beq` past setLevel when the level is the cap
 CLASS_SPRITE, CLASS_SPRITE_TABLE = 0x02162b38, 0x0216d9b4   # func_ov012_02162b38: class -> field sprite
 SPRITE_LIT = 0x0217bcb0                         # func_ov033_0217bca0's literal (`ldr r3, =0x02162b39; bx r3`)
 MODE_LV100 = 5                                  # play mode of the Lv. 100 room (Super Single Train)
@@ -124,9 +136,20 @@ def ov033_code():
     t.word('b2', CLASS_SPRITE | 1)
     t.word('tab', t.pc + 4)
     for c, s in pairs: t.h(c); t.h(s)
+    player_level = None
+    if _capped():                    # Sapphire / Ruby: called from SetupTrialHouseBattle 0x02162006 (r7 = play mode):
+        player_level = t.pc          # r3 = 50 + 10 x mode (RestrictPlayerParty's cap), r4 = 50 (Black 2's next line)
+        t.movs(4, 50); t.movs(3, 10); t.muls(3, 7); t.addi(3, 50); t.h(0x4770)
     blob = t.assemble()
     assert len(blob) <= TRAINER_CHOICE_SIZE, len(blob)
-    return blob + bytes.fromhex('c046') * ((TRAINER_CHOICE_SIZE - len(blob)) // 2), helper, level_helper, sprite
+    return (blob + bytes.fromhex('c046') * ((TRAINER_CHOICE_SIZE - len(blob)) // 2), helper, level_helper, sprite,
+            player_level)
+
+def _capped():
+    """Sapphire / Ruby: this patch caps the Lv. 50 room's battle copies (SetupTrialHouseBattle's RestrictPlayerParty);
+    Emerald: frontier_palace_arena's PA_TowerSetup does (user 2026-11-25 / 2026-11-27, notes/FRONTIER.md 2.4)."""
+    import version
+    return not version.is_emerald()
 
 def sprite_pairs():
     """(class, sprite) of the tower's trainer classes whose field sprite is not Black 2's own for that class (Black 2's
@@ -177,10 +200,14 @@ def apply_code(code):
     v12 = open(os.path.join(BUILD, 'arm9_ov012.bin'), 'rb').read()
     v33 = open(os.path.join(BUILD, 'arm9_ov033.bin'), 'rb').read()
     def orig(v, base, addr, n): return v[addr - base:addr - base + n]
-    choice, helper, level_helper, sprite = ov033_code()
+    choice, helper, level_helper, sprite, player_level = ov033_code()
     edits12 = [(BSUBWAY_ZONES + 2 * i, struct.pack('<H', 66 + i), struct.pack('<H', z)) for i, z in TOWER_PLUGIN_ZONES.items()]
+    if player_level:                 # Sapphire / Ruby: the Lv. 50 room's copies above 50 at 50, the others' own levels
+        edits12 += [(PLAYER_LEVEL, bytes.fromhex('32233224'), _bl(PLAYER_LEVEL, player_level)),
+                    (RESTRICT_SKIP, bytes.fromhex('03d0'), bytes.fromhex('03d2'))]          # beq -> bhs (same offset)
+    else:                            # Emerald: every Pokémon at its own level here (PA_TowerSetup caps the copies)
+        edits12 += [(PLAYER_LEVEL, bytes.fromhex('3223'), bytes.fromhex('0023'))]
     edits12 += [(0x02161fac, orig(v12, OV012_BASE, 0x02161fac, 16), opponent_level(level_helper)),
-                (0x02162006, bytes.fromhex('3223'), bytes.fromhex('0023')),
                 (IV_FUNC, orig(v12, OV012_BASE, IV_FUNC, IV_FUNC_SIZE), iv_func()),
                 (SET_NATURE_CALL, _bl(SET_NATURE_CALL, SET_NATURE), _bl(SET_NATURE_CALL, RECALC_STATS)),
                 (REG_CALL, bytes.fromhex('14200190'), _bl(REG_CALL, helper))]
@@ -197,7 +224,9 @@ def apply_code(code):
         if os.path.islink(path): os.unlink(path)
         open(path, 'wb').write(d)
     return (f'plugin 1 zones 75/76 -> {TOWER_PLUGIN_ZONES[9]}/{TOWER_PLUGIN_ZONES[10]}; opponents level 50 + 10 x mode; '
-            f'player keeps levels; Sapphire IVs, random natures, trainer choice; Lv. 50 regulation {REG_LV50} '
+            + (f'player\'s battle copies above 50 + 10 x mode at it (helper {player_level:#x}); ' if player_level else
+               'player keeps levels; ')
+            + f'Sapphire IVs, random natures, trainer choice; Lv. 50 regulation {REG_LV50} '
             f'(helper {helper:#x}); field sprites of {len(sprite_pairs())} classes (lookup {sprite:#x})')
 
 def set_record(m):
@@ -239,14 +268,12 @@ def apply(files):
     assert len(regs) == REG_LV50, len(regs)
     reg = bytearray(regs[REG_BASE])
     assert reg[4:6] == bytes([50, 3]), reg[:8].hex()
-    # Sapphire / Ruby: level mode 2, Level 50 or less, nothing scaled (func_0201f09c), as Sapphire's Lv. 50 room.
-    # Emerald (user 2026-11-25, notes/FRONTIER.md 2.4): Black 2's own mode 3, a cap: any level may be picked, and
-    # frontier_palace_arena's PA_TowerSetup lowers the battle's copies above Lv. 50 to 50 (the Subway's rule)
-    import version
-    cap = version.is_emerald()
-    reg[5] = 3 if cap else 2
+    # Black 2's own level mode 3, a cap: any level may be picked (func_0201f09c), and the battle's copies above Lv. 50
+    # battle at 50: Emerald (user 2026-11-25, notes/FRONTIER.md 2.4) by frontier_palace_arena's PA_TowerSetup,
+    # Sapphire / Ruby (user 2026-11-27) by RestrictPlayerParty's cap (apply_code). Until then S/R had mode 2, "Level 50
+    # or less", as Sapphire's Lv. 50 room.
+    reg[5] = 3
     regs.append(bytes(reg))
     narcio.save(files, 106, regs)
     return (f'arc 211: {len(bt["sets_50"])} + {len(bt["sets_100"])} sets; arc 212: {2 * len(bt["trainers"])} trainers '
-            f'(files 1-{2 * len(bt["trainers"])}); arc 106 file {REG_LV50} '
-            + ('(Lv. 50: any level, battles at 50)' if cap else '(Lv. 50 or less)'))
+            f'(files 1-{2 * len(bt["trainers"])}); arc 106 file {REG_LV50} (Lv. 50: any level, battles at 50)')

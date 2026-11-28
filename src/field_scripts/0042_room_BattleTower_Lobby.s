@@ -465,7 +465,14 @@ L_BTL_Challenge:                        // 1604FA
     ListMenuAdd 36, 65535, 2
     ListMenuShow
     h_goto_if_gt BT_T1, 1, L_BTL_Cancel
+#ifndef HOENN_EMERALD
+    WorkSet BT_T4, BT_T1                // (user 2026-11-27: both rooms take any level, the Lv. 50 room battles a
+    WorkSetConst BT_T1, 1               //  Pokémon above 50 at 50, b2tools/patches/battle_tower.py: the Lv. 100 room's
+#endif                                  //  check and "not eligible" lines, which name no level)
     VMCall Sub_BT_CheckParty            // CheckPartyBattleTowerBanlist (level type in BT_T1)
+#ifndef HOENN_EMERALD
+    WorkSet BT_T1, BT_T4                // (the room chosen)
+#endif
     h_goto_if_lt BT_T2, 3, L_BTL_Ineligible
     WorkSet VAR_BT_LEVEL_TYPE, BT_T1    // SetBattleTowerProperty 1 (battleTowerLevelType)
     bt_say 7                            // Please select the Pokémon you wish to enter.
@@ -473,7 +480,7 @@ L_BTL_Challenge:                        // 1604FA
     bt_mode BT_T1
     Plugin1_Cmd1001 0, BT_T1            // Black 2's Battle Subway work for this play mode (the streak goes on if
     BSubwayCmd_Tool 300, 0, 0, 0        // the score says so); ChooseBattleTowerPlayerParty: Black 2's party list
-    BSubwayCmd_Tool 301, 0, 0, BT_T1    // (3 Pokémon, regulation: Lv. 50 or less / any level), 1 = chosen
+    BSubwayCmd_Tool 301, 0, 0, BT_T1    // (3 Pokémon, regulation: any level in both rooms), 1 = chosen
     h_goto_if_eq BT_T1, 0, L_BTL_NotChosen
     h_yesno 5, BT_T1                    // Before entering a Battle Room, your progress must be saved. Is that okay?
     h_goto_if_no BT_T1, L_BTL_NotChosen

@@ -37,17 +37,13 @@ PYL_Attendant:
     fr_lobby_attendant FRONTIER_FACILITY_PYRAMID, FRONTIER_MODE_SINGLES, PYL_LOBBY_TB, L_PYL_Enter, 3, Sub_PYL_Pick, Sub_PYL_Unpick, Sub_PYL_OnSave
 
 // the pick: Emerald's lobby takes no Pokemon holding an item (CheckPartyIneligibility's Pyramid case, the party menu's
-// GetBattleEntryEligibility); FR_T0 = the level mode; FR_T1 = 1 picked, 0 not
+// GetBattleEntryEligibility); FR_T0 = the level mode; FR_T1 = 1 picked, 0 not. Any level in both modes (user
+// 2026-11-27: Lv. 50 battles a Pokemon above it at Lv. 50, frontier_pyramid.c PY_LoadParty), so the "not enough" line
+// is the Open Level one, which names no level (as fr_lobby_attendant's), and the pick screen has no level rule
 Sub_PYL_Pick:
     EmPyr PY_T0, PY_ELIGIBLE, FR_T0
     h_goto_if_ge PY_T0, 3, L_PYL_PickOk
     FrGet FR_GET_BANNED_NAMES | 1, FR_T3
-    WorkCmpConst FR_T0, FR_LVL_50
-    VMJumpIf CMP_NE, L_PYL_NotEnoughOpen
-    h_msgbox PYL_LOBBY_TB + FRT_NOT_ENOUGH_50
-    WorkSetConst FR_T1, 0
-    VMReturn
-L_PYL_NotEnoughOpen:
     h_msgbox PYL_LOBBY_TB + FRT_NOT_ENOUGH_OPEN
     WorkSetConst FR_T1, 0
     VMReturn
@@ -55,7 +51,7 @@ L_PYL_PickOk:
     h_msgbox PYL_LOBBY_TB + FRT_CHOOSE
     h_closemessage
 L_PYL_PickAgain:
-    fr_pick_party 3, L_PYL_PickCancel
+    fr_pick_party 3, L_PYL_PickCancel, 1
     EmPyr PY_T0, PY_PICKS_HOLD
     h_goto_if_eq PY_T0, 0, L_PYL_Picked
     h_msgbox_info PYL_LOBBY_CANT_PARTICIPATE

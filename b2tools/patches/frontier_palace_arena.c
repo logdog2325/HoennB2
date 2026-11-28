@@ -31,6 +31,10 @@ typedef unsigned long long u64;
 #define FN(type, addr) ((type)((addr) | 1))
 /* ---- arm9 */
 #define GFL_HeapAllocate           FN(void *(*)(u32, u32, u32, u32, u32), 0x0203a1fc)
+/* GFL_HeapAllocate's 4th argument is the block's debug file name: Black 2 copies it (GFL_HeapSetBlockDebugInfo), so it
+ * must point at readable bytes. NULL reads address 0, a Data Abort on real DS hardware (Discord 2026-11-27, the
+ * Palace on a 2DS; emulators read it silently). An empty name on the stack (position-independent safe). */
+#define HEAP_NO_NAME ((u32)(char[4]){0})
 #define GFL_HeapFree               FN(void (*)(void *), 0x0203a24c)
 #define GFL_HeapGetFreeSize        FN(u32 (*)(u32), 0x0203a2a8)
 #define GFL_RandomLC               FN(u32 (*)(u32), 0x02005748)
@@ -645,7 +649,7 @@ static u32 fixed_iv(u32 t) {                            /* GetFrontierTrainerFix
     return t <= 99 ? 3 : t <= 119 ? 6 : t <= 139 ? 9 : t <= 159 ? 12 : t <= 179 ? 15 : t <= 199 ? 18 : t <= 219 ? 21 : 31;
 }
 static void make_mon(void *party, u32 species, u32 level, u32 iv, u32 nature, const u16 *moves, u32 item, const u8 *evs) {
-    void *pkm = GFL_HeapAllocate(HEAP_TAIL, PokeParty_GetPkmRawSize(), 1, 0, 0);
+    void *pkm = GFL_HeapAllocate(HEAP_TAIL, PokeParty_GetPkmRawSize(), 1, HEAP_NO_NAME, 0);
     u32 j, happy = 255, ivs = iv | iv << 5 | iv << 10 | iv << 15 | iv << 20 | iv << 25;
     PokeParty_CreatePkm(pkm, species, level, 0, 0xFFFFFFFF, ivs, GFL_RandomLC(0), 0);
     PokeParty_SetParam(pkm, P_ITEM, item);
@@ -825,7 +829,7 @@ static u32 start_battle(void *env, u16 *var, u32 fac, u32 tent) {
     else { TrRec r; fill_party(op, t, level, ids); tr_rec(t, &r); cls = r.cls; }
     /* the Subway trainer record (func_ov012_021628c0's layout): +0 id + 1, +4 class, +8 name, +24/+26 lines (none), +48
        the Pokémon (any valid sets: the party built above replaces them) */
-    tr = GFL_HeapAllocate(HEAP_TAIL, 0x30 + 4 * PKM_SIZE, 1, 0, 0);
+    tr = GFL_HeapAllocate(HEAP_TAIL, 0x30 + 4 * PKM_SIZE, 1, HEAP_NO_NAME, 0);
     *(u32 *)tr = 1;
     *(u16 *)(tr + 4) = (u16)cls;
     { void *sb = GFL_StrBufCreate(32, HEAP_TAIL); u32 file, line = tent ? (file = tent_text(fac), TENT_NAME_BASE + t) : opp_name_line(fac, t, &file);
@@ -910,7 +914,7 @@ static u32 tower_battle(void *env, u16 *var, u32 status) {
         make_mon(op, b->species, level, b->iv, b->nature, b->moves, b->item, b->evs);
     }
     /* the Subway trainer record as start_battle's: Salon Maiden (class 9: her battle picture) Anabel */
-    tr = GFL_HeapAllocate(HEAP_TAIL, 0x30 + 4 * PKM_SIZE, 1, 0, 0);
+    tr = GFL_HeapAllocate(HEAP_TAIL, 0x30 + 4 * PKM_SIZE, 1, HEAP_NO_NAME, 0);
     *(u32 *)tr = 1;
     *(u16 *)(tr + 4) = PA_ANABEL_CLASS;
     { void *sb = GFL_StrBufCreate(32, HEAP_TAIL);

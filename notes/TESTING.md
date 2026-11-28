@@ -249,6 +249,30 @@ a wall puts the player inside it).
   unchanged move tutors in emerald/1236_global_2280.s (an unwaited balloon, SystemMsg + LastKeyWait, another SystemMsg).
   By-design findings: ACCEPT in the file (each with its reason). `--vanilla roms/black2_original.nds` prints which
   (open window, command) pairs Black 2's own scripts use (the evidence for the msg rule).
+- 2026-11-27 (window_close, after the Pyramid's REST hang): the msg rule also reports a balloon (ActorMsg, ParentActorMsg,
+  ActorMsgGendered / Versioned, TrainerSayMessage) opened while a system / info / sign / checker window is still open, in
+  the script or in a global script called with that window open. Black 2 keeps every field message window in one pointer
+  (ov036 scrcmd_msg.c, a sub-event flag per kind): the balloon overwrites it, the other window's close deletes the balloon
+  and clears it, and the balloon's own close runs on NULL (zeroes the start of ITCM: notes/FRONTIER_PYRAMID.md). Fix:
+  h_closemessage before the balloon. RTCallGlobal now goes on with the windows the global script hands back (its
+  RTEndGlobal states), so a global that leaves its line open (h_giveitem's 2805) counts. The window table was corrected
+  from the decomp: 0x36 InfoMsgClose closes only the system window, 0x39 InfoMsgClose_0039 the info window (it counted
+  as nothing), ScreamMsg opens the info window, TrainerSayMessage a balloon. Audit of every script file of every branch
+  (main Emerald / Sapphire / Ruby, sr-next Sapphire / Ruby at 96cddf1f; each tree's sources assembled on its release ROM's
+  archive, Black 2's unchanged files too; scratch tool winaudit3.py): 0 cases in Hoenn's own scripts once the Pyramid's
+  four (main d1dad3f0) were fixed. The houses' clock / TV / Emerald news lines and Birch's gift that a first audit flagged
+  were its table's false alarms (InfoMsg + InfoMsgClose_0039 is the right close). Left in every ROM: 6 in Black 2's own
+  files, the same 6 as in roms/black2_original.nds (file 106 = Black 2 zone 53, the tutors 2280 / 2286 of 1236), which
+  no Hoenn zone loads and no Hoenn script calls; Emerald's copy of 1236 is a source, so its cases are in SOURCES_ACCEPT
+  with the proof (and each is a path the checker cannot rule out: the tutors close the window on every real path).
+  The build's run (zone mode) now also checks every other script file the ROM changed or added (not Black 2's byte for
+  byte, against roms/black2_original.nds): global files and zones the world does not list, e.g. the Pyramid's floor
+  (zone 388, file 2042), whose REST was one of the four; Emerald's 1236 cases are in ACCEPT ("no zone (global scripts)").
+  Checked 2026-11-27: the Emerald v4.1 ROM (before d1dad3f0) reports msg 4 open = exactly the Pyramid's four (floor REST,
+  top REST, Brandon silver / gold), so a new case fails the report; Sapphire / Ruby v21.1 0 open. `--sources` on main:
+  Sapphire, Ruby 0 open; Emerald 0 open, 6 accepted (the tutors). The first audit's suspects were also run on the Emerald
+  v4.1 candidate under the ARM9 watcher (work/agents/gc_research/tools/house.py: 2F clock, then 1F's TV report and Mom's
+  lines): 0 ARM9 bad reads (the usual 56 ARM7 addresses only).
 - Test kit `HOENN_TEST_CHSC=1` (src/field_scripts/scenes/script_check_test.inc, hooked in Littleroot's town sign like
   HOENN_TEST_CHMO; stage sentinel 0x5C01, rewritten in an APFS clone by work/agents/script_check/tools/mo.py): parties
   made by a normal script (Tyranitar/Swampert/Manectric), Ch5's or Ch13's start (with HOENN_TEST_CH5 / _CH13 built in),

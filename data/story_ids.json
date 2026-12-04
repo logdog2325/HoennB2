@@ -6042,6 +6042,11 @@
    "id": 2564,
    "kind": "flag",
    "chapter": "Emerald"
+  },
+  "FLAG_MEGA_EVOLUTION": {
+   "id": 2565,
+   "kind": "flag",
+   "chapter": "Emerald"
   }
  },
  "reserved": {

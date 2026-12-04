@@ -9,11 +9,60 @@
   "palette": 7
  },
  "name": "brendan",
- "note": "Brendan (rival battles, Hall of Fame), Emerald outfit",
- "source": "community: src/sprites/community/incoming/emerald/brendan_emerald_hyo-oppa.png by hyo-oppa (cut, placed, palette-indexed; no colour merged)",
- "layout": "parts and animations of Black 2 front sprite 108",
  "colours": 15,
- "merged_colours": [],
- "mcss_from": 108,
- "made_by": "b2tools/sprite_community_emerald.py"
+ "merged_colours": [
+  [
+   [
+    80,
+    48,
+    40
+   ],
+   [
+    96,
+    64,
+    72
+   ]
+  ],
+  [
+   [
+    232,
+    240,
+    240
+   ],
+   [
+    248,
+    248,
+    248
+   ]
+  ],
+  [
+   [
+    176,
+    64,
+    56
+   ],
+   [
+    186,
+    72,
+    48
+   ]
+  ],
+  [
+   [
+    88,
+    80,
+    112
+   ],
+   [
+    96,
+    64,
+    72
+   ]
+  ]
+ ],
+ "made_by": "b2tools/sprite_community_players.py",
+ "note": "Brendan (rival battles, Hall of Fame), Emerald outfit",
+ "source": "community: src/sprites/community/incoming/emerald/brendan_emerald_sheet_crueldude100.png by crueldude100",
+ "layout": "drawn on the parts of Black 2 front sprite 41 (its cells and animations)",
+ "mcss_from": 41
 }

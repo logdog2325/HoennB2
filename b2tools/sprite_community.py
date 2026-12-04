@@ -1075,7 +1075,9 @@ def parts_match(files=None):
 #   arm raised (frame 3) = cells 4 + 1 in multi-cell 2 (65 wide: one pixel more than cell 4)
 #   throw (frame 4)      = cell 5 in multi-cells 3 and 4 (multi-cell 3 has one node: the throw shows 8 ticks earlier)
 # Frames 2 and 5 have no texture room left (each pose needs its own cells). Cells 2, 3 cleared. The sheet's own frame
-# grid (79 px apart, bottom edge row 364) keeps the poses' relative placement; the bottom edge = the screen's edge.
+# grid (79 px apart, bottom edge row 364) keeps the poses' relative placement; the bottom edge (the figures' cut) goes on
+# sprite row -1, below the screen's bottom (sprite_upgrade_player_backs.CUT_ROW; checked for every pose of whichever
+# sheet is installed, so no back floats; the install no longer lifts it: patches/sprites.py GEN5_BACK_LIFT 0).
 BACK_POSES = [(0, [0], [(0, 0, None), (0, 1, 0), (1, 0, None), (1, 1, 0)]),
               (2, [4, 1], [(2, 0, 4), (2, 1, 1)]),
               (3, [5], [(3, 0, 5), (4, 0, 5)])]
@@ -1104,6 +1106,8 @@ def brendan_back_figures(sp, tex):
         lost = paste(cv, c, mcss.ORIGIN[1] + fy, dx + fx)
         assert lost == 0
         figs.append(cv)
+    import sprite_upgrade_player_backs as P
+    P.check_flush('NEW back', figs)                            # every pose's cut edge on sprite row -1
     return figs
 
 def write_brendan_back():

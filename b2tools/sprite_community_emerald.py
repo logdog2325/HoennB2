@@ -1,4 +1,9 @@
-"""Pokémon Emerald NDS, NEW sprite set: Brendan's Emerald outfit by hyo-oppa (src/sprites/community/incoming/emerald/
+"""(2026-12-03: crueldude100's Emerald Brendan replaces this one in the NEW set (user choice): its walking frames, battle
+front and back are made by b2tools/sprite_community_players.py. What this tool installed stays where that sheet has no
+picture (231's run half, 232-235, 237; 239 = CLASSIC), so `build` here would undo the new art: it stops unless run
+with --force.)
+
+Pokémon Emerald NDS, NEW sprite set: Brendan's Emerald outfit by hyo-oppa (src/sprites/community/incoming/emerald/
 brendan_emerald_hyo-oppa.png; credit: hyo-oppa, src/sprites/community/incoming/CREDITS.md "Emerald"). The author's page
 says "DO NOT EDIT!": the sheet is only cut, placed and palette-indexed, exactly as b2tools/sprite_community.py does
 with hyo-oppa's Sapphire sheet, with one difference: no colour is ever merged (sprite_community's NEAR merges of
@@ -17,7 +22,7 @@ Output (the NEW set's layout, src/sprites_gen5 = src/sprites' layout, with the R
                                                              239 never shows in Emerald)
     src/sprites_gen5/trainer/front/emerald/000-brendan       the sheet's battle front, on front 108's parts
     src/sprites_gen5/trainer/back/emerald/000-brendan        the sheet's back throw (frames 1, 3, 4 of 5) on Nate's
-                                                             cells, as the Sapphire NEW back (GEN5_BACK_LIFT applies)
+                                                             cells, as the Sapphire NEW back (cut edge on sprite row -1)
     src/sprites_gen5/overworld/emerald/240-248-may-*          copies of the shared NEW May (DiegoWT's ORAS May): NEW May
                                                              in Emerald stays hers (copy_shared_new says why copies)
 
@@ -355,7 +360,7 @@ def build():
     if ok['back']:
         done.append(write_back()[0])
     else:
-        done.append('back over the limits: CLASSIC needed (a CLASSIC back copied here would be lifted by GEN5_BACK_LIFT)')
+        done.append('back over the limits: CLASSIC needed (a CLASSIC back copied here would be moved by GEN5_BACK_LIFT, 0 now)')
     return lines, [os.path.relpath(d, ROOT) if os.path.isabs(d) else d for d in done]
 
 # ---------------------------------------------------------------------------------------------------- review
@@ -408,7 +413,7 @@ def review(path=None):
     e2 = list(e)
     e2[4] = mcss.set_nodes(e[4], meta['node_edits'])
     e2[5] = mcss.still_translations(e[5], 1, [2, 3, 4])
-    sections.append(('Brendan battle back 0 (Nate\'s cells; the build lifts NEW backs by GEN5_BACK_LIFT): animation 0, '
+    sections.append(('Brendan battle back 0 (Nate\'s cells; the cut edge on sprite row -1): animation 0, '
                      'the throw at ticks ' + ', '.join(str(t) for _, t in ticks[1:]), [
         ('hyo-oppa sheet, frames 1-5', SE._strip([Image.fromarray(C.crop(NAME, r)) for r in BE['back']['frames']], 1)),
         ('installed (NEW, Emerald)', SE._strip([bframe(sp2, new, bpal, an, t) for an, t in ticks], 1)),
@@ -435,6 +440,8 @@ if __name__ == '__main__':
     if cmd == 'analyze':
         print('\n'.join(analyze()[0]))
     elif cmd == 'build':
+        if '--force' not in sys.argv:
+            raise SystemExit('replaced by sprite_community_players.py (see the top of this file); --force to run anyway')
         lines, done = build()
         print('\n'.join(lines)); print('\n'.join(done))
     elif cmd == 'review':

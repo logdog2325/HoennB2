@@ -57,3 +57,11 @@ Oh, OK. Come back and see me if\nyou change your mind!
 Pokémon from faraway regions live\nall over Hoenn now.{be01}\nShould only Hoenn’s own Pokémon\nappear again?
 All right! Only Hoenn’s own Pokémon\nfrom now on.{be01}\nThe ones you caught stay with you,\nof course!
 Happy hunting, then!
+Have you heard of Mega Evolution?{be01}\nSome Pokémon can transform in the\nheat of battle, thanks to a stone{be00}\nthey hold and a Key Stone their\nTrainer carries!{be01}\nWould you like to see it on your\nadventure?
+Great! I hear Steven knows all\nabout Key Stones.{be01}\nMaybe you’ll run into him on your\ntravels!
+Great! Then you’ll need these!{be01}\nSteven left them here for you.
+Great! Your Key Stone will work\nagain!
+Oh, OK. Come back and see me if\nyou change your mind!
+Mega Evolution is part of your\nadventure now.{be01}\nShould it stop?
+All right! No more Mega Evolution\nfrom now on.{be01}\nYour stones stay in your Bag,\nof course!
+Enjoy your battles, then!

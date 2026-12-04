@@ -11,6 +11,17 @@ import b2decomp  # noqa: E402  (the Black 2 decomp's source tree and build base:
 DECOMP = b2decomp.SRC
 OURS = os.path.join(ROOT, 'src', 'text')
 
+_MEGAS = {}
+
+def _megas():
+    """b2tools/patches/megas.py: enabled() (our C on and not HOENN_MEGAS=0), TEXT (its generated line set)"""
+    if 'm' not in _MEGAS:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('megas_text', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'megas.py'))
+        m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+        _MEGAS['m'] = m
+    return _MEGAS['m']
+
 def room_text_numbers():
     """Black 2 text-file number of a Hoenn room -> the room's own number (data/hoenn_interiors.json own_text)."""
     p = os.path.join(ROOT, 'data', 'hoenn_interiors.json')
@@ -29,6 +40,8 @@ def apply(files):
         extras = [p for p in extras if os.path.basename(p) not in   # our C (notes/FOLLOWERS.md, notes/DEXNAV.md; the
                   ('overrides_followers.json', 'overrides_dexnav.json', 'overrides_safari.json',   # Safari Zone's: 1138's header;
                    'overrides_other_regions.json')]                     # Birch's eighth question: notes/OTHER_REGIONS_PLAN.md)
+    if _megas().enabled():                                                    # Mega Evolution's lines, after every other
+        extras.append(_megas().TEXT)                                          # set (Birch's ninth question; megas.py)
     for extra in extras:                                                      # --install); HOENN_EXTRA_TEXT=a.json:b.json
         for name, lines in json.load(open(extra, encoding='utf-8')).items():  # adds files for a test build
             if name != '_doc': overrides.setdefault(name, {}).update(lines)
@@ -95,18 +108,25 @@ def apply(files):
 # intro text (54) carries his six questions (fairy.py intro_script; the 6th, the Exp. Share, 2026-10-19, ~0.4 KB past
 # its 5,040 B slot). Raising a slot moves the files after it once (remake the base savestates).
 SLOT_EXTRA = {109: 12800, 54: 512}
+# Mega Evolution's lines (megas.enabled(); src/text/megas/overrides_megas.json): Birch's ninth question (54), the stones'
+# and the Key Stone's names / articles / plurals / descriptions (64, 481, 482, 63: items 639-685 past Black 2's last),
+# the new abilities (374, 487, 375: 165-177). Measured 2026-12-03 (all three versions, HOENN_TEXT_SLOTS=0): 44-940 B over
+# the rule; these leave 200-780 B each (room for the Primals' Orbs and abilities). Megas off: the old layout.
+MEGAS_SLOT_EXTRA = {54: 768, 63: 1024, 64: 1024, 374: 256, 375: 768, 481: 1536, 482: 1024, 487: 256}
 
 def fixed_slots(files):
     import narcio
     vanilla = narcio.load(os.path.join(b2decomp.BASE, 'build', 'b2_us', 'files'), 2)
     entries = narcio.load(files, 2)
     assert len(entries) == len(vanilla), (len(entries), len(vanilla))
+    megas = _megas().enabled()
     over = []
     for i, (e, v) in enumerate(zip(entries, vanilla)):
         slot = (len(v) + 64 + len(v) // 16 + 3) & ~3
         slot += SLOT_EXTRA.get(i, 0)
         if i == 54 and b2decomp.c_on(): slot += 128 + 384   # the seventh and eighth questions (overrides_followers.json,
         # overrides_other_regions.json: notes/OTHER_REGIONS_PLAN.md); off: the old layout
+        if megas: slot += MEGAS_SLOT_EXTRA.get(i, 0)
         if len(e) > slot: over.append(f'{i:04d}: {len(e)} B > slot {slot}')
         else: entries[i] = e + bytes(slot - len(e))
     if over:

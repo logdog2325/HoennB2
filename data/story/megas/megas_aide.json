@@ -1,0 +1,17 @@
+{
+ "_doc": "The lab worker who turns Mega Evolution on and off (notes/MEGA_EVOLUTION_RESEARCH.md section 8): for saves from before Birch's ninth question, and saves that want to change their answer; past Steven's Route 120 scene with no Key Stone in the Bag the worker also gives the Key Stone and the starter's stone. Only in builds with Megas (b2tools/patches/story.py: data/story/megas). Tile (2,3): free in Sapphire's, Ruby's and Emerald's lab (pokeruby's and pokeemerald's collision, both layouts), in the top-left corner, off every scripted path (the door-to-Birch walk x 6, Birch's walks x 5-9, the rival's (7,4)-(7,5) and Emerald's post-game (5,5), Emerald's Johto Poké Balls on the table (8-10,4), the Aide's wander box x 8-10, y 7-9) and away from the other two workers (3,10) and (10,11); the sprite is the Aide's (73), so no new sprite slot. uid 22 (the lab's others: 0, 1, 3, 20, 21, Emerald 170-172). Script: 0792's Script_Megas, entry 16 in Sapphire / Ruby, 20 in Emerald (after its four Johto entries; story.py version_keys: script_emerald).",
+ "objects": [
+  {
+   "kind": "npc",
+   "map": "LittlerootTown_ProfessorBirchsLab",
+   "at": [2, 3],
+   "uid": 22,
+   "model": 73,
+   "script": 16,
+   "script_emerald": 20,
+   "dir": 1,
+   "flag": 0,
+   "what": "lab worker: Mega Evolution on/off (0792 Script_Megas, entry 16, Emerald 20)"
+  }
+ ]
+}

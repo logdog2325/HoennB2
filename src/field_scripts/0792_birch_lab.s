@@ -34,6 +34,7 @@
 #endif
 #endif
     ScriptEntry Script_OtherRegions // 15 (Emerald: 19): NPC: the other regions' lab worker (data/story/other_regions; else unused)
+    ScriptEntry Script_Megas        // 16 (Emerald: 20): NPC: the Mega Evolution lab worker (data/story/megas/megas_aide.json; else unused)
     ScriptEntriesEnd
 
 Script_1:
@@ -218,6 +219,65 @@ L_OtherEnd:
 Script_OtherRegions:
     VMHalt
 #endif
+
+// Mega Evolution on and off (notes/MEGA_EVOLUTION_RESEARCH.md section 8, lines approved by the user 2026-12-04): for saves
+// from before Birch's ninth question, and saves that want to change their answer. Only the flag changes: the Mega Stone
+// balls and gifts and the trainers' Megas follow it (megas_stones.c, the gift macros, megas_teams.c). Turned on after
+// Steven's Route 120 scene (FLAG_RECEIVED_DEVON_SCOPE) with no Key Stone in the Bag, the worker gives what that scene gives
+// a YES save (scenes/Route120.inc): the Key Stone and the starter's stone. The object exists only in builds with Megas
+// (b2tools/patches/story.py: data/story/megas), so this entry stays unused in the others.
+#ifdef HOENN_EMERALD
+#define MW_T 70                                   // text 0625: Emerald's rows after its other-regions lines (64-69)
+#else
+#define MW_T 59                                   // text 0625: after the other-regions lines (53-58)
+#endif
+#define MW_KEY_STONE 622                          // data/megas_config.json key_stone (= Route120.inc R120_KEY_STONE)
+#define MW_SCEPTILITE 652                         // + VAR_STARTER_MON (0 Treecko, 1 Torchic, 2 Mudkip), as Route 120
+#define LAB_MEGA_TMP 0x8011
+Script_Megas:
+    ActorsPauseAll
+    SEPlay SEQ_SE_MESSAGE
+    h_faceplayer
+    h_goto_if_set FLAG_MEGA_EVOLUTION, L_MegaOn
+    h_yesno MW_T, LAB_MEGA_TMP                    // Have you heard of Mega Evolution? ... see it on your adventure?
+    h_goto_if_ne LAB_MEGA_TMP, 0, L_MegaNotNow
+    FlagSet FLAG_MEGA_EVOLUTION
+    h_goto_if_unset FLAG_RECEIVED_DEVON_SCOPE, L_MegaBeforeSteven
+    h_checkitem MW_KEY_STONE, 1, LAB_MEGA_TMP
+    h_goto_if_ne LAB_MEGA_TMP, 0, L_MegaAgain     // a Key Stone already (Route 120 on a YES save, or this worker before)
+    h_msgbox (MW_T+2)                             // Great! Then you'll need these! Steven left them here for you.
+    h_closemessage                                // (Black 2's item script opens its own window)
+    h_giveitem MW_KEY_STONE
+    h_goto_if_eq VAR_STARTER_MON, 1, L_MegaTorchic
+    h_goto_if_eq VAR_STARTER_MON, 2, L_MegaMudkip
+    h_giveitem MW_SCEPTILITE
+    h_release
+L_MegaTorchic:
+    h_giveitem (MW_SCEPTILITE+1)
+    h_release
+L_MegaMudkip:
+    h_giveitem (MW_SCEPTILITE+2)
+    h_release
+L_MegaBeforeSteven:
+    h_msgbox (MW_T+1)                             // Great! I hear Steven knows all about Key Stones. ...
+    VMJump L_MegaEnd
+L_MegaAgain:
+    h_msgbox (MW_T+3)                             // Great! Your Key Stone will work again!
+    VMJump L_MegaEnd
+L_MegaNotNow:
+    h_msgbox (MW_T+4)
+    VMJump L_MegaEnd
+L_MegaOn:
+    h_yesno (MW_T+5), LAB_MEGA_TMP                // Mega Evolution is part of your adventure now. Should it stop?
+    h_goto_if_ne LAB_MEGA_TMP, 0, L_MegaStays
+    FlagReset FLAG_MEGA_EVOLUTION
+    h_msgbox (MW_T+6)
+    VMJump L_MegaEnd
+L_MegaStays:
+    h_msgbox (MW_T+7)
+L_MegaEnd:
+    ActorMsgClose
+    h_release
 
 Script_10:                                        // zone init: Common_EventScript_SetupRivalGfxId
     h_setup_rival_gfx

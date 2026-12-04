@@ -5,6 +5,7 @@
 #include "hoenn_trainers.h"  // ch4
 #include "hoenn_story.inc"  // ch4
 #include "scenes/ch4_lib.inc"  // ch4
+#include "scenes/megas_gifts.inc"  // Mega Stone gifts (b2tools/patches/megas_stones.py)
 
     ScriptEntry Script_1
     ScriptEntry Script_2
@@ -72,6 +73,8 @@ FMH_Init:
 
 FMH_Brother:                                // Route114_FossilManiacsHouse_EventScript_15C1C3
     c4_talk
+    mg_gift_390 L_FMH_MegaSkip              // Megas: the two other starters' stones after the Champion (megas_gifts.inc)
+L_FMH_MegaSkip:
     h_goto_if_set FLAG_RECEIVED_TM28, L_FMH_After
     h_msgbox T_DigTM
     h_closemessage                          // (Black 2: the item script opens its own window)

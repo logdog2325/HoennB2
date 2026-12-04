@@ -5,6 +5,7 @@
 #include "hoenn_trainers.h"  // ch3b
 #include "hoenn_story.inc"  // ch3b
 #include "scenes/ch3b_lib.inc"  // ch3b
+#include "scenes/megas_gifts.inc"  // Mega Stone gifts (b2tools/patches/megas_stones.py)
 
     ScriptEntry Script_1
     ScriptEntry Script_2
@@ -85,6 +86,8 @@ L_WH_UncleEverGrande:
 
 WH_Wanda:
     c3_talk
+    mg_gift_391 L_WH_MegaSkip               // Megas: the Gardevoirite after the crisis (megas_gifts.inc)
+L_WH_MegaSkip:
     h_goto_if_set FLAG_DEFEATED_LAVARIDGE_GYM, L_WH_WandaDontWorry
     h_goto_if_set FLAG_DEFEATED_WALLY_MAUVILLE, L_WH_MeetWanda
     h_msgbox T_DontWorry            // Wanda: Don't worry about Wally. He'll be just fine. ...

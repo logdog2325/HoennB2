@@ -61,7 +61,31 @@ RESERVE = {
     92: 32 << 10,     # a/0/9/2 trainer parties (Sapphire's movesets written out; story_infra)
     89: 16 << 10,     # a/0/8/9 (story_infra)
     271: 0,           # a/2/7/1 Pokéstar's archive -> the Contests' pictures, data and text (patches/contests.py): smaller, kept at its size
+    # Mega Evolution (patches/megas.py, 2026-12-03; measured growth with Megas on, the rest room for the Primals and
+    # Mega Rayquaza): a/0/0/4 sprites +225 KB, a/0/0/7 icons +36 KB, a/0/1/6 personal +2.8 KB, a/0/1/8 learnsets +2.7 KB
+    # (and fairy.py's 4 KB), a/0/1/9 evolutions +1.8 KB, a/0/2/4 item data +2 KB, a/0/2/5 item icons +60 KB. Fixed with
+    # Megas off too (HOENN_MEGAS=0: the same layout)
+    4: 512 << 10,
+    7: 64 << 10,
+    16: 8 << 10,
+    18: 8 << 10,
+    19: 4 << 10,
+    24: 4 << 10,
+    25: 96 << 10,
+    # Mega Evolution's animation (patches/megas.py "animation", b2tools/megas/megas_anim.py, 2026-12-04): a/0/0/6 two
+    # particle files, 42 KB; a/0/6/6 two effect scripts, 1 KB; the rest room for the Primals' (fixed with Megas off too)
+    6: 128 << 10,
+    66: 8 << 10,
 }
+if not version.is_emerald():
+    # a/2/1/1 in Sapphire / Ruby: Black 2's 24 KB archive and the Frontier code area's file (1000; Mega Evolution: about
+    # 10 KB of the area's 64 KB; patches/frontier_area.py, megas.py 2026-12-03)
+    RESERVE[211] = 80 << 10
+if version.is_emerald():
+    # a/2/1/1: the Frontier's files, its code area and the Rayquaza scene (Emerald only; Sapphire and Ruby keep Black 2's
+    # 24 KB archive and their layout). v4.1 has 223 KB there; the 3D scene (HOENN_RAYQUAZA_3D) brings it to about 2.54 MB.
+    # 4 MB leaves about 1.4 MB for re-exports and sound fixes. (rayquaza3d, 2026-12-03)
+    RESERVE[211] = 4 << 20
 
 def pad_archives(files):
     import struct
@@ -131,6 +155,9 @@ def main(args):
         patches += [p for p in ('followers', 'feebas', 'postgame_encounters', 'dexnav', 'safari_battle') if p not in patches]
         # notes/FOLLOWERS.md; patches/feebas.py; patches/postgame_encounters.py (the post-game wild tables, after
         # hoenn_pokedex); notes/DEXNAV.md; notes/SAFARI_BATTLE.md (overlay 350, after dexnav's 349)
+        if os.environ.get('HOENN_MEGAS', '1') != '0' and 'megas' not in patches:   # (= megas.enabled())
+            patches.append('megas')     # Mega Evolution (Birch's ninth question), the very last: it reads the item tables
+            # fairy, new_tms and the key items left and joins the Frontier code area after its other users; patches/megas.py
     files = os.path.join(OUT, 'files')
     if clean or not os.path.isdir(files):
         shutil.rmtree(files, ignore_errors=True)
@@ -149,6 +176,7 @@ def main(args):
             print(decomp_build.install_overlays(os.path.join(OUT, 'code'), c_off=not b2decomp.c_on()))   # the resident section
         else:
             copy_code()
+    finish = []
     for name in patches:
         spec = importlib.util.spec_from_file_location(name, os.path.join(HERE, 'patches', f'{name}.py'))
         mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
@@ -156,6 +184,10 @@ def main(args):
             print(f'patch {name}:', mod.apply(files) or 'ok')
         if hasattr(mod, 'apply_code'):
             print(f'patch {name} (code):', mod.apply_code(os.path.join(OUT, 'code')) or 'ok')
+        if hasattr(mod, 'finish_code'): finish.append((name, mod))
+    for name, mod in finish:        # after every patch: what depends on the others' code edits (title: ov162's size)
+        r = mod.finish_code(os.path.join(OUT, 'code'))
+        if r: print(f'patch {name} (finish):', r)
     if pad:
         sys.path.insert(0, HERE)
         pad_archives(files)

@@ -1,0 +1,189 @@
+{
+ "kind": "trainer",
+ "side": "front",
+ "sprite": 1,
+ "archive": 71,
+ "files": {
+  "static": 8,
+  "parts": 9,
+  "palette": 15
+ },
+ "name": "may",
+ "colours": 15,
+ "merged_colours": [
+  [
+   [
+    198,
+    216,
+    186
+   ],
+   [
+    128,
+    168,
+    104
+   ]
+  ],
+  [
+   [
+    80,
+    64,
+    56
+   ],
+   [
+    56,
+    40,
+    40
+   ]
+  ],
+  [
+   [
+    191,
+    136,
+    100
+   ],
+   [
+    176,
+    128,
+    88
+   ]
+  ],
+  [
+   [
+    216,
+    80,
+    88
+   ],
+   [
+    228,
+    94,
+    69
+   ]
+  ],
+  [
+   [
+    128,
+    48,
+    72
+   ],
+   [
+    120,
+    64,
+    64
+   ]
+  ],
+  [
+   [
+    248,
+    248,
+    248
+   ],
+   [
+    232,
+    232,
+    248
+   ]
+  ],
+  [
+   [
+    192,
+    72,
+    104
+   ],
+   [
+    120,
+    64,
+    64
+   ]
+  ],
+  [
+   [
+    184,
+    184,
+    192
+   ],
+   [
+    232,
+    232,
+    248
+   ]
+  ],
+  [
+   [
+    122,
+    122,
+    122
+   ],
+   [
+    72,
+    96,
+    88
+   ]
+  ],
+  [
+   [
+    40,
+    56,
+    64
+   ],
+   [
+    48,
+    48,
+    56
+   ]
+  ],
+  [
+   [
+    217,
+    64,
+    26
+   ],
+   [
+    228,
+    94,
+    69
+   ]
+  ],
+  [
+   [
+    251,
+    106,
+    64
+   ],
+   [
+    228,
+    94,
+    69
+   ]
+  ],
+  [
+   [
+    184,
+    120,
+    96
+   ],
+   [
+    176,
+    128,
+    88
+   ]
+  ],
+  [
+   [
+    120,
+    72,
+    88
+   ],
+   [
+    120,
+    64,
+    64
+   ]
+  ]
+ ],
+ "made_by": "b2tools/sprite_community_players.py",
+ "note": "May (rival battles, Hall of Fame), Emerald outfit",
+ "source": "community: src/sprites/community/incoming/emerald/may_emerald_sheet_Luckygirl88.png by Luckygirl88",
+ "layout": "parts and animations of Black 2 front sprite 108",
+ "mcss_from": 108,
+ "static_intro": true
+}

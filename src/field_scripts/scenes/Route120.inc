@@ -47,6 +47,7 @@
 #define T_UnseeableUseDevonScope 13
 #define T_UseDevonScopeMonAttacked 14
 #define T_BagFull 15
+#define T_StevenKeyStone 30             // (after Gabby & Ty's 14: Mega Evolution, 2026-12-03)
 #define T_GT0 16                        // Gabby & Ty: 14 lines from here (scenes/gabby_ty.inc's order)
 #define GT_TEXT T_GT0
 #if __has_include("scenes/gabby_ty.inc")
@@ -62,6 +63,8 @@ Sub_GabbyTyUpdate:
 #endif
 
 #define R120_STEVEN 131                 // object 31 at (13,15) (FLAG_HIDE_STEVEN_ROUTE120)
+#define R120_KEY_STONE 622              // Mega Evolution (data/megas_config.json key_stone; megas.py check compares)
+#define R120_STARTER_STONE 652          // Sceptilite; + VAR_STARTER_MON (0 Treecko, 1 Torchic, 2 Mudkip): 653 / 654
 #define R120_KECLEON 130                // object 30 at (12,16) (FLAG_HIDE_KECLEON_ROUTE120_1)
 #define R120_K1 137                     // object 37 (FLAG_HIDE_KECLEON_ROUTE120_3)
 #define R120_K2 138                     // object 38 (_4)
@@ -170,6 +173,17 @@ L_R120_KecleonScene:
     h_closemessage                      // (Black 2's item script opens its own window)
     h_giveitem ITEM_DEVON_SCOPE         // (Sapphire does not look at giveitem's result here)
     h_setflag FLAG_RECEIVED_DEVON_SCOPE
+    // Mega Evolution (Birch's ninth answer YES; notes/MEGA_EVOLUTION_RESEARCH.md section 13): the Key Stone and the
+    // starter's Mega Stone. A NO save (and every older one) goes on as before.
+    h_goto_if_unset FLAG_MEGA_EVOLUTION, L_R120_StevenNoMegas
+    h_buffer_player
+    h_msgbox_actor T_StevenKeyStone, R120_STEVEN    // Steven: One more thing, <player>. This is a Key Stone. ...
+    h_closemessage                      // (Black 2's item script opens its own window)
+    h_giveitem R120_KEY_STONE
+    WorkSet C7_TMP, VAR_STARTER_MON
+    WorkAdd C7_TMP, R120_STARTER_STONE
+    c7_giveitem_var C7_TMP
+L_R120_StevenNoMegas:
     h_msgbox_actor T_StevenAfter2, R120_STEVEN  // Steven: <player>. I enjoy seeing Pokémon and Trainers ...
     h_closemessage
     h_applymovement R120_STEVEN, Common_Movement_WalkInPlaceFastestDown

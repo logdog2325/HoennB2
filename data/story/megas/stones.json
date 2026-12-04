@@ -1,0 +1,452 @@
+{
+ "_doc": "The Mega Stone balls (written by b2tools/patches/megas_stones.py gen from data/megas_config.json \"stones\"; do not edit). Placed by story.py only when megas.enabled(); megas_stones.c (our C, hooked at CheckNPCSpawnFlag) shows each only on a save with FLAG_MEGA_EVOLUTION, the Key Stone and its own conditions, until picked up.",
+ "objects": [
+  {
+   "kind": "npc",
+   "map": "VerdanturfTown",
+   "at": [
+    18,
+    18
+   ],
+   "uid": 565,
+   "model": 110,
+   "script": 7360,
+   "flag": 1460,
+   "dir": 1,
+   "move": 0,
+   "what": "Mega Stone ball, slot 361: Mawile (Verdanturf Town, the nook south-east of the Contest Hall); megas_stones.c shows it"
+  },
+  {
+   "kind": "npc",
+   "map": "RusturfTunnel",
+   "at": [
+    8,
+    1
+   ],
+   "uid": 566,
+   "model": 110,
+   "script": 7361,
+   "flag": 1461,
+   "dir": 1,
+   "move": 0,
+   "what": "Mega Stone ball, slot 362: Aggron (Rusturf Tunnel, the north-west room (with the tunnel's item ball)); megas_stones.c shows it"
+  },
+  {
+   "kind": "npc",
+   "map": "Route110",
+   "at": [
+    10,
+    41
+   ],
+   "uid": 567,
+   "model": 110,
+   "script": 7362,
+   "flag": 1462,
+   "dir": 1,
+   "move": 0,
+   "what": "Mega Stone ball, slot 363: Manectric (Route 110, under the Cycling Road (the path below it)); megas_stones.c shows it"
+  },
+  {
+   "kind": "npc",
+   "map": "MtPyre_2F",
+   "at": [
+    1,
+    6
+   ],
+   "uid": 568,
+   "model": 110,
+   "script": 7363,
+   "flag": 1463,
+   "dir": 1,
+   "move": 0,
+   "what": "Mega Stone ball, slot 364: Medicham (Mt. Pyre 2F, the west side); megas_stones.c shows it"
+  },
+  {
+   "kind": "npc",
+   "map": "MtPyre_Summit",
+   "at": [
+    24,
+    2
+   ],
+   "uid": 569,
+   "model": 110,
+   "script": 7364,
+   "flag": 1464,
+   "dir": 1,
+   "move": 0,
+   "what": "Mega Stone ball, slot 365: Banette (Mt. Pyre summit, the top ledge); megas_stones.c shows it"
+  },
+  {
+   "kind": "npc",
+   "map": "SootopolisCity",
+   "at": [
+    14,
+    22
+   ],
+   "uid": 570,
+   "model": 110,
+   "script": 7365,
+   "flag": 1465,
+   "dir": 1,
+   "move": 0,
+   "what": "Mega Stone ball, slot 366: Sableye (Sootopolis City, after the crisis); megas_stones.c shows it"
+  },
+  {
+   "kind": "npc",
+   "map": "SafariZone_Southwest",
+   "at": [
+    33,
+    16
+   ],
+   "uid": 571,
+   "model": 110,
+   "script": 7366,
+   "flag": 1466,
+   "dir": 1,
+   "move": 0,
+   "what": "Mega Stone ball, slot 367: Absol (Safari Zone (south-west area)); megas_stones.c shows it"
+  },
+  {
+   "kind": "npc",
+   "map": "ShoalCave_LowTideIceRoom",
+   "at": [
+    2,
+    24
+   ],
+   "uid": 572,
+   "model": 110,
+   "script": 7367,
+   "flag": 1467,
+   "dir": 1,
+   "move": 0,
+   "what": "Mega Stone ball, slot 368: Glalie (Shoal Cave, the ice room (low tide), its south end); megas_stones.c shows it"
+  },
+  {
+   "kind": "npc",
+   "map": "AquaHideout_B2F",
+   "at": [
+    24,
+    21
+   ],
+   "uid": 573,
+   "model": 110,
+   "script": 7368,
+   "flag": 1468,
+   "dir": 1,
+   "move": 0,
+   "skip_ruby": true,
+   "what": "Mega Stone ball, slot 369: Sharpedo (Team Aqua Hideout, the submarine dock, after the Champion); megas_stones.c shows it"
+  },
+  {
+   "kind": "npc",
+   "map": "SlateportCity_OceanicMuseum_2F",
+   "at": [
+    17,
+    4
+   ],
+   "uid": 575,
+   "model": 110,
+   "script": 7370,
+   "flag": 1470,
+   "dir": 1,
+   "move": 0,
+   "skip_sapphire": true,
+   "skip_emerald": true,
+   "what": "Mega Stone ball, slot 371: Sharpedo (Ruby: Slateport's Oceanic Museum 2F, after the Champion (the user, 2026-12-03)); megas_stones.c shows it"
+  },
+  {
+   "kind": "npc",
+   "map": "MagmaHideout_B2F",
+   "at": [
+    29,
+    21
+   ],
+   "uid": 576,
+   "model": 110,
+   "script": 7371,
+   "flag": 1471,
+   "dir": 1,
+   "move": 0,
+   "map_emerald": "MagmaHideout_4F",
+   "at_emerald": [
+    43,
+    10
+   ],
+   "zone_emerald": 359,
+   "x_emerald": 43,
+   "z_emerald": 10,
+   "main_emerald": false,
+   "skip_sapphire": true,
+   "what": "Mega Stone ball, slot 372: Camerupt (Team Magma Hideout, after the Champion (Ruby: the submarine dock; Emerald: 4F, Groudon's chamber)); megas_stones.c shows it"
+  },
+  {
+   "kind": "npc",
+   "map": "MtChimney",
+   "at": [
+    10,
+    6
+   ],
+   "uid": 577,
+   "model": 110,
+   "script": 7372,
+   "flag": 1472,
+   "dir": 1,
+   "move": 0,
+   "skip_ruby": true,
+   "skip_emerald": true,
+   "what": "Mega Stone ball, slot 373: Camerupt (Sapphire: Mt. Chimney's summit by the machine, after the Champion (the user, 2026-12-03)); megas_stones.c shows it"
+  },
+  {
+   "kind": "npc",
+   "map": "MeteorFalls_B1F_2R",
+   "at": [
+    7,
+    3
+   ],
+   "uid": 578,
+   "model": 110,
+   "script": 7373,
+   "flag": 1473,
+   "dir": 1,
+   "move": 0,
+   "what": "Mega Stone ball, slot 374: Salamence (Meteor Falls, the inner room (Bagon's), across the water, after the Champion); megas_stones.c shows it"
+  },
+  {
+   "kind": "npc",
+   "map": "MossdeepCity_StevensHouse",
+   "at": [
+    7,
+    2
+   ],
+   "uid": 579,
+   "model": 110,
+   "script": 7374,
+   "flag": 1474,
+   "dir": 1,
+   "move": 0,
+   "what": "Mega Stone ball, slot 375: Metagross (Steven's house in Mossdeep, after the Champion (Emerald: beside the Beldum ball)); megas_stones.c shows it"
+  },
+  {
+   "kind": "npc",
+   "map": "SouthernIsland_Interior",
+   "at": [
+    10,
+    6
+   ],
+   "uid": 580,
+   "model": 110,
+   "script": 7375,
+   "flag": 1475,
+   "dir": 1,
+   "move": 0,
+   "what": "Mega Stone ball, slot 376: Latias (Southern Island (the Eon Ticket, after the Champion), the chamber's west corner); megas_stones.c shows it"
+  },
+  {
+   "kind": "npc",
+   "map": "SouthernIsland_Interior",
+   "at": [
+    16,
+    6
+   ],
+   "uid": 581,
+   "model": 110,
+   "script": 7376,
+   "flag": 1476,
+   "dir": 1,
+   "move": 0,
+   "what": "Mega Stone ball, slot 377: Latios (Southern Island, the chamber's east corner); megas_stones.c shows it"
+  },
+  {
+   "kind": "npc",
+   "map": "SlateportCity",
+   "at": [
+    12,
+    33
+   ],
+   "uid": 582,
+   "model": 110,
+   "script": 7377,
+   "flag": 1477,
+   "dir": 1,
+   "move": 0,
+   "what": "Mega Stone ball, slot 378: Alakazam (Slateport's market); megas_stones.c shows it"
+  },
+  {
+   "kind": "npc",
+   "map": "Route123",
+   "at": [
+    28,
+    7
+   ],
+   "uid": 583,
+   "model": 110,
+   "script": 7378,
+   "flag": 1478,
+   "dir": 1,
+   "move": 0,
+   "what": "Mega Stone ball, slot 379: Gyarados (Route 123, west of the pond); megas_stones.c shows it"
+  },
+  {
+   "kind": "npc",
+   "map": "Route124",
+   "at": [
+    78,
+    26
+   ],
+   "uid": 584,
+   "model": 110,
+   "script": 7379,
+   "flag": 1479,
+   "dir": 1,
+   "move": 0,
+   "what": "Mega Stone ball, slot 380: Pinsir (Route 124, an island); megas_stones.c shows it"
+  },
+  {
+   "kind": "npc",
+   "map": "Route127",
+   "at": [
+    70,
+    78
+   ],
+   "uid": 585,
+   "model": 110,
+   "script": 7380,
+   "flag": 1480,
+   "dir": 1,
+   "move": 0,
+   "what": "Mega Stone ball, slot 381: Heracross (Route 127, an island); megas_stones.c shows it"
+  },
+  {
+   "kind": "npc",
+   "map": "NewMauville_Inside",
+   "at": [
+    24,
+    36
+   ],
+   "uid": 586,
+   "model": 110,
+   "script": 7381,
+   "flag": 1481,
+   "dir": 1,
+   "move": 0,
+   "skip_sapphire": true,
+   "skip_ruby": true,
+   "what": "Mega Stone ball, slot 382: Ampharos (Emerald: New Mauville, after the crisis); megas_stones.c shows it"
+  },
+  {
+   "kind": "npc",
+   "map": "LavaridgeTown",
+   "at": [
+    18,
+    16
+   ],
+   "uid": 587,
+   "model": 110,
+   "script": 7382,
+   "flag": 1482,
+   "dir": 1,
+   "move": 0,
+   "skip_sapphire": true,
+   "skip_ruby": true,
+   "what": "Mega Stone ball, slot 383: Houndoom (Emerald: Lavaridge Town, after the crisis); megas_stones.c shows it"
+  },
+  {
+   "kind": "npc",
+   "map": "MauvilleCity",
+   "at": [
+    35,
+    15
+   ],
+   "uid": 588,
+   "model": 110,
+   "script": 7383,
+   "flag": 1483,
+   "dir": 1,
+   "move": 0,
+   "what": "Mega Stone ball, slot 384: Lopunny (Mauville City (Pokémon from other regions)); megas_stones.c shows it"
+  },
+  {
+   "kind": "npc",
+   "map": "MeteorFalls_1F_2R",
+   "at": [
+    7,
+    8
+   ],
+   "uid": 589,
+   "model": 110,
+   "script": 7384,
+   "flag": 1484,
+   "dir": 1,
+   "move": 0,
+   "what": "Mega Stone ball, slot 385: Garchomp (Meteor Falls 1F, the second room (Pokémon from other regions)); megas_stones.c shows it"
+  },
+  {
+   "kind": "npc",
+   "map": "LilycoveCity_ContestLobby",
+   "at": [
+    11,
+    2
+   ],
+   "uid": 590,
+   "model": 110,
+   "script": 7385,
+   "flag": 1485,
+   "dir": 1,
+   "move": 0,
+   "at_emerald": [
+    19,
+    2
+   ],
+   "what": "Mega Stone ball, slot 386: Lucario (Lilycove's Contest Hall lobby (Pokémon from other regions)); megas_stones.c shows it"
+  },
+  {
+   "kind": "npc",
+   "map": "Route123",
+   "at": [
+    11,
+    6
+   ],
+   "uid": 591,
+   "model": 110,
+   "script": 7386,
+   "flag": 1486,
+   "dir": 1,
+   "move": 0,
+   "what": "Mega Stone ball, slot 387: Abomasnow (Route 123, the Berry Master's garden (Pokémon from other regions)); megas_stones.c shows it"
+  },
+  {
+   "kind": "npc",
+   "map": "LilycoveCity",
+   "at": [
+    27,
+    20
+   ],
+   "uid": 592,
+   "model": 110,
+   "script": 7387,
+   "flag": 1487,
+   "dir": 1,
+   "move": 0,
+   "what": "Mega Stone ball, slot 388: Audino (Lilycove City, below the Pokémon Center (Pokémon from other regions)); megas_stones.c shows it"
+  },
+  {
+   "kind": "npc",
+   "map": "LilycoveCity_ContestLobby",
+   "at": [
+    9,
+    5
+   ],
+   "uid": 600,
+   "model": 53,
+   "script": 12,
+   "flag": 1495,
+   "dir": 1,
+   "move": 15,
+   "at_emerald": [
+    17,
+    5
+   ],
+   "what": "gift person, slot 392 (Altaria): the Altaria fan (OBJ_EVENT_GFX_WOMAN_2): her flag (slot 396) is a stone flag with no extra condition, so megas_stones.c shows her only on Megas-YES saves once the Key Stone is given"
+  }
+ ]
+}

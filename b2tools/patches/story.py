@@ -207,6 +207,9 @@ def apply(files):
         paths += version.overlay(os.path.join(ROOT, 'data', 'story', 'followers'), '*.json')
         # and the lab worker of Pokémon from other regions (notes/OTHER_REGIONS_PLAN.md)
         paths += version.overlay(os.path.join(ROOT, 'data', 'story', 'other_regions'), '*.json')
+        import megas                                            # and the Mega Stone balls (patches/megas_stones.py:
+        if megas.enabled():                                     # megas_stones.c shows them on Megas-YES saves only)
+            paths += sorted(glob.glob(os.path.join(ROOT, 'data', 'story', 'megas', '*.json')))
     paths += [p for p in os.environ.get('HOENN_EXTRA_STORY', '').split(':') if p]   # test builds: more object files
     objs = [(os.path.basename(p), version_keys(o)) for p in paths for o in json.load(open(p)).get('objects', [])]
     if not objs: return 'no story objects (data/story/*.json)'

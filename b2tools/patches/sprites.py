@@ -48,10 +48,12 @@ SRC = os.environ.get('HOENN_SPRITES_SRC') or os.path.join(os.path.dirname(os.pat
 # installs its folders over src/sprites' as the only set (test builds; sprite_switch then does nothing).
 GEN5 = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'src', 'sprites_gen5')
 # Its battle backs (b2tools/sprite_community.py: Gen 4-style waist-up figures on Nate's cells, placed with their bottom
-# edge on the screen's edge) are raised by placement only: every node node_edits places moves up GEN5_BACK_LIFT pixels,
-# so the figure stands on the battle message box (its first row is the top screen's row 147, 45 above the edge) and the
-# whole throw shows above it. The art (parts.png) is untouched; every Gen 5 back (Brendan's, May's later) gets it.
-GEN5_BACK_LIFT = 45
+# edge on sprite row -1) could be raised by placement only: every node node_edits places moves up GEN5_BACK_LIFT pixels.
+# 45 (2026-10-11 to 2026-12-03) stood the figure on the battle message box (its first row is the top screen's row 147)
+# so the whole throw showed above it, but with no message box the cut edge floated 45 rows above the screen's bottom
+# (Discord 2026-12-03: "floating torsos"). 0 since then: every back, CLASSIC or NEW, ends below the screen's bottom edge
+# as Black 2's own backs do (b2tools/sprite_upgrade_player_backs.py CUT_ROW).
+GEN5_BACK_LIFT = 0
 
 def _gen5_back(folder, side):
     return side == 'back' and os.path.commonpath([os.path.abspath(folder), GEN5]) == GEN5

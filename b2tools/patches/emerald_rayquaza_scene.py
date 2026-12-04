@@ -28,7 +28,10 @@ Sounds (Black 2's own, the closest found; [guess] = picked by name/situation, to
   SE_SLIDING_DOOR   SEQ_SE_W556_KAZE [guess] (the rings pushing the two away)
   cry               Rayquaza's Black 2 cry (PokeVoice_Play 384)
   MUS_RAYQUAZA_APPEARS  data/emerald/hoenn_music.json's slot (mus_rayquaza_appears), only with the Hoenn music answer
-                    (as h_playbgm_hoenn; with the Unova answer the scene leaves the music alone)."""
+                    (as h_playbgm_hoenn; with the Unova answer the scene leaves the music alone).
+
+HOENN_RAYQUAZA_3D=1 (rayquaza3d, 2026-12-03): the 3D scene's player (emerald_rayquaza3d.py/.c) is built into the file
+instead, with its data files after it in arc 211; the stub, the command and the script side stay as they are."""
 import os, re, sys, struct, subprocess, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -163,6 +166,10 @@ def build_blob(work):
         subprocess.run([GCC, *CFLAGS, *defs, '-iquote', inc, '-iquote', os.path.join(PEM, 'include'), '-c', src, '-o', obj],
                        check=True)
         objs.append(obj)
+    return link_blob(work, objs)
+
+def link_blob(work, objs):
+    """Objects with a Ray_Cmd -> the scene's file (header, image linked at 0, relocation table), as build_blob."""
     images = []
     for base in (0x02000000, 0x02800000):
         ld = os.path.join(work, f'link_{base:x}.ld')
@@ -206,14 +213,19 @@ def apply(files):
     if not version.is_emerald():
         return f'{version.NAME}: nothing (Emerald only)'
     import narcio, frontier_area
-    with tempfile.TemporaryDirectory() as work:
-        blob, sym, sizes = build_blob(work)
     entries = narcio.load(files, ARC)
     assert len(entries) >= frontier_area.FIRST_FILE, f'arc {ARC}: frontier_factory_dome first'
     idx = next((i for i in range(frontier_area.FIRST_FILE, len(entries))
                 if len(entries[i]) >= 4 and struct.unpack_from('<I', entries[i])[0] == MAGIC), None)
-    if idx is None: idx = len(entries); entries.append(blob)
-    else: entries[idx] = blob
+    if idx is None: idx = len(entries); entries.append(b'')
+    three_d = ''
+    with tempfile.TemporaryDirectory() as work:
+        if os.environ.get('HOENN_RAYQUAZA_3D'):           # the 3D scene in the 2D one's place (emerald_rayquaza3d.py)
+            import emerald_rayquaza3d
+            blob, sym, sizes, three_d = emerald_rayquaza3d.build(entries, work)
+        else:
+            blob, sym, sizes = build_blob(work)
+    entries[idx] = blob
     narcio.save(files, ARC, entries)
 
     def build(base, tmp):
@@ -222,7 +234,8 @@ def apply(files):
     syms, base, size = frontier_area.add(files, 'emerald_rayquaza_scene', build)
     STATE['syms'] = syms
     return (f'Rayquaza scene: arc {ARC} file {idx}, {sizes["file"]} B (code + graphics {sizes["image"]} B, '
-            f'{sizes["relocs"]} relocations), {sizes["memory"]} B in memory while it plays; stub {size} B at {base:#x}')
+            f'{sizes["relocs"]} relocations), {sizes["memory"]} B in memory while it plays; stub {size} B at {base:#x}'
+            + three_d)
 
 def apply_code(code):
     if not version.is_emerald():

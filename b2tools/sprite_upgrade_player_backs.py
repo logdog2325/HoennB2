@@ -22,9 +22,17 @@ and the throw goes standing -> wind-up -> throw:
                                3; 20 ticks); throw (frame 2) = cell 5 (multi-cell 4); cells 2, 3 clear
   May on Rosa's sprite 1:      standing (frame 3) = cell 5 (multi-cells 0, 1); wind-up (frame 1) = cells 1 + 2 + 0
                                (multi-cell 2's three nodes, 15 ticks); throw (frame 2) = cell 6 (multi-cells 3, 4: the
-                               throw shows 4 ticks earlier, multi-cell 3 has one node); cells 3, 4 clear. Her head top
-                               sits 4 rows below Rosa's so the throw fits cell 6 (96 rows)
+                               throw shows 4 ticks earlier, multi-cell 3 has one node); cells 3, 4 clear
 Sapphire's own placement of the frames gives the motion, so animation 1 no longer slides multi-cells 2-4.
+
+The cut edge (2026-12-03, Discord: "floating torsos"): a Gen 3 back picture ends in a cut through the body, which the
+GBA's message box hid. Every pose's lowest row goes on sprite row -1 (CUT_ROW), where Black 2's own backs end (Nate's,
+Rosa's and Bianca's last row; PearlB2 places Pearl's Dawn and the fan Lucas the same way, its
+patches/pearl_player_sprites.py), so the cut is below the screen's bottom edge in every frame of the throw: at the
+send-out the sprite's origin is screen (46, 200) at 1:1 (filmed on Emerald v4.1, 2026-12-03): the screen's last row is
+sprite row -9, rows -8 to -1 are below it. Placement only: the pixels and the frames' relative placement (their cut rows are the
+same) stay Sapphire's. Until then the head was lined up with the donor's head, which left the cut 40-48 rows above the
+screen's bottom (the torso floated). Horizontally the head is still centred on the donor's.
 
     python3 sprite_upgrade_player_backs.py            writes src/sprites/trainer/back/000-brendan, 001-may
     python3 sprite_upgrade_player_backs.py review     screenshots/sprites/player_backs_review.png
@@ -43,7 +51,7 @@ from b2files import arc_path, narc_entries  # noqa: E402
 ORIGINAL_ONLY = True        # only Sapphire's own pixels (resized as the fronts): no body drawn below the picture
 CHARS = {
     'brendan': dict(
-        slot=0, pic='brendan_back', note='Brendan (player back), from Sapphire', neck=42, head_drop=0, hair=[],
+        slot=0, pic='brendan_back', note='Brendan (player back), from Sapphire', neck=42, hair=[],
         poses=[(3, [1, 0], [(0, 0, 1), (0, 1, 0), (1, 0, 1), (1, 1, 0)]),
                (1, [4], [(2, 0, 4), (2, 1, None), (3, 0, 4)]),
                (2, [5], [(4, 0, 5)])],
@@ -51,7 +59,7 @@ CHARS = {
         # below the picture: the jacket and pack go on (EXTEND rows), then navy trousers (light, mid, dark)
         extend=9, legs=dict(colours=(5, 6, 7), inset=0.1, gap=2)),
     'may': dict(
-        slot=1, pic='may_back', note='May (player back), from Sapphire', neck=45, head_drop=4, hair=[({7, 8}, 8)],
+        slot=1, pic='may_back', note='May (player back), from Sapphire', neck=45, hair=[({7, 8}, 8)],
         poses=[(3, [5], [(0, 1, 5), (0, 0, None), (1, 1, 5), (1, 0, None)]),
                (1, [1, 2, 0], [(2, 0, 1), (2, 1, 2), (2, 2, 0)]),
                (2, [6], [(3, 0, 6), (4, 0, 6)])],
@@ -61,6 +69,23 @@ CHARS = {
         legs=dict(colours=(1, 2, 3), inset=0.16, gap=4)),
 }
 ROOT = os.path.abspath(os.path.join(HERE, '..'))
+CUT_ROW = mcss.ORIGIN[1] - 1   # canvas row of sprite row -1: every back pose's lowest row (the cut edge; see above)
+
+
+def lowest_rows(figs):
+    """The lowest drawn canvas row of each pose (index pictures, or RGBA ones by their alpha)."""
+    out = []
+    for f in figs:
+        f = np.asarray(f)
+        drawn = f[..., 3] > 0 if f.ndim == 3 else f != 0
+        out.append(int(np.nonzero(drawn.any(1))[0][-1]))
+    return out
+
+
+def check_flush(name, figs):
+    """Every pose of a back ends on CUT_ROW: its cut edge below the screen's bottom in every frame (no float)."""
+    rows = lowest_rows(figs)
+    assert all(r == CUT_ROW for r in rows), f'{name}: back poses end on canvas rows {rows}, not {CUT_ROW} (sprite row -1)'
 
 
 def donor(slot):
@@ -130,7 +155,8 @@ def scaled(c, f, top):
 
 
 def figures(c):
-    """[canvas picture per pose] (screen edge = canvas row 128), Sapphire's relative placement kept; 16 colours."""
+    """[canvas picture per pose] (sprite origin = canvas row 128), the cut edge on CUT_ROW, Sapphire's relative placement
+    kept; 16 colours."""
     e, tex, dpal, sp = donor(c['slot'])
     fr, pal = sapphire(c['pic'])
     top = min(int(np.nonzero(f.any(1))[0][0]) for f in fr)
@@ -142,7 +168,9 @@ def figures(c):
     rtop = int(np.nonzero(fr[ref].any(1))[0][0])
     y0 = round((rtop - top) * U.HEAD_Y)
     wcols = np.nonzero(pics[ref][y0:y0 + 20].any(0))[0]
-    dy = dy0 + c['head_drop'] - y0
+    cut = lowest_rows(pics.values())
+    assert len(set(cut)) == 1, f"{c['pic']}: the frames' cut rows differ ({cut})"
+    dy = CUT_ROW - cut[0]                                      # the cut edge on sprite row -1 (Black 2's backs' last row)
     dx = int(round((dcols.min() + dcols.max()) / 2 - (wcols.min() + wcols.max()) / 2))
     H, W = mcss.CANVAS[::-1]
     out = []
@@ -204,6 +232,7 @@ def seq_of(sp, ci):
 def build(name):
     c = CHARS[name]
     figs, pal, (e, tex, dpal, sp) = figures(c)
+    check_flush(name, figs)
     O = mcss.ORIGIN
     new = np.zeros_like(tex)
     edits, lost = [], 0

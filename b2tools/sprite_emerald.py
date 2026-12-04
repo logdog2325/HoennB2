@@ -29,7 +29,7 @@ same pose, head and neck rows as Sapphire's, screenshots/sprites/emerald_necks.p
   setting for Brendan's clothes on the overworld palette (indices 5, 6, 8 = his battle picture's three navy tones),
   taken from Emerald's battle picture (the same three tones), May's hair group;
 - battle fronts: neck rows 24 / 23, layout 108, the intro gesture;
-- battle backs: neck rows 42 / 45, head drop 0 / 4, the same cells and nodes;
+- battle backs: neck rows 42 / 45, the cut edge on sprite row -1 (CUT_ROW), the same cells and nodes;
 - Steven: the player-back method on STEVEN_SLOT's cells (see STEVEN).
 """
 import copy, os, shutil, sys, time
@@ -105,17 +105,16 @@ def emerald_backs():
 # cells, multi-cells and throw are a copy of Nate's (sprite 0: same cell sizes, the same node places; checked by
 # steven_layout_check), so Brendan's settings apply unchanged: frames 3 (standing) = cells 1 + 0, 1 (wind-up) = cell 4,
 # 2 (throw) = cell 5, cells 2 and 3 clear, animation 1 stops sliding multi-cells 2-4. Per-picture settings: his neck
-# (first row of the shoulders in frame 3: row 40; Brendan's 42), a head drop of 2 rows, and as for Brendan no hair group
-# (black outlines).
+# (first row of the shoulders in frame 3: row 40; Brendan's 42) and as for Brendan no hair group (black outlines). His
+# cut edge goes on sprite row -1 as the player's (sprite_upgrade_player_backs.CUT_ROW, 2026-12-03).
 STEVEN_SLOT = 5
 STEVEN_NECK = 40
-STEVEN_HEAD_DROP = 2       # his head 2 rows lower than Hugh's so the throw (frame 2) fits cell 5 (as May's 4 for cell 6)
 
 def steven_spec(slot=STEVEN_SLOT):
     """A sprite_upgrade_player_backs CHARS entry for Steven on back sprite `slot` (Brendan's on Nate's cells)."""
     b = PB.CHARS['brendan']
     return dict(slot=slot, pic='em:back:steven', note='Steven (Space Center tag battle partner, back), from Emerald',
-                neck=STEVEN_NECK, head_drop=STEVEN_HEAD_DROP, hair=[], poses=copy.deepcopy(b['poses']), clear=list(b['clear']),
+                neck=STEVEN_NECK, hair=[], poses=copy.deepcopy(b['poses']), clear=list(b['clear']),
                 blank_seq=b['blank_seq'])
 
 def steven_layout_check(slot=STEVEN_SLOT):

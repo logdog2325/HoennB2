@@ -5,6 +5,7 @@
 #include "hoenn_trainers.h"  // ch4
 #include "hoenn_story.inc"  // ch4
 #include "scenes/ch4_lib.inc"  // ch4
+#include "scenes/megas_gifts.inc"  // Mega Stone gifts (b2tools/patches/megas_stones.py)
 
     ScriptEntry Script_None
     ScriptEntry FH1_ProfCozmo           // 2: object 1 (FallarborTown_CozmosHouse_EventScript_ProfCozmo)  // story:
@@ -32,6 +33,8 @@ FH1_ProfCozmo:                              // FallarborTown_CozmosHouse_EventSc
 #if __has_include("scenes/FallarborTown_House1_Events.inc")
 #include "scenes/FallarborTown_House1_Events.inc"   // (events agent) after the game: the Aurora Ticket (text lines 12-13)
 #endif
+    mg_gift_393 L_FH1_MegaSkip              // Megas: the Galladite after the Champion, other regions on (megas_gifts.inc)
+L_FH1_MegaSkip:
     h_goto_if_set FLAG_RECEIVED_TM_RETURN, Ch5_CozmoGaveMeteorite
     h_checkitem ITEM_METEORITE, 1, C4_TMP
     h_goto_if_eq C4_TMP, 1, Ch5_CozmoMeteorite

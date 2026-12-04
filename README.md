@@ -51,12 +51,15 @@ The MIT License does **not** cover game content: the Pokémon games' text, maps,
 - **Game Freak, Nintendo, Creatures and The Pokémon Company:** Pokémon Ruby, Sapphire, Emerald and Black 2.
 - **[pret](https://github.com/pret):** the pokeruby and pokeemerald decompilations.
 - **[pokebw2](https://github.com/fuddlesworth/pokebw2):** the Pokémon Black 2 / White 2 decompilation.
+- **Pokémon Omega Ruby and Alpha Sapphire:** the 3D Kyogre, Groudon and Rayquaza (title screens, Emerald's Sootopolis scene), converted for the DS from your own dump at build time (nothing of it is in this repository). **Pokémon Ultra Moon:** the Mega Evolution effect.
 
 Community sprites (the NEW sprite set), used with credit:
-- **hyo-oppa:** Brendan (overworld, battle front and back), Emerald's Brendan (battle front and back) and Wally (battle front).
+- **crueldude100:** Brendan's battle sprites (front and back), Emerald outfit, and their recolour to the Ruby/Sapphire outfit made for this hack.
+- **Luckygirl88:** May's battle sprites (front and back), Emerald outfit, and their recolour to the Ruby/Sapphire outfit made for this hack.
+- **hyo-oppa:** Brendan (overworld) and Wally (battle front).
 - **Kymotonian** and **Klein Studio:** Wally (overworld).
 - **Wolfang62:** Professor Birch (overworld).
-- **DiegoWT:** May and Archie (originally commissioned by Zailens and Kyledove); Shelly, the Pokémon Center nurse, the Cycling Triathletes, Aroma Lady, Rich Boy, Pokémon Ranger, Devon staff and the cook (overworld).
+- **DiegoWT:** May and Archie (overworld; originally commissioned by Zailens and Kyledove); Shelly, the Pokémon Center nurse, the Cycling Triathletes, Aroma Lady, Rich Boy, Pokémon Ranger, Devon staff and the cook (overworld).
 - **joojishibuki:** Maxie's battle sprite.
 - **Kimmylube** and **AzureAquarian:** Team Aqua and Team Magma grunts.
 - **PurpleZaffre:** most trainer overworlds (Youngster, Twins, School Kids, Picnicker, Camper, Swimmers, Tubers, Ace Trainers, Beauty, Lady, Parasol Lady, Bird Keeper, Battle Girl, Psychics, Ninja Boy, Bug Catcher, Bug Maniac, Poké Maniac, Collector, Pokémon Breeders, Gentleman, Black Belt, Triathletes, Fisherman, Hiker, Sailor), the scientists, the Mart clerk, Mom, Gabby, Ty and Maxie.
@@ -67,6 +70,8 @@ Community sprites (the NEW sprite set), used with credit:
 - Shared on our Discord, artists still to be named: Lass and Poké Fans, and recolours of some sheets above.
 
 `src/sprites/community/incoming/CREDITS.md` lists where each sheet came from and its terms.
+
+Mega sprites and icons (the set Boundless Black 2 uses), used with credit: the Smogon X/Y and Sun/Moon Sprite Project contributors; the Animated Pokémon Sprites pack (Lucidious89, Caruban, Regis, Rod, kayzering; built on Golisopod User's Generation 8 Pack and Luka S.J.'s Elite Battle: DX) and the "Sprites Animados" contributors; icons by Alaguesia, harveydentmd, Marin, MapleBranchWing, Larry Turbo, leParagon, magnusbanette, StarrWolf, LuigiTKO, ezerart, JordanosArt, the DS Styled Gen 7+ Repository contributors, the Pokémon Shattered Light Team, Golisopod User, UberDunsparce and Caruban; item icons by BluRosie, the hg-engine contributors and msikma (PokeSprite). Thanks to magickappy's Boundless Black 2 for showing that Mega Evolution works on Black 2 (none of its code is used).
 
 Tools: **ds-decomp (dsd)** by AetiasHax, **CTRMap / CTRMapV** by HelloOO7, **apicula** by scurest, **DeSmuME**, **py-desmume** and **melonDS**, **Python, NumPy and Pillow**.
 

@@ -3647,7 +3647,7 @@ Script_360:
 
 Script_361:
     ActorsPauseAll
-    WorkSetConst 0x800c, 589
+    WorkSetConst 0x800c, 657
     WorkSetConst 0x800d, 1
     VMCall Script_401
     FinishAllEvents
@@ -3656,7 +3656,7 @@ Script_361:
 
 Script_362:
     ActorsPauseAll
-    WorkSetConst 0x800c, 585
+    WorkSetConst 0x800c, 658
     WorkSetConst 0x800d, 1
     VMCall Script_401
     FinishAllEvents
@@ -3665,7 +3665,7 @@ Script_362:
 
 Script_363:
     ActorsPauseAll
-    WorkSetConst 0x800c, 586
+    WorkSetConst 0x800c, 660
     WorkSetConst 0x800d, 1
     VMCall Script_401
     FinishAllEvents
@@ -3674,7 +3674,7 @@ Script_363:
 
 Script_364:
     ActorsPauseAll
-    WorkSetConst 0x800c, 587
+    WorkSetConst 0x800c, 659
     WorkSetConst 0x800d, 1
     VMCall Script_401
     FinishAllEvents
@@ -3683,7 +3683,7 @@ Script_364:
 
 Script_365:
     ActorsPauseAll
-    WorkSetConst 0x800c, 587
+    WorkSetConst 0x800c, 664
     WorkSetConst 0x800d, 1
     VMCall Script_401
     FinishAllEvents
@@ -3692,7 +3692,7 @@ Script_365:
 
 Script_366:
     ActorsPauseAll
-    WorkSetConst 0x800c, 588
+    WorkSetConst 0x800c, 656
     WorkSetConst 0x800d, 1
     VMCall Script_401
     FinishAllEvents
@@ -3701,7 +3701,7 @@ Script_366:
 
 Script_367:
     ActorsPauseAll
-    WorkSetConst 0x800c, 588
+    WorkSetConst 0x800c, 665
     WorkSetConst 0x800d, 1
     VMCall Script_401
     FinishAllEvents
@@ -3710,7 +3710,7 @@ Script_367:
 
 Script_368:
     ActorsPauseAll
-    WorkSetConst 0x800c, 588
+    WorkSetConst 0x800c, 667
     WorkSetConst 0x800d, 1
     VMCall Script_401
     FinishAllEvents
@@ -3719,7 +3719,7 @@ Script_368:
 
 Script_369:
     ActorsPauseAll
-    WorkSetConst 0x800c, 589
+    WorkSetConst 0x800c, 661
     WorkSetConst 0x800d, 1
     VMCall Script_401
     FinishAllEvents
@@ -3737,7 +3737,7 @@ Script_370:
 
 Script_371:
     ActorsPauseAll
-    WorkSetConst 0x800c, 51
+    WorkSetConst 0x800c, 661
     WorkSetConst 0x800d, 1
     VMCall Script_401
     FinishAllEvents
@@ -3746,7 +3746,7 @@ Script_371:
 
 Script_372:
     ActorsPauseAll
-    WorkSetConst 0x800c, 72
+    WorkSetConst 0x800c, 662
     WorkSetConst 0x800d, 1
     VMCall Script_401
     FinishAllEvents
@@ -3755,7 +3755,7 @@ Script_372:
 
 Script_373:
     ActorsPauseAll
-    WorkSetConst 0x800c, 75
+    WorkSetConst 0x800c, 662
     WorkSetConst 0x800d, 1
     VMCall Script_401
     FinishAllEvents
@@ -3764,7 +3764,7 @@ Script_373:
 
 Script_374:
     ActorsPauseAll
-    WorkSetConst 0x800c, 73
+    WorkSetConst 0x800c, 668
     WorkSetConst 0x800d, 1
     VMCall Script_401
     FinishAllEvents
@@ -3773,7 +3773,7 @@ Script_374:
 
 Script_375:
     ActorsPauseAll
-    WorkSetConst 0x800c, 74
+    WorkSetConst 0x800c, 669
     WorkSetConst 0x800d, 1
     VMCall Script_401
     FinishAllEvents
@@ -3782,7 +3782,7 @@ Script_375:
 
 Script_376:
     ActorsPauseAll
-    WorkSetConst 0x800c, 390
+    WorkSetConst 0x800c, 132
     WorkSetConst 0x800d, 1
     VMCall Script_401
     FinishAllEvents
@@ -3791,7 +3791,7 @@ Script_376:
 
 Script_377:
     ActorsPauseAll
-    WorkSetConst 0x800c, 63
+    WorkSetConst 0x800c, 133
     WorkSetConst 0x800d, 1
     VMCall Script_401
     FinishAllEvents
@@ -3800,7 +3800,7 @@ Script_377:
 
 Script_378:
     ActorsPauseAll
-    WorkSetConst 0x800c, 324
+    WorkSetConst 0x800c, 115
     WorkSetConst 0x800d, 1
     VMCall Script_401
     FinishAllEvents
@@ -3809,7 +3809,7 @@ Script_378:
 
 Script_379:
     ActorsPauseAll
-    WorkSetConst 0x800c, 28
+    WorkSetConst 0x800c, 130
     WorkSetConst 0x800d, 1
     VMCall Script_401
     FinishAllEvents
@@ -3818,7 +3818,7 @@ Script_379:
 
 Script_380:
     ActorsPauseAll
-    WorkSetConst 0x800c, 394
+    WorkSetConst 0x800c, 129
     WorkSetConst 0x800d, 1
     VMCall Script_401
     FinishAllEvents
@@ -3827,7 +3827,7 @@ Script_380:
 
 Script_381:
     ActorsPauseAll
-    WorkSetConst 0x800c, 112
+    WorkSetConst 0x800c, 648
     WorkSetConst 0x800d, 1
     VMCall Script_401
     FinishAllEvents
@@ -3836,7 +3836,7 @@ Script_381:
 
 Script_382:
     ActorsPauseAll
-    WorkSetConst 0x800c, 136
+    WorkSetConst 0x800c, 645
     WorkSetConst 0x800d, 1
     VMCall Script_401
     FinishAllEvents
@@ -3845,7 +3845,7 @@ Script_382:
 
 Script_383:
     ActorsPauseAll
-    WorkSetConst 0x800c, 78
+    WorkSetConst 0x800c, 650
     WorkSetConst 0x800d, 1
     VMCall Script_401
     FinishAllEvents
@@ -3854,7 +3854,7 @@ Script_383:
 
 Script_384:
     ActorsPauseAll
-    WorkSetConst 0x800c, 78
+    WorkSetConst 0x800c, 671
     WorkSetConst 0x800d, 1
     VMCall Script_401
     FinishAllEvents
@@ -3863,7 +3863,7 @@ Script_384:
 
 Script_385:
     ActorsPauseAll
-    WorkSetConst 0x800c, 63
+    WorkSetConst 0x800c, 672
     WorkSetConst 0x800d, 1
     VMCall Script_401
     FinishAllEvents
@@ -3872,7 +3872,7 @@ Script_385:
 
 Script_386:
     ActorsPauseAll
-    WorkSetConst 0x800c, 63
+    WorkSetConst 0x800c, 674
     WorkSetConst 0x800d, 1
     VMCall Script_401
     FinishAllEvents
@@ -3881,7 +3881,7 @@ Script_386:
 
 Script_387:
     ActorsPauseAll
-    WorkSetConst 0x800c, 63
+    WorkSetConst 0x800c, 676
     WorkSetConst 0x800d, 1
     VMCall Script_401
     FinishAllEvents
@@ -3890,7 +3890,7 @@ Script_387:
 
 Script_388:
     ActorsPauseAll
-    WorkSetConst 0x800c, 63
+    WorkSetConst 0x800c, 681
     WorkSetConst 0x800d, 1
     VMCall Script_401
     FinishAllEvents

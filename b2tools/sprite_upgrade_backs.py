@@ -18,6 +18,9 @@ lean); Wally's frames are whole pictures, so each pose shows one or two of her c
                                                                 cell 6 (80x88)
 Sapphire's own placement of the frames gives the motion, so animation 1 no longer slides multi-cells 2-4. Sapphire's
 fourth frame (follow-through) has no cell left: the throw frame holds to the end.
+The cut edge (2026-12-03): every pose's lowest row on sprite row -1, as the player's backs
+(sprite_upgrade_player_backs.py CUT_ROW: no floating torso); before, his head was lined up with Bianca's, 45 rows
+higher.
 
     python3 sprite_upgrade_backs.py          writes src/sprites/trainer/back/006-wally
     python3 sprite_upgrade_backs.py review   screenshots/sprites/wally_back_review.png (Sapphire / new / Bianca)
@@ -29,6 +32,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import mcss, sprites  # noqa: E402
 import sprite_upgrade as U  # noqa: E402
+import sprite_upgrade_player_backs as PB  # noqa: E402
 from b2files import arc_path, narc_entries  # noqa: E402
 
 SLOT = 6                                  # Bianca's back sprite: the capture demo's thrower
@@ -97,7 +101,8 @@ def scaled(f, top):
 
 
 def figures():
-    """[canvas picture per pose] (screen bottom = canvas row 128), Sapphire's relative placement kept; 16 colours."""
+    """[canvas picture per pose] (sprite origin = canvas row 128), the cut edge on PB.CUT_ROW, Sapphire's relative
+    placement kept; 16 colours."""
     e, tex, dpal, sp = donor()
     fr, pal = sapphire()
     top = min(int(np.nonzero(f.any(1))[0][0]) for f in fr)
@@ -108,7 +113,9 @@ def figures():
     f0top = int(np.nonzero(fr[0].any(1))[0][0])
     y0 = round((f0top - top) * U.HEAD_Y)                       # frame 0's head top in the scaled pictures
     wcols = np.nonzero(pics[0][y0:y0 + 20].any(0))[0]
-    dy = dy0 - y0
+    cut = PB.lowest_rows([pics[k] for k, _ in POSES])
+    assert len(set(cut)) == 1, f"{PIC}: the frames' cut rows differ ({cut})"
+    dy = PB.CUT_ROW - cut[0]                                   # the cut edge on sprite row -1
     dx = int(round((dcols.min() + dcols.max()) / 2 - (wcols.min() + wcols.max()) / 2))
     H, W = mcss.CANVAS[::-1]
     out = []
@@ -144,7 +151,7 @@ def layout(sp, figs):
             qx0, qy0, qx1, qy1 = quad(sp, ci)
             ny = bottom - O[1] - qy1
             cols = xs[(ys >= bottom - (qy1 - qy0)) & (ys < bottom)] - O[0]
-            cx0, cx1 = (cols.min(), cols.max() + 1) if len(cols) else (fx0, fx1)
+            cx0, cx1 = (cols.min(), cols.max() + 1) if len(cols) else (0, 0)   # (no rows of the figure left: an empty cell)
             assert cx1 - cx0 <= qx1 - qx0, f'pose {k}: {cx1 - cx0} columns, cell {ci} is {qx1 - qx0} wide'
             nx = int(round((cx0 + cx1) / 2 - (qx0 + qx1) / 2))
             rows[ci] = (bottom - (qy1 - qy0), bottom, nx, ny)
@@ -163,6 +170,7 @@ def seq_of(sp, ci):
 
 def build():
     figs, pal, (e, tex, dpal, sp) = figures()
+    PB.check_flush('wally', figs)
     edits, rows = layout(sp, figs)
     new = np.zeros_like(tex)
     O = mcss.ORIGIN

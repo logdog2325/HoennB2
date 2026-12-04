@@ -23,8 +23,11 @@ Pages (a page per version where the versions differ):
   fairy-type.md              the Fairy option's retyped species, moves and new moves (patches/fairy.py)
   evolutions.md              the trade evolutions made in-game (data/trade_evos.json); where to buy the evolution items
                              (the Lilycove 3F clerk's list, Black 2's prices); the place evolutions (patches/special_zones.py)
+  mega-evolution.md          with Megas: the Key Stone, the Mega button, every Mega Stone's place per version and the
+                             trainers who Mega Evolve (data/megas_config.json; megas_page)
   options.md                 Birch's start-of-game questions (with our C the eighth, the other regions, and its lab worker;
-                             other_regions() stops the generator when the code no longer does what the pages say)
+                             other_regions() stops the generator when the code no longer does what the pages say; with
+                             Megas the ninth, Mega Evolution, and its lab worker: megas_option() checks the same way)
   dexnav.md                  the DexNav (notes/DEXNAV.md): getting it, Route 101's tutorial, the screens, searching,
                              sneaking, search levels, bonuses, chains and shiny odds, read from its C in the decomp
                              (src/hoennb2/resident/dexnav.c, src/hoennb2/dexnav/dexnav_screen.c), its scripts and text
@@ -330,6 +333,113 @@ def other_regions():
     if 'Pokémon from faraway regions' not in _text(54)[37]:
         raise SystemExit('gen_docs: system text 0054 line 37 is not Birch\'s eighth question any more: update options_page')
     return True
+
+def megas_option():
+    """Birch's ninth question (notes/MEGA_EVOLUTION_RESEARCH.md section 8) as the options page tells it, or None when the
+    build has no Megas (our C off or HOENN_MEGAS=0: patches/megas.py enabled()). The code still does what the page says:
+    the question's line, Steven's Route 120 gift, the lab worker (on, off, the Key Stone and the starter's stone), the
+    touch button and no Megas in link battles; a source that no longer has one stops the generator."""
+    if not has_our_c() or os.environ.get('HOENN_MEGAS', '1') == '0':
+        return None
+    def needs(rel, *texts):
+        src = open(os.path.join(ROOT, rel), encoding='utf-8').read()
+        for t in texts:
+            if t not in src:
+                raise SystemExit(f'gen_docs: {rel} no longer has {t!r}: update the Mega Evolution row of options_page')
+    needs('src/field_scripts/0792_birch_lab.s', 'Script_Megas:', 'FlagSet FLAG_MEGA_EVOLUTION', 'FlagReset FLAG_MEGA_EVOLUTION',
+          'h_goto_if_unset FLAG_RECEIVED_DEVON_SCOPE, L_MegaBeforeSteven', 'h_giveitem MW_KEY_STONE')
+    needs('data/story/megas/megas_aide.json', '"script": 16')
+    needs('src/field_scripts/scenes/Route120.inc', 'h_giveitem R120_KEY_STONE', 'c7_giveitem_var C7_TMP')
+    c = json.load(open(os.path.join(ROOT, 'data', 'megas_config.json')))
+    if c.get('touch_button') is not True or c.get('link_battles') is not False:
+        raise SystemExit('gen_docs: data/megas_config.json\'s touch button or link battles changed: update options_page')
+    q = json.load(open(os.path.join(ROOT, 'src', 'text', 'megas', 'overrides_megas.json'), encoding='utf-8'))
+    q = _clean(q['system/0054_game_start.txt']['38'])
+    if not q.startswith('And last... Mega Evolution! '):
+        raise SystemExit('gen_docs: Birch\'s ninth question is not "And last... Mega Evolution!" any more: update options_page')
+    return q.split('! ', 1)[1]
+
+def megas_page():
+    """mega-evolution.md (with Megas only: megas_option()): getting the Key Stone, using it, every Mega Stone's place per
+    version and the trainers who Mega Evolve, from data/megas_config.json (the stones' places and the trainer rows the build
+    places and reads: patches/megas_stones.py, b2tools/megas/megas_teams.c) and the stone names in the Megas text."""
+    if not megas_option(): return None
+    import megas, megas_stones
+    c = megas.config()
+    m = megas.model()
+    names = json.load(open(os.path.join(ROOT, 'src', 'text', 'megas', 'overrides_megas.json'), encoding='utf-8'))
+    names = names['system/0064_item_names.txt']
+    item = lambda i: names[str(i)]
+    st = c['stones']
+    if st.get('gate') != 'FLAG_RECEIVED_DEVON_SCOPE' or c.get('elite_four') != 'always':
+        raise SystemExit('gen_docs: the stones\' gate or the Elite Four switch changed: update megas_page')
+    when_of = {'FLAG_SYS_GAME_CLEAR': 'after the Champion', 'FLAG_DEFEATED_SOOTOPOLIS_GYM': 'after the Sootopolis Gym',
+               'FLAG_OTHER_REGIONS': 'with Pokémon from other regions on'}
+    def where(p):
+        w = p['what']
+        if p['how'] == 'gift':
+            w = p['giver'][0].upper() + p['giver'][1:] + (': ' + w if not w.startswith('after') and not w.startswith('the two') else '')
+        w = re.sub(r'\s*\((the user|slot)[^)]*\)', '', w)
+        w = re.sub(r'^(Sapphire|Ruby|Emerald): ', '', w)
+        w = re.sub(r',? ?after the (Champion|crisis)\b', '', w)
+        w = re.sub(r'\s*\(Pokémon from other regions\)', '', w)
+        w = w.replace('(the Eon Ticket)', '(Eon Ticket)').replace('(Emerald: ', '(in Emerald ')
+        return w.strip(' ,:')
+    L = [HEADER, '# Mega Evolution\n',
+         'Mega Evolution is one of Birch\'s questions at the start ([options](options.md)). On saves that said no, and saves '
+         'from older versions, a worker in the top-left corner of Birch\'s lab switches it on or off at any time.\n',
+         '## The Key Stone\n',
+         'On Route 120, after you battle the Kecleon, Steven gives you the Devon Scope and then a **Key Stone** and your '
+         'starter\'s Mega Stone (' + _or(item(i) for i in megas_stones.stones_of({'mega': c['starter_stones']['megas']}, m))
+         + '). Nobody Mega Evolves before that, you or the trainers, and the Mega Stones around Hoenn appear only once you '
+         'have it. Switched on later, the lab worker gives you the Key Stone and your starter\'s stone if you\'re already '
+         'past Route 120.\n',
+         '## In battle\n',
+         'Give a Pokémon its Mega Stone to hold. On the move screen, press **Y** or tap the **MEGA** button at the bottom left of '
+         'the touch screen (it lights up), then pick a move: the Pokémon Mega Evolves at the start of the turn and stays a '
+         'Mega until the battle ends. Each trainer can Mega Evolve one Pokémon per battle. Not in link battles.\n',
+         '## Where to find the Mega Stones\n',
+         '| Mega Stone | Where | When | Versions |', '|---|---|---|---|']
+    vs = version.VERSIONS
+    seen = set()
+    for p in st['places']:
+        stones = megas_stones.stones_of(p, m)
+        when = [when_of[f] for f in p.get('need', []) if f in when_of]
+        if any(f not in when_of for f in p.get('need', [])):
+            raise SystemExit(f'gen_docs: Mega Stone slot {p["slot"]} needs a flag megas_page cannot name: update it')
+        ver = p.get('versions', vs)
+        vtext = 'all' if list(ver) == list(vs) else ', '.join(VNAME[v] for v in vs if v in ver)
+        if len(stones) == 3:
+            stone = 'the two starter stones Steven didn\'t give you'
+        else:
+            stone = ' and '.join(item(i) for i in stones)
+        if p['how'] == 'gift' and p['mega'] == 'Altaria':
+            when = ['show her an Altaria']
+            w_alt = "A fan in Lilycove's Contest Hall who loves Altaria's singing"
+        else:
+            w_alt = None
+        L.append(f'| {stone} | {w_alt or where(p)} | {", ".join(when) or "any time"} | {vtext} |')
+        seen |= set(megas_stones.megas_of(p))
+    np = st['not_placed']
+    only = [x for x in np['all']]
+    L += ['', 'Your starter\'s own stone comes from Steven on Route 120 (above). '
+          + _join([item(i) for i in megas_stones.stones_of({'mega': only}, m)])
+          + ' aren\'t found anywhere: only trainers use them.\n']
+    L += ['## Trainers who Mega Evolve\n',
+          'Only once you have the Key Stone, and one Mega per trainer in a battle. The Elite Four\'s aces Mega Evolve from '
+          'your first challenge.\n']
+    def who(r):
+        w = re.sub(r'\s*\([^)]*\)', '', r['who'])
+        w = re.sub(r'rematch tiers? [0-9-]+', 'rematches', w).replace('his rematch records', 'rematches')
+        w = w.replace(' Gold', ' (Gold battle)')
+        return w
+    for v in vs:
+        rows = c['trainers'][v]
+        L += [f'**{VNAME[v]}**\n', '| Trainer | Mega |', '|---|---|']
+        L += [f'| {who(r)}{" (after the Champion)" if r.get("flag") == "FLAG_SYS_GAME_CLEAR" else ""} | Mega {r["mega"]} |'
+              for r in rows]
+        L.append('')
+    return '\n'.join(L)
 
 def _clean(line):
     return re.sub(r' +', ' ', re.sub(r'\{be0[01]\}', ' ', line).replace('\\n', ' ')).strip()
@@ -954,10 +1064,12 @@ def options_page(names=None):
         gor = _gor()
         if any(int(k) < 2 for v in version.VERSIONS for e in gor.load(v)['maps'].values() for k in e.get('rippling_fishing', {})):
             raise SystemExit('gen_docs: an Old Rod slot has a Pokémon from other regions now: update options_page and wild_page')
+    mega = megas_option()
+    changeable = ['Following Pokémon'] + (['Pokémon from other regions'] if other else []) + (['Mega Evolution'] if mega else [])
     L = [HEADER, '# Start-of-game options\n',
-         f'Before your adventure starts, Professor Birch asks {"eight" if other else "seven"} questions. Your answers set '
-         'these options, and they can\'t be changed later, except Following Pokémon'
-         + (' and Pokémon from other regions' if other else '') + '.\n',
+         f'Before your adventure starts, Professor Birch asks {["seven", "eight", "nine"][bool(other) + bool(mega)]} '
+         'questions. Your answers set these options, and they can\'t be changed later, except '
+         + (', '.join(changeable[:-1]) + ' and ' + changeable[-1] if len(changeable) > 1 else changeable[0]) + '.\n',
          '| Question | Answers | What it changes |', '|---|---|---|',
          '| The Fairy type | Yes / No | Yes: the Fairy type, Gen 6\'s type chart, new Fairy moves ([details](fairy-type.md)). No: Black 2\'s types. |',
          '| Physical / special | Each move\'s own / By type | Modern split (each move is physical or special), or the classic Gen 3 rule (the move\'s type decides). |',
@@ -984,6 +1096,19 @@ def options_page(names=None):
               'pages (' + ', '.join(f'[{VNAME[v]}](trainers-{v}.md)' for v in version.VERSIONS) + '). |',
               '', 'The Pokémon from other regions are not in the Hoenn Pokédex (its 202 Pokémon stay as they are): catching '
               'one registers it without a number, and it shows in the National Pokédex after the Hall of Fame.']
+    if mega:
+        row = (f'| Mega Evolution | Yes / No | Birch: "{mega}" Yes: Mega Evolution, as in Omega Ruby and Alpha Sapphire. On '
+               'Route 120 Steven gives you a Key Stone and your starter\'s Mega Stone; the other Mega Stones are found around '
+               'Hoenn or given to you by people ([where](mega-evolution.md)), and some trainers Mega Evolve their Pokémon too. '
+               'In battle, press Y or tap '
+               'the Mega button on the move screen (not in link battles). No: no Mega Evolution, as in the original games. '
+               'A worker in the top-left corner of Birch\'s lab switches this on or off at any time, on saves from older '
+               'versions too (if your save was made inside the lab, step outside and back in once to meet them). Switched '
+               'on after Steven\'s Route 120 scene, the worker gives you the Key Stone and your '
+               'starter\'s Mega Stone; the Mega Stones you haven\'t found yet appear in their places, and the people who give '
+               'one still do. Switched off, your Mega Stones stay in your Bag but do nothing. |')
+        at = next(i for i, l in enumerate(L) if l.startswith('| Pokémon from other regions')) + 1 if other else len(L)
+        L.insert(at, row)
     return '\n'.join(L) + '\n'
 
 def _frontier_scaled():
@@ -2370,7 +2495,7 @@ def index_page(dexnav=True):
                         ('After the Hall of Fame', 'postgame')):
         L.append(f'| {title} | ' + ' | '.join(f'[{VNAME[v]}]({stem}-{v}.md)' for v in version.VERSIONS) + ' |')
     L.append('| Levels and the Exp. Share | ' + ' | '.join(f'[{VNAME[v]}](levels.md)' for v in version.VERSIONS) + ' |')
-    L += [''] + (['- [The DexNav](dexnav.md)'] if dexnav else []) + ['- [Start-of-game options](options.md)', '- [The Fairy type (optional)](fairy-type.md)',
+    L += [''] + (['- [The DexNav](dexnav.md)'] if dexnav else []) + ['- [Start-of-game options](options.md)'] + (['- [Mega Evolution (optional)](mega-evolution.md)'] if megas_option() else []) + ['- [The Fairy type (optional)](fairy-type.md)',
           '- [TMs and HMs](tms-and-hms.md)', '- [Trade evolutions](evolutions.md)', '- [Battle Frontier, Battle Tents and Trainer Hill (Emerald)](battle-frontier.md)', '',
           'Learnsets are Black 2\'s, plus the Fairy moves when the Fairy type is on.', '']
     return '\n'.join(L)
@@ -2403,6 +2528,8 @@ def main():
     write(out, 'fairy-type.md', fairy_page(names))
     write(out, 'evolutions.md', evolutions_page(names))
     write(out, 'options.md', options_page(names))
+    mega = megas_page()
+    if mega: write(out, 'mega-evolution.md', mega)
     dexnav = dexnav_page(names)
     if dexnav: write(out, 'dexnav.md', dexnav)
     else: print(f'skipped dexnav.md: the decomp tree ({os.path.relpath(B2, ROOT)}) has no HoennB2 C (include/hoennb2.h) to read the DexNav from')

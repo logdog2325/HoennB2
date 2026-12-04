@@ -1,5 +1,7 @@
 """The Frontier code area (frontier_palace_arena, 2026-10-12; notes/FRONTIER.md "Code space"): a shared helper for the
-Emerald Frontier patches, not a patch itself (it is in no patch list). Pokémon Emerald NDS only.
+Emerald Frontier patches, not a patch itself (it is in no patch list). Since 2026-12-03 in Sapphire and Ruby too (Mega
+Evolution, patches/megas.py, is its user there; same RAM, same loader; the image is arc 211's file 1000, after Black 2's
+1000 files, as Sapphire/Ruby add none of the Frontier's).
 
 ITCM is full (about 256 bytes were left after rods in the Emerald list). Black 2's heaps leave main RAM above
 0x023A9000 unused in DS mode (measured: the main arena's start after GFL_HeapMgrInit is 0x023A8AC4, its end 0x023E0000,
@@ -8,7 +10,7 @@ WORLD.md "Code space"). The area takes the top 64 KB of it:
 
   FRAM_BASE 0x023D0000 - 0x023E0000   the main arena's end (arm9 literal 0x0207B358, read by GetUserMemRegionDefaultEnd
                                        in DS mode) moves from 0x023E0000 down to FRAM_BASE, so no allocator can reach it
-  arc 211, a file after 1890           the area's image: 16-byte header ('FRAM', size, FRAM_BASE, 0), then each user's
+  arc 211, a file after 1890 (S/R 999)  the area's image: 16-byte header ('FRAM', size, FRAM_BASE, 0), then each user's
                                        code and data, one after another (32-byte aligned), linked at their RAM addresses
   ITCM FRAM_Boot (frontier_area_boot.c, ~70 B)  main's call of GameInit (arm9 0x0200515c) -> FRAM_Boot: reads the image
                                        to FRAM_BASE (after the arc system is up; again after a soft reset), then GameInit
@@ -23,8 +25,10 @@ import os, re, struct, subprocess, sys, tempfile, importlib.util
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
+import version  # noqa: E402
 LLVM = '/opt/homebrew/opt/llvm/bin'
-ARC, FIRST_FILE = 211, 1891                                      # (the area's file: the first 'FRAM' file from 1891)
+ARC = 211                                                        # the area's file: the first 'FRAM' file from FIRST_FILE:
+FIRST_FILE = 1891 if version.is_emerald() else 1000              # Emerald's Frontier files are 1000-1891; S/R: Black 2's 1000
 FRAM_BASE, FRAM_SIZE = 0x023D0000, 0x10000
 ITCM_BASE, ARENA_ITCM_LIT, ARM9 = 0x01FF8000, 0x0207B400, 0x02004000
 MAIN_ARENA_END_LIT, MAIN_ARENA_END = 0x0207B358, 0x023E0000     # GetUserMemRegionDefaultEnd(OS_ARENA_MAIN), DS mode
@@ -128,7 +132,8 @@ def image(files):
     empty one (appended at the archive's end by add())."""
     import narcio
     entries = narcio.load(files, ARC)
-    assert len(entries) >= FIRST_FILE, f'arc {ARC} has {len(entries)} files: frontier_factory_dome first (1000-1890)'
+    assert len(entries) >= FIRST_FILE, (f'arc {ARC} has {len(entries)} files: frontier_factory_dome first (1000-1891)'
+                                        if version.is_emerald() else f'arc {ARC} has {len(entries)} files (Black 2: 1000)')
     i = _find(entries)
     if i is not None:
         img = entries[i]

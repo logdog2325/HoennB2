@@ -56,8 +56,10 @@ from b2files import arc_path  # noqa: E402
 
 # The bottom screen: 'scene' = Sapphire's own title scene (title_anim, 2026-10-11, SCENE_DOC below); 'mcss' = Kyogre's
 # Black 2 battle animation (2026-10-08, ANIMATED_DOC, HOENN_TITLE_MCSS=1); 'still' = the still (HOENN_TITLE_STILL=1).
-STYLE = 'still' if os.environ.get('HOENN_TITLE_STILL') else 'mcss' if os.environ.get('HOENN_TITLE_MCSS') else 'scene'
-ANIMATED = STYLE != 'still'           # TitleG3D_* replaced by new code
+# '3d' = the legendary in 3D through Black 2's own title engine (2026-12-03, TITLE3D_DOC below, HOENN_TITLE_3D=1).
+STYLE = ('3d' if os.environ.get('HOENN_TITLE_3D') else 'still' if os.environ.get('HOENN_TITLE_STILL') else
+         'mcss' if os.environ.get('HOENN_TITLE_MCSS') else 'scene')
+ANIMATED = STYLE in ('scene', 'mcss')  # TitleG3D_* replaced by new code
 
 CODE = {
     'arm9_ov162.bin': [(0x8D0, 'acf604fa', 'c046c046'),     # TitleG3D_Draw: bl GFL_G3DSysDrawObj -> nop nop
@@ -96,6 +98,8 @@ def apply(files):
     top, top_tiles = title_art.pack_top(logo, strip, pal)
     if STYLE == 'scene':
         bottom, bottom_tiles = title_art.pack_scene()
+    elif STYLE == '3d':                                # Black 2's own bottom files: the credit line over the 3D layer
+        bottom, bottom_tiles = {}, 0
     else:
         bottom, bottom_tiles = title_art.pack_bottom(still=STYLE == 'still')
     entries = list(title_art.title_entries())          # Black 2's own a/0/2/6 (15 files), + 15/16 for the scene
@@ -110,8 +114,30 @@ def apply(files):
         raise SystemExit(f'a/0/2/6 is {len(data)} bytes, over Black 2\'s {orig}: give it a RESERVE entry in '
                          f'build_rom.py (and rebuild the base savestates) or simplify the logo')
     open(path, 'wb').write(pad_narc(data, orig))
+    if STYLE == '3d':
+        return (f'a/0/2/6 (3D title): logo + strip {top_tiles}/512 tiles, Black 2\'s credit line, {len(data)} bytes '
+                f'padded to {orig}; ' + apply_3d(files))
     return (f'a/0/2/6 ({STYLE} title): logo + strip {top_tiles}/512 tiles, bottom {bottom_tiles}/512 tiles, '
             f'{len(data)} bytes padded to {orig}')
+
+def finish_code(code):
+    """build_rom.py calls this after every patch: the 3D title's size tuning again, on the ov162 the ROM gets.
+    apply_code's own tuning sees ov162 before sprite_switch's four calls go in (it runs later in the list), and those
+    bytes change with every build that moves sprite_switch's code: rc1 (2026-12-03) came out 15,208 B in Ruby and
+    15,204 B in Sapphire that way. Only the dead bytes (keep, noise) change here."""
+    if STYLE != '3d': return None
+    sys.path.insert(0, os.path.dirname(HERE))
+    import blz_size
+    path = os.path.join(code, 'arm9_ov162.bin')
+    data = bytearray(open(path, 'rb').read()); was = bytes(data)
+    what = code_3d(data)
+    got = blz_size.size(bytes(data))
+    if got != OV162_TARGET:
+        raise SystemExit(f'3D title: the finished ov162 compresses to {got} B, not {OV162_TARGET}')
+    if data != was:
+        if os.path.islink(path): os.unlink(path)
+        open(path, 'wb').write(data)
+    return what + f' (the finished overlay: {sum(x != y for x, y in zip(was, data))} dead byte(s) changed)'
 
 def apply_code(code):
     done = []
@@ -121,6 +147,9 @@ def apply_code(code):
         if name == 'arm9_ov162.bin' and ANIMATED:
             edits = [e for e in edits if e[0] != 0x8D0]          # inside TitleG3D_Draw, which the new code replaces
             what = new_code(data)
+        if name == 'arm9_ov162.bin' and STYLE == '3d':
+            edits = [e for e in edits if e[0] != 0x8D0]          # the 3D scene is drawn
+            what = code_3d(data)
         for at, old, new in edits:
             o, n = bytes.fromhex(old), bytes.fromhex(new)
             assert data[at:at + len(o)] in (o, n), f'{name} {at:#x}: unexpected {data[at:at + len(o)].hex()}'
@@ -128,9 +157,11 @@ def apply_code(code):
         if os.path.islink(path): os.unlink(path)
         open(path, 'wb').write(data)
         done.append(f'{name}: {len(edits)} edits')
-    if ANIMATED:
+    if ANIMATED or STYLE == '3d':
         done.append(what)
     cry = {382: 'Kyogre', 383: 'Groudon', 384: 'Rayquaza'}.get(title_art.TITLE['species'], title_art.TITLE['species'])
+    if STYLE == '3d':
+        return '; '.join(done) + (' (3D %s, no 29 s swap, no motion blur, its cry, no opening movie)' % cry)
     return '; '.join(done) + (' (no 3D Kyurem, no 29 s swap, no motion blur, %s\'s cry, no opening movie)' % cry)
 
 # ---------------------------------------------------------------------------------------------------- animated figure
@@ -365,6 +396,196 @@ def new_code(data, fill=None, style=None):
 
 mcss_code = new_code      # the 2026-10-08 name
 
+# ---------------------------------------------------------------------------------------------------- the 3D title
+TITLE3D_DOC = """
+The 3D title (2026-12-03; the user approved the three previews: "title screen looks perfect"; notes/
+3D_SCENE_TITLE_RESEARCH.md sections 14-16). HOENN_TITLE_3D=1. Kyogre under water (Sapphire), Groudon in the magma glow
+(Ruby), Rayquaza circling over the clouds (Emerald) on the bottom screen, with Black 2's credit line in front; the top
+screen as before.
+
+Black 2's own title engine draws it (TitleG3D_Init/Draw/Free are not touched): three actors under a camera curve.
+Their files in a/1/5/8 are replaced (the archive keeps its size; padded):
+  447 + 446  the legendary (skinned NSBMD, textures inside) + its 600-frame loop (NSBCA)
+  449 + 448  the backdrop: one quad that follows the camera; it is one texture period larger than the view and
+             slides in its own plane, which scrolls its texture without a texture animation
+  451 + 450  the particles (16 one-quad joints: bubbles / embers), Emerald: the cloud wisps in front (translucent)
+  453        the camera curve: the 600-frame loop repeated to Black 2's 7781 frames
+  (452, Black 2's texture animation, is still loaded and no longer bound)
+The files come from the user's own Omega Ruby dump through b2tools/rayquaza3d/ (export_ds.py, ToG3D.java) and are
+never in git: title.py reads them from roms/3d/title_<version>/ (HOENN_3D_DATA names another folder).
+The title updates 60 times a second and steps each animation one frame per update, so the 30 fps previews are stored
+with every frame twice. Lighting: the preview's lights go into the engine's four lights (sLightSetups), its ambient
+term into each material's emission.
+ov162 edits (data): sAnimations2[0] 5 -> 6 and the third actor's animation count 2 -> 1 (one joint animation);
+sLightSetups; (code) TitleG3D_SetFrame -> `bx lr` (A/Start and the timer no longer jump the curve: our animations
+have 600 frames); Ruby: TitleG3D_StepCurve jumps to title_3d.c's Title3D_Step in SetFrame's room (the magma light's
+pulse). Anti-aliasing stays on (the engine's; the previews had none). Not tested in a ROM yet (2026-12-03).
+ov162's compressed size (it must stay OV162_TARGET, the note above FILL) is worked out without a ROM build:
+b2tools/blz_size.py gives the size dsd will compress the overlay to (checked on every overlay of the release ROMs).
+Two things are tuned, FILL['3d'][version] = (keep, noise):
+  keep   bytes of DEAD_3D that keep Black 2's code, the rest zeros. DEAD_3D is title code no version reaches since the
+         3D Kyurem's 29 s layer swap was turned off (HIDE_LAYERS never): the swap itself, the "back from the swap"
+         jumps in the timer and in the input handler (the layers field stays 0). Zeros there are `movs r0, r0` and
+         fall through to the code after them, so even reached they would do nothing. Ruby also has the 8 bytes left
+         of TitleG3D_StepCurve after its jump. Ruby needs this: its Title3D_Step fills SetFrame's room with code that
+         compresses worse than Black 2's.
+  noise  bytes of fixed pseudo-random data at the start of what is left of TitleG3D_SetFrame's room after its
+         `bx lr` (never run), the rest zeros: raises the size where zeros alone come out too small (Sapphire, Emerald).
+code_3d checks the size of the overlay it is given and, if the stored pair does not give OV162_TARGET (another patch's
+edits of ov162 changed: sprite_switch's four calls), searches a pair that does and says so. It runs twice in a build:
+in apply_code, and again from finish_code after the last patch (build_rom.py), because sprite_switch comes after
+title in the patch list and its four calls' bytes move with its code; the second run is the one that counts, so a
+stale stored pair costs a search (seconds), not a wrong size. rc1 (2026-12-03) had only the first run: Ruby 15,208 B.
+`python3 patches/title.py tune3d CODE_DIR/arm9_ov162.bin` (HOENN_VERSION, HOENN_TITLE_3D=1) prints the pair for an
+ov162 that has the other patches' edits; `size3d FILE` prints the compressed size of a finished one.
+"""
+DATA_3D = os.environ.get('HOENN_3D_DATA') or os.path.join(title_art.ROOT, 'roms', '3d')
+ARC_DEMO3D = 158
+FILES_3D = {446: '{mon}__loop.nsbca', 447: '{mon}.nsbmd', 448: 'backdrop__loop.nsbca', 449: 'backdrop.nsbmd',
+            450: '{front}__loop.nsbca', 451: '{front}.nsbmd', 453: 'camera.curve'}
+MON_3D = {'sapphire': 'kyogre_full', 'ruby': 'groudon_full', 'emerald': 'rayquaza_hero'}
+STEP_3D = 0x0219d7dc                                  # Title3D_Step, in TitleG3D_SetFrame's room (0x0219d7d8 + 4 .. 0x0219d844)
+OV162_3D = [(0x45f0, '05000000', '06000000'),         # sAnimations2[0]: resource 5 (452) -> 6 (450, the joint animation)
+            (0x4724, '0200', '0100'),                 # sActors[2].animationCount
+            (0x4608, '02000000', '01000000')]         # sAnimationCounts[2]
+LIGHTS_3D = 0x46d0                                    # sLightSetups: 4 x {u8 index, pad, VecFx16 direction, GXRgb colour}
+
+def title_3d_info():
+    import json
+    d = os.path.join(DATA_3D, f'title_{title_art.version.VERSION}')
+    p = os.path.join(d, 'title.json')
+    if not os.path.exists(p):
+        raise SystemExit(f'the 3D title needs {d} (made from the Omega Ruby dump: notes/3D_SCENE_TITLE_RESEARCH.md '
+                         f'section 16), or build without HOENN_TITLE_3D')
+    return d, json.load(open(p))
+
+def apply_3d(files):
+    d, info = title_3d_info()
+    assert info['frames'] == 600 and info['fov'] == 60.0, info
+    names = {k: v.format(mon=MON_3D[title_art.version.VERSION], front=info['front']) for k, v in FILES_3D.items()}
+    entries = list(narcio.load(files, ARC_DEMO3D)); sizes = {}
+    for k, name in names.items():
+        data = open(os.path.join(d, name), 'rb').read()
+        magic = {'.nsbca': b'BCA0', '.nsbmd': b'BMD0'}.get(os.path.splitext(name)[1])
+        assert magic is None or data[:4] == magic, name
+        entries[k] = data; sizes[k] = len(data)
+    assert struct.unpack_from('<I', entries[453])[0] == 7781, 'the camera curve must have Black 2\'s 7781 frames'
+    narcio.save(files, ARC_DEMO3D, entries)
+    path = arc_path(files, ARC_DEMO3D)
+    orig = os.path.getsize(arc_path(title_art.SRC_FILES, ARC_DEMO3D))
+    data = open(path, 'rb').read()
+    if len(data) > orig:
+        raise SystemExit(f'a/1/5/8 is {len(data)} bytes, over Black 2\'s {orig}')
+    open(path, 'wb').write(pad_narc(data, orig))
+    return (f'a/1/5/8 446-453: {MON_3D[title_art.version.VERSION]}, backdrop, {info["front"]}, curve '
+            f'({sum(sizes.values())} B; archive {len(data)} padded to {orig})')
+
+def lights_3d(info):
+    """sLightSetups' 40 bytes: the preview's lights (unused ones black)."""
+    import math
+    out = b''
+    L = info['lights']['lights']
+    for i in range(4):
+        d, c = L[i] if i < len(L) else ((0, -1, 0), (0, 0, 0))
+        n = math.sqrt(sum(x * x for x in d))
+        v = [max(-4095, min(4095, round(x / n * 4095))) for x in d]
+        if i == info['lights'].get('pulse', {}).get('light', -1):
+            c = [x * info['lights']['pulse']['mean'] for x in c]      # (Title3D_Step sets it every update anyway)
+        rgb = [min(31, int(x * 31 + 0.5)) for x in c]
+        out += struct.pack('<Bx3hH', i, *v, rgb[0] | rgb[1] << 5 | rgb[2] << 10)
+    return out
+
+def compile_3d():
+    with tempfile.TemporaryDirectory() as tmp:
+        obj = os.path.join(tmp, 'title.o')
+        subprocess.run([f'{LLVM}/clang', '--target=thumbv5te-none-eabi', '-mthumb', '-march=armv5te', '-Oz',
+                        '-ffreestanding', '-fno-builtin', '-fno-jump-tables', '-fno-pic', '-fno-unwind-tables',
+                        '-fno-asynchronous-unwind-tables', '-fno-exceptions', '-fno-common', '-mno-unaligned-access',
+                        '-ffunction-sections', '-Wall', '-Werror', '-c', os.path.join(HERE, 'title_3d.c'), '-o', obj],
+                       check=True)
+        secs, rels = _elf_sections(obj)
+    assert not [r for r in rels if r.startswith('.text')], f'title_3d.c: relocations in {rels}'
+    return secs['.text.Title3D_Step']
+
+# (keep, noise) per version, TITLE3D_DOC. A starting point only (finish_code searches again on the finished ov162):
+# these fit ov162 with hoenn_intro's and sprite_switch's edits as the rc1 builds of 2026-12-03 have them.
+FILL['3d'] = {'sapphire': (122, 33), 'ruby': (4, 0), 'emerald': (122, 36)}
+DEAD_3D = [(0xDE, 0x110), (0x7E, 0x94), (0x42, 0x74)]   # Title_HandleInput's "layers hidden" block; Title_UpdateTimer's
+                                                      # "layers back" jump and its 29 s swap (file offsets in ov162)
+
+def _noise(n):
+    out = bytearray(); x = 0x3D5EED
+    for _ in range(n):
+        x = (x * 1103515245 + 12345) & 0xFFFFFFFF; out.append((x >> 16) & 0xFF)
+    return bytes(out)
+
+def code_3d(data, fill=None):
+    """The 3D title's edits in the decompressed ov162 `data` (bytearray); TitleG3D_Init/Draw/Free stay Black 2's.
+    fill: (keep, noise) to use; None = FILL['3d'], checked against the size and searched again if it does not fit."""
+    sys.path.insert(0, os.path.dirname(HERE))
+    import blz_size
+    _, info = title_3d_info()
+    src = open(os.path.join(title_art.ROOT, 'external', 'pokebw2', 'build', 'b2_us', 'build', 'arm9_ov162.bin'), 'rb').read()
+    a, b = REGION[0] - OV162, REGION[1] - OV162
+    new = bytearray(src)
+    sf = 0x0219d7d8 - OV162                           # TitleG3D_SetFrame
+    new[sf:sf + 2] = bytes.fromhex('7047')            # bx lr
+    used = sf + 2
+    dead = list(DEAD_3D)
+    pulse = 'pulse' in info['lights']
+    if pulse:
+        assert info['lights']['pulse'] == dict(light=0, mean=0.85, swing=0.15, cycles=3), 'title_3d.c has these built in'
+        code = compile_3d(); at = STEP_3D - OV162
+        assert len(code) <= REGION[1] - STEP_3D, f'Title3D_Step: {len(code)} bytes, room for {REGION[1] - STEP_3D}'
+        new[at:at + len(code)] = code; used = at + len(code)
+        sc = 0x0219d6fc - OV162                       # TitleG3D_StepCurve: ldr r3, [pc, #0]; bx r3; .word Title3D_Step
+        assert src[sc:sc + 0x10] == bytes.fromhex('0121c068014b09031847c046795c0102'), 'TitleG3D_StepCurve: unexpected bytes'
+        new[sc:sc + 8] = bytes.fromhex('004b1847') + struct.pack('<I', STEP_3D | 1)
+        dead.insert(0, (sc + 8, sc + 16))
+    assert (0xB4, 'cc060000', 'ffffffff') in CODE['arm9_ov162.bin'], 'DEAD_3D is dead only with the 29 s swap off'
+    for x, y in DEAD_3D:
+        assert data[x:y] == src[x:y] or data[x:y].rstrip(b'\0') == src[x:x + len(data[x:y].rstrip(b'\0'))], f'ov162 {x:#x}: unexpected bytes'
+    room, total = b - used, sum(y - x for x, y in dead)
+
+    def render(keep, noise):
+        d = bytearray(data); d[a:b] = new[a:b]
+        d[used:b] = _noise(noise) + bytes(room - noise)
+        for x, y in dead:
+            k = max(0, min(keep, y - x)); d[x:y] = src[x:x + k] + bytes(y - x - k); keep -= k
+        for at, old, val in OV162_3D:
+            o, v = bytes.fromhex(old), bytes.fromhex(val)
+            assert d[at:at + len(o)] in (o, v), f'ov162 {at:#x}: unexpected {d[at:at + len(o)].hex()}'
+            d[at:at + len(o)] = v
+        assert d[LIGHTS_3D:LIGHTS_3D + 4] == b'\x00\x00\xff\x0f' or d[LIGHTS_3D:LIGHTS_3D + 40] == lights_3d(info), 'sLightSetups?'
+        d[LIGHTS_3D:LIGHTS_3D + 40] = lights_3d(info)
+        return d
+
+    def size(d):                                       # ... as apply_code leaves it (its CODE edits come after this)
+        d = bytearray(d)
+        for at, old, val in CODE['arm9_ov162.bin']:
+            if at != 0x8D0: d[at:at + len(old) // 2] = bytes.fromhex(val)
+        return blz_size.size(bytes(d))
+
+    stored = FILL['3d'].get(title_art.version.VERSION) if fill is None else fill
+    note = ''
+    if stored is not None and (fill is not None or size(render(*stored)) == OV162_TARGET):
+        keep, noise = stored
+    else:                                              # the least change first: all of DEAD_3D kept, then less of it
+        tries = [(total, n) for n in range(room + 1)] + [(k, 0) for k in range(total - 1, -1, -1)] \
+            + [(k, n) for k in (0, total // 2) for n in range(1, room + 1)]
+        seen = {}
+        for keep, noise in tries:
+            seen[keep, noise] = size(render(keep, noise))
+            if seen[keep, noise] == OV162_TARGET: break
+        else:
+            raise SystemExit(f'3D title: ov162 cannot be made {OV162_TARGET} compressed bytes: {min(seen.values())}..'
+                             f'{max(seen.values())} B over (keep, noise) up to ({total}, {room})')
+        note = f' (FILL[\'3d\'][\'{title_art.version.VERSION}\'] was {stored}: SEARCHED, store ({keep}, {noise}) in title.py)'
+    out = render(keep, noise)
+    data[:] = out
+    return (f'3D title: {len(info["lights"]["lights"])} light(s)' + (', Title3D_Step (magma pulse)' if pulse else '')
+            + f'; ov162 {size(out)} B compressed with keep {keep} of {total}, noise {noise} of {room}' + note)
+
 def tune(rig):
     """FILL for this HOENN_VERSION: the smallest number of kept dead bytes with which dsd compresses ov162 to
     OV162_TARGET bytes. `rig`: a scratch folder (an APFS-cloned file tree and one 512 MB ROM)."""
@@ -397,6 +618,8 @@ def tune(rig):
                                if e[0] == 162)
             print(f'  fill {fill}: ov162 {sizes[fill]} B', flush=True)
         return sizes[fill]
+    if STYLE == '3d':
+        raise SystemExit('the 3D title is tuned without a ROM build: patches/title.py tune3d CODE_DIR/arm9_ov162.bin')
     funcs = compile_style(STYLE)
     top = sum(y - x for x, y in dead_ranges(funcs))
     lo, hi = 0, top
@@ -412,5 +635,11 @@ def tune(rig):
     raise SystemExit(f'no fill gives exactly {OV162_TARGET} B near {hi}: {sorted(sizes.items())}')
 
 if __name__ == '__main__':          # HOENN_VERSION=sapphire|ruby [HOENN_TITLE_MCSS=1] python3 patches/title.py tune RIG_DIR
-    if sys.argv[1:2] == ['tune']:
+    if sys.argv[1:2] == ['tune3d']:
+        FILL['3d'].pop(title_art.version.VERSION, None)
+        print(title_art.version.VERSION, code_3d(bytearray(open(sys.argv[2], 'rb').read())))
+    elif sys.argv[1:2] == ['size3d']:
+        sys.path.insert(0, os.path.dirname(HERE)); import blz_size
+        print(blz_size.size(open(sys.argv[2], 'rb').read()))
+    elif sys.argv[1:2] == ['tune']:
         print(f'{title_art.version.VERSION} ({STYLE}): FILL = {tune(os.path.abspath(sys.argv[2]))}')

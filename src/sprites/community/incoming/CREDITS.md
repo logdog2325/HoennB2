@@ -24,6 +24,19 @@ Credit every author used in release/CREDITS.md, the public README's Credits and 
 | File | What | Author (credit) |
 |---|---|---|
 | emerald/brendan_emerald_hyo-oppa.png | Brendan, Emerald outfit: overworld walk/run/bike/surf, item, front, 5-frame back throw (no fishing) | hyo-oppa: "give credit if used" on the sheet; the DeviantArt page also says "DO NOT EDIT!": no colour merges or other edits without asking |
+| emerald/may_emerald_sheet_Luckygirl88.png (user, 2026-12-03; clean original of DeviantArt deviation d3in5a6, "pokemon_bw_may_sprite_sheet_by_luckygirl88_d3in5a6.png") | May, Emerald outfit (green bandana): front, overworld walk, back throw (3 bodies + arm parts), portrait | Luckygirl88: "Credit if used or edited please" on the sheet |
+| emerald/brendan_emerald_sheet_crueldude100.png (user, 2026-12-03; clean original of DeviantArt deviation d7ljka6, "pokemon_b_w_brendan_sprite_sheet_by_crueldude100_d7ljka6.png") | Brendan, Emerald outfit: back throw (3 bodies + arm parts), overworld walk, portrait, fronts; replaces hyo-oppa's Emerald Brendan's battle sprites in the NEW set (user choice; battle front, back and trainer card only, user 2026-12-03: the overworld stays hyo-oppa's) | crueldude100 (named by the user); crueldude100's DeviantArt post allows use and edits with credit (per the user, 2026-12-03) |
+
+## Ruby/Sapphire recolours (for Pokémon Sapphire NDS and Ruby NDS; made 2026-12-03, not installed yet)
+
+The two Emerald sheets above with the Emerald outfit colours swapped for the Ruby/Sapphire ones (colours only: no pixel
+moved or redrawn). The part and emblem masks are in rs/masks/. Rebuild with `python3 b2tools/recolor_rs_outfits.py build`; the colour maps and the Gen 3 sprites
+they come from are in that file; review sheets in screenshots/rs_player_recolor_2026-12-03/.
+
+| File | What | Author (credit) |
+|---|---|---|
+| rs/may_rs_recolor_Luckygirl88.png | May: emerald/may_emerald_sheet_Luckygirl88.png recoloured to the Ruby/Sapphire outfit for HoennB2's Sapphire and Ruby (red bandana, yellow bag and belt, plain dark glove cuffs); built from the artist's original PNG with an exact colour table | Luckygirl88 (art; DeviantArt id d3in5a6): "Credit if used or edited please" on the sheet; recolour by HoennB2 |
+| rs/brendan_rs_recolor_crueldude100.png | Brendan: emerald/brendan_emerald_sheet_crueldude100.png recoloured to the Ruby/Sapphire outfit for HoennB2's Sapphire and Ruby (navy headband with a red emblem, navy shirt and trousers in place of the artist's charcoal, yellow bag, strap and wristbands); built from the artist's original PNG with an exact colour table | crueldude100 (art; DeviantArt id d7ljka6): the DeviantArt post allows use and edits with credit (per the user, 2026-12-03); recolour by HoennB2 |
 
 ## hoenn_npcs_141/ (a Discord member, 2026-10-23; installed 2026-10-25, NEW set only)
 

@@ -1,0 +1,1962 @@
+{
+ "_doc": "Mega Evolution's data (notes/MEGAS.md; b2tools/patches/kanto_megas.py). One row per Mega form of a species in Black 2's 649. stats: the official games' base stats (X/Y, ORAS, Legends Z-A), in Black 2's record order; cross-checked against Boundless Black 2's records offline. ability: the official Mega ability; ability_b2: its Black 2 number, null when Black 2 has no such ability (the Mega keeps base_ability_b2 until that ability is written; provisional); ability_sure: sure / likely / unknown (typed in from memory, for the user to check). in_game: the species can be had in SisterProjectA (our wild, gift and trainer data and their evolutions; SoulSilver's own Johto tables not counted). art_block: the sprite block of Boundless Black 2 (work/boundless/boundless.nds a/0/0/4, block k = files 15065 + 20 (k - 751)) holding this Mega's battle sprites; its icon is a/0/0/7 files 8 + 2k (artists credited in CREDITS.md). item: our Black 2 item id for the stone: the 17 free ids below 639 (phase 1), then 639-685 past Black 2's last item (kanto_megas.py's item-table extension), in this file's order; null = not in the game. boundless_stone_item: Boundless's item id of the stone, whose icon we use. icon_row: which of Black 2's three party-icon palettes the Mega's icon uses (picked by matching colours; Gyarados, Feraligatr and Gardevoir look off and want a hand pick). Beedrillite has item 123 again; Metagrossite moved past 638 with the others (2026-12-03). Mega Raichu X: Electric Surge, Mega Raichu Y: No Guard (the user, 2026-12-03).",
+ "key_stone_item": 622,
+ "megas": [
+  {
+   "mega": "Venusaur",
+   "species": 3,
+   "stats": {
+    "hp": 80,
+    "atk": 100,
+    "def": 123,
+    "spe": 80,
+    "spa": 122,
+    "spd": 120
+   },
+   "types": [
+    "Grass",
+    "Poison"
+   ],
+   "ability": "Thick Fat",
+   "ability_sure": "sure",
+   "ability_b2": 47,
+   "base_ability_b2": 65,
+   "stone": "Venusaurite",
+   "game": "XY",
+   "in_game": true,
+   "art_block": 1127,
+   "boundless_stone_item": 642,
+   "item": 115,
+   "icon_row": 0
+  },
+  {
+   "mega": "Charizard X",
+   "species": 6,
+   "stats": {
+    "hp": 78,
+    "atk": 130,
+    "def": 111,
+    "spe": 100,
+    "spa": 130,
+    "spd": 85
+   },
+   "types": [
+    "Fire",
+    "Dragon"
+   ],
+   "ability": "Tough Claws",
+   "ability_sure": "sure",
+   "ability_b2": null,
+   "base_ability_b2": 66,
+   "stone": "Charizardite X",
+   "game": "XY",
+   "in_game": true,
+   "art_block": 1129,
+   "boundless_stone_item": 643,
+   "item": 120,
+   "icon_row": 0
+  },
+  {
+   "mega": "Charizard Y",
+   "species": 6,
+   "stats": {
+    "hp": 78,
+    "atk": 104,
+    "def": 78,
+    "spe": 100,
+    "spa": 159,
+    "spd": 115
+   },
+   "types": [
+    "Fire",
+    "Flying"
+   ],
+   "ability": "Drought",
+   "ability_sure": "sure",
+   "ability_b2": 70,
+   "base_ability_b2": 66,
+   "stone": "Charizardite Y",
+   "game": "XY",
+   "in_game": true,
+   "art_block": 1130,
+   "boundless_stone_item": 661,
+   "item": 121,
+   "icon_row": 0
+  },
+  {
+   "mega": "Blastoise",
+   "species": 9,
+   "stats": {
+    "hp": 79,
+    "atk": 103,
+    "def": 120,
+    "spe": 78,
+    "spa": 135,
+    "spd": 115
+   },
+   "types": [
+    "Water"
+   ],
+   "ability": "Mega Launcher",
+   "ability_sure": "sure",
+   "ability_b2": null,
+   "base_ability_b2": 67,
+   "stone": "Blastoisinite",
+   "game": "XY",
+   "in_game": true,
+   "art_block": 1132,
+   "boundless_stone_item": 644,
+   "item": 122,
+   "icon_row": 2
+  },
+  {
+   "mega": "Beedrill",
+   "species": 15,
+   "stats": {
+    "hp": 65,
+    "atk": 150,
+    "def": 40,
+    "spe": 145,
+    "spa": 15,
+    "spd": 80
+   },
+   "types": [
+    "Bug",
+    "Poison"
+   ],
+   "ability": "Adaptability",
+   "ability_sure": "sure",
+   "ability_b2": 91,
+   "base_ability_b2": 68,
+   "stone": "Beedrillite",
+   "game": "ORAS",
+   "in_game": true,
+   "art_block": 1135,
+   "boundless_stone_item": 685,
+   "item": 123,
+   "icon_row": 1
+  },
+  {
+   "mega": "Pidgeot",
+   "species": 18,
+   "stats": {
+    "hp": 83,
+    "atk": 80,
+    "def": 80,
+    "spe": 121,
+    "spa": 135,
+    "spd": 80
+   },
+   "types": [
+    "Normal",
+    "Flying"
+   ],
+   "ability": "No Guard",
+   "ability_sure": "sure",
+   "ability_b2": 99,
+   "base_ability_b2": 51,
+   "stone": "Pidgeotite",
+   "game": "ORAS",
+   "in_game": true,
+   "art_block": 1136,
+   "boundless_stone_item": 679,
+   "item": 124,
+   "icon_row": 2
+  },
+  {
+   "mega": "Raichu X",
+   "species": 26,
+   "stats": {
+    "hp": 60,
+    "atk": 135,
+    "def": 95,
+    "spe": 110,
+    "spa": 90,
+    "spd": 95
+   },
+   "types": [
+    "Electric"
+   ],
+   "ability": "Electric Surge",
+   "ability_sure": "sure",
+   "ability_b2": null,
+   "base_ability_b2": 9,
+   "stone": "Raichunite X",
+   "game": "ZA DLC",
+   "in_game": true,
+   "art_block": 1155,
+   "boundless_stone_item": 715,
+   "item": 639,
+   "icon_row": 2
+  },
+  {
+   "mega": "Raichu Y",
+   "species": 26,
+   "stats": {
+    "hp": 60,
+    "atk": 100,
+    "def": 55,
+    "spe": 130,
+    "spa": 160,
+    "spd": 80
+   },
+   "types": [
+    "Electric"
+   ],
+   "ability": "No Guard",
+   "ability_sure": "sure",
+   "ability_b2": 99,
+   "base_ability_b2": 9,
+   "stone": "Raichunite Y",
+   "game": "ZA DLC",
+   "in_game": true,
+   "art_block": 1156,
+   "boundless_stone_item": 716,
+   "item": 640,
+   "icon_row": 0
+  },
+  {
+   "mega": "Clefable",
+   "species": 36,
+   "stats": {
+    "hp": 95,
+    "atk": 80,
+    "def": 93,
+    "spe": 70,
+    "spa": 135,
+    "spd": 110
+   },
+   "types": [
+    "Fairy",
+    "Flying"
+   ],
+   "ability": "Magic Bounce",
+   "ability_sure": "likely",
+   "ability_b2": 156,
+   "base_ability_b2": 56,
+   "stone": "Clefablite",
+   "game": "ZA",
+   "in_game": true,
+   "art_block": 1159,
+   "boundless_stone_item": 686,
+   "item": 426,
+   "icon_row": 0
+  },
+  {
+   "mega": "Alakazam",
+   "species": 65,
+   "stats": {
+    "hp": 55,
+    "atk": 50,
+    "def": 65,
+    "spe": 150,
+    "spa": 175,
+    "spd": 105
+   },
+   "types": [
+    "Psychic"
+   ],
+   "ability": "Trace",
+   "ability_sure": "sure",
+   "ability_b2": 36,
+   "base_ability_b2": 28,
+   "stone": "Alakazite",
+   "game": "XY",
+   "in_game": true,
+   "art_block": 1170,
+   "boundless_stone_item": 662,
+   "item": 125,
+   "icon_row": 2
+  },
+  {
+   "mega": "Victreebel",
+   "species": 71,
+   "stats": {
+    "hp": 80,
+    "atk": 125,
+    "def": 85,
+    "spe": 70,
+    "spa": 135,
+    "spd": 95
+   },
+   "types": [
+    "Grass",
+    "Poison"
+   ],
+   "ability": "Innards Out",
+   "ability_sure": "likely",
+   "ability_b2": null,
+   "base_ability_b2": 34,
+   "stone": "Victreebelite",
+   "game": "ZA",
+   "in_game": true,
+   "art_block": 1172,
+   "boundless_stone_item": 687,
+   "item": 641,
+   "icon_row": 1
+  },
+  {
+   "mega": "Slowbro",
+   "species": 80,
+   "stats": {
+    "hp": 95,
+    "atk": 75,
+    "def": 180,
+    "spe": 30,
+    "spa": 130,
+    "spd": 80
+   },
+   "types": [
+    "Water",
+    "Psychic"
+   ],
+   "ability": "Shell Armor",
+   "ability_sure": "sure",
+   "ability_b2": 75,
+   "base_ability_b2": 12,
+   "stone": "Slowbronite",
+   "game": "ORAS",
+   "in_game": true,
+   "art_block": 1180,
+   "boundless_stone_item": 677,
+   "item": 126,
+   "icon_row": 0
+  },
+  {
+   "mega": "Gengar",
+   "species": 94,
+   "stats": {
+    "hp": 60,
+    "atk": 65,
+    "def": 80,
+    "spe": 130,
+    "spa": 170,
+    "spd": 95
+   },
+   "types": [
+    "Ghost",
+    "Poison"
+   ],
+   "ability": "Shadow Tag",
+   "ability_sure": "sure",
+   "ability_b2": 23,
+   "base_ability_b2": 130,
+   "stone": "Gengarite",
+   "game": "XY",
+   "in_game": true,
+   "art_block": 1184,
+   "boundless_stone_item": 639,
+   "item": 127,
+   "icon_row": 2
+  },
+  {
+   "mega": "Kangaskhan",
+   "species": 115,
+   "stats": {
+    "hp": 105,
+    "atk": 125,
+    "def": 100,
+    "spe": 100,
+    "spa": 60,
+    "spd": 100
+   },
+   "types": [
+    "Normal"
+   ],
+   "ability": "Parental Bond",
+   "ability_sure": "sure",
+   "ability_b2": null,
+   "base_ability_b2": 48,
+   "stone": "Kangaskhanite",
+   "game": "XY",
+   "in_game": true,
+   "art_block": 1192,
+   "boundless_stone_item": 658,
+   "item": 128,
+   "icon_row": 1
+  },
+  {
+   "mega": "Starmie",
+   "species": 121,
+   "stats": {
+    "hp": 60,
+    "atk": 100,
+    "def": 105,
+    "spe": 120,
+    "spa": 130,
+    "spd": 105
+   },
+   "types": [
+    "Water",
+    "Psychic"
+   ],
+   "ability": "Huge Power",
+   "ability_sure": "likely",
+   "ability_b2": 37,
+   "base_ability_b2": 35,
+   "stone": "Starminite",
+   "game": "ZA",
+   "in_game": true,
+   "art_block": 1193,
+   "boundless_stone_item": 688,
+   "item": 642,
+   "icon_row": 2
+  },
+  {
+   "mega": "Pinsir",
+   "species": 127,
+   "stats": {
+    "hp": 65,
+    "atk": 155,
+    "def": 120,
+    "spe": 105,
+    "spa": 65,
+    "spd": 90
+   },
+   "types": [
+    "Bug",
+    "Flying"
+   ],
+   "ability": "Aerilate",
+   "ability_sure": "sure",
+   "ability_b2": null,
+   "base_ability_b2": 52,
+   "stone": "Pinsirite",
+   "game": "XY",
+   "in_game": true,
+   "art_block": 1195,
+   "boundless_stone_item": 654,
+   "item": 129,
+   "icon_row": 2
+  },
+  {
+   "mega": "Gyarados",
+   "species": 130,
+   "stats": {
+    "hp": 95,
+    "atk": 155,
+    "def": 109,
+    "spe": 81,
+    "spa": 70,
+    "spd": 130
+   },
+   "types": [
+    "Water",
+    "Dark"
+   ],
+   "ability": "Mold Breaker",
+   "ability_sure": "sure",
+   "ability_b2": 104,
+   "base_ability_b2": 22,
+   "stone": "Gyaradosite",
+   "game": "XY",
+   "in_game": true,
+   "art_block": 1199,
+   "boundless_stone_item": 659,
+   "item": 130,
+   "icon_row": 1
+  },
+  {
+   "mega": "Aerodactyl",
+   "species": 142,
+   "stats": {
+    "hp": 80,
+    "atk": 135,
+    "def": 85,
+    "spe": 150,
+    "spa": 70,
+    "spd": 95
+   },
+   "types": [
+    "Rock",
+    "Flying"
+   ],
+   "ability": "Tough Claws",
+   "ability_sure": "sure",
+   "ability_b2": null,
+   "base_ability_b2": 69,
+   "stone": "Aerodactylite",
+   "game": "XY",
+   "in_game": true,
+   "art_block": 1202,
+   "boundless_stone_item": 655,
+   "item": 131,
+   "icon_row": 0
+  },
+  {
+   "mega": "Dragonite",
+   "species": 149,
+   "stats": {
+    "hp": 91,
+    "atk": 124,
+    "def": 115,
+    "spe": 100,
+    "spa": 145,
+    "spd": 125
+   },
+   "types": [
+    "Dragon",
+    "Flying"
+   ],
+   "ability": "Multiscale",
+   "ability_sure": "likely",
+   "ability_b2": 136,
+   "base_ability_b2": 39,
+   "stone": "Dragoninite",
+   "game": "ZA",
+   "in_game": true,
+   "art_block": 1207,
+   "boundless_stone_item": 689,
+   "item": 427,
+   "icon_row": 1
+  },
+  {
+   "mega": "Mewtwo X",
+   "species": 150,
+   "stats": {
+    "hp": 106,
+    "atk": 190,
+    "def": 100,
+    "spe": 130,
+    "spa": 154,
+    "spd": 100
+   },
+   "types": [
+    "Psychic",
+    "Fighting"
+   ],
+   "ability": "Steadfast",
+   "ability_sure": "sure",
+   "ability_b2": 80,
+   "base_ability_b2": 46,
+   "stone": "Mewtwonite X",
+   "game": "XY",
+   "in_game": true,
+   "art_block": 1208,
+   "boundless_stone_item": 645,
+   "item": 132,
+   "icon_row": 2
+  },
+  {
+   "mega": "Mewtwo Y",
+   "species": 150,
+   "stats": {
+    "hp": 106,
+    "atk": 150,
+    "def": 70,
+    "spe": 140,
+    "spa": 194,
+    "spd": 120
+   },
+   "types": [
+    "Psychic"
+   ],
+   "ability": "Insomnia",
+   "ability_sure": "sure",
+   "ability_b2": 15,
+   "base_ability_b2": 46,
+   "stone": "Mewtwonite Y",
+   "game": "XY",
+   "in_game": true,
+   "art_block": 1209,
+   "boundless_stone_item": 646,
+   "item": 133,
+   "icon_row": 2
+  },
+  {
+   "mega": "Meganium",
+   "species": 154,
+   "stats": {
+    "hp": 80,
+    "atk": 92,
+    "def": 115,
+    "spe": 80,
+    "spa": 143,
+    "spd": 115
+   },
+   "types": [
+    "Grass",
+    "Fairy"
+   ],
+   "ability": "Mega Sol",
+   "ability_sure": "likely",
+   "ability_b2": null,
+   "base_ability_b2": 65,
+   "stone": "Meganiumite",
+   "game": "ZA",
+   "in_game": true,
+   "art_block": 1210,
+   "boundless_stone_item": 690,
+   "item": 643,
+   "icon_row": 1
+  },
+  {
+   "mega": "Feraligatr",
+   "species": 160,
+   "stats": {
+    "hp": 85,
+    "atk": 160,
+    "def": 125,
+    "spe": 78,
+    "spa": 89,
+    "spd": 93
+   },
+   "types": [
+    "Water",
+    "Dragon"
+   ],
+   "ability": "Dragonize",
+   "ability_sure": "likely",
+   "ability_b2": null,
+   "base_ability_b2": 67,
+   "stone": "Feraligite",
+   "game": "ZA",
+   "in_game": true,
+   "art_block": 1212,
+   "boundless_stone_item": 691,
+   "item": 644,
+   "icon_row": 1
+  },
+  {
+   "mega": "Ampharos",
+   "species": 181,
+   "stats": {
+    "hp": 90,
+    "atk": 95,
+    "def": 105,
+    "spe": 45,
+    "spa": 165,
+    "spd": 110
+   },
+   "types": [
+    "Electric",
+    "Dragon"
+   ],
+   "ability": "Mold Breaker",
+   "ability_sure": "sure",
+   "ability_b2": 104,
+   "base_ability_b2": 9,
+   "stone": "Ampharosite",
+   "game": "XY",
+   "in_game": true,
+   "art_block": 1213,
+   "boundless_stone_item": 641,
+   "item": 645,
+   "icon_row": 1
+  },
+  {
+   "mega": "Steelix",
+   "species": 208,
+   "stats": {
+    "hp": 75,
+    "atk": 125,
+    "def": 230,
+    "spe": 30,
+    "spa": 55,
+    "spd": 95
+   },
+   "types": [
+    "Steel",
+    "Ground"
+   ],
+   "ability": "Sand Force",
+   "ability_sure": "sure",
+   "ability_b2": 159,
+   "base_ability_b2": 69,
+   "stone": "Steelixite",
+   "game": "ORAS",
+   "in_game": true,
+   "art_block": 1216,
+   "boundless_stone_item": 678,
+   "item": 646,
+   "icon_row": 2
+  },
+  {
+   "mega": "Scizor",
+   "species": 212,
+   "stats": {
+    "hp": 70,
+    "atk": 150,
+    "def": 140,
+    "spe": 75,
+    "spa": 65,
+    "spd": 100
+   },
+   "types": [
+    "Bug",
+    "Steel"
+   ],
+   "ability": "Technician",
+   "ability_sure": "sure",
+   "ability_b2": 101,
+   "base_ability_b2": 68,
+   "stone": "Scizorite",
+   "game": "XY",
+   "in_game": true,
+   "art_block": 1218,
+   "boundless_stone_item": 653,
+   "item": 647,
+   "icon_row": 0
+  },
+  {
+   "mega": "Heracross",
+   "species": 214,
+   "stats": {
+    "hp": 80,
+    "atk": 185,
+    "def": 115,
+    "spe": 75,
+    "spa": 40,
+    "spd": 105
+   },
+   "types": [
+    "Bug",
+    "Fighting"
+   ],
+   "ability": "Skill Link",
+   "ability_sure": "sure",
+   "ability_b2": 92,
+   "base_ability_b2": 68,
+   "stone": "Heracronite",
+   "game": "XY",
+   "in_game": true,
+   "art_block": 1219,
+   "boundless_stone_item": 663,
+   "item": 648,
+   "icon_row": 2
+  },
+  {
+   "mega": "Skarmory",
+   "species": 227,
+   "stats": {
+    "hp": 65,
+    "atk": 140,
+    "def": 110,
+    "spe": 110,
+    "spa": 40,
+    "spd": 100
+   },
+   "types": [
+    "Steel",
+    "Flying"
+   ],
+   "ability": "Stalwart",
+   "ability_sure": "likely",
+   "ability_b2": null,
+   "base_ability_b2": 51,
+   "stone": "Skarmorite",
+   "game": "ZA",
+   "in_game": true,
+   "art_block": 1222,
+   "boundless_stone_item": 692,
+   "item": 649,
+   "icon_row": 0
+  },
+  {
+   "mega": "Houndoom",
+   "species": 229,
+   "stats": {
+    "hp": 75,
+    "atk": 90,
+    "def": 90,
+    "spe": 115,
+    "spa": 140,
+    "spd": 90
+   },
+   "types": [
+    "Dark",
+    "Fire"
+   ],
+   "ability": "Solar Power",
+   "ability_sure": "sure",
+   "ability_b2": 94,
+   "base_ability_b2": 48,
+   "stone": "Houndoominite",
+   "game": "XY",
+   "in_game": true,
+   "art_block": 1223,
+   "boundless_stone_item": 649,
+   "item": 650,
+   "icon_row": 2
+  },
+  {
+   "mega": "Tyranitar",
+   "species": 248,
+   "stats": {
+    "hp": 100,
+    "atk": 164,
+    "def": 150,
+    "spe": 71,
+    "spa": 95,
+    "spd": 120
+   },
+   "types": [
+    "Rock",
+    "Dark"
+   ],
+   "ability": "Sand Stream",
+   "ability_sure": "sure",
+   "ability_b2": 45,
+   "base_ability_b2": 45,
+   "stone": "Tyranitarite",
+   "game": "XY",
+   "in_game": true,
+   "art_block": 1224,
+   "boundless_stone_item": 652,
+   "item": 651,
+   "icon_row": 1
+  },
+  {
+   "mega": "Sceptile",
+   "species": 254,
+   "stats": {
+    "hp": 70,
+    "atk": 110,
+    "def": 75,
+    "spe": 145,
+    "spa": 145,
+    "spd": 85
+   },
+   "types": [
+    "Grass",
+    "Dragon"
+   ],
+   "ability": "Lightning Rod",
+   "ability_sure": "sure",
+   "ability_b2": 31,
+   "base_ability_b2": 65,
+   "stone": "Sceptilite",
+   "game": "ORAS",
+   "in_game": true,
+   "art_block": 1225,
+   "boundless_stone_item": 670,
+   "item": 652,
+   "icon_row": 0
+  },
+  {
+   "mega": "Blaziken",
+   "species": 257,
+   "stats": {
+    "hp": 80,
+    "atk": 160,
+    "def": 80,
+    "spe": 100,
+    "spa": 130,
+    "spd": 80
+   },
+   "types": [
+    "Fire",
+    "Fighting"
+   ],
+   "ability": "Speed Boost",
+   "ability_sure": "sure",
+   "ability_b2": 3,
+   "base_ability_b2": 66,
+   "stone": "Blazikenite",
+   "game": "XY",
+   "in_game": true,
+   "art_block": 1226,
+   "boundless_stone_item": 647,
+   "item": 653,
+   "icon_row": 0
+  },
+  {
+   "mega": "Swampert",
+   "species": 260,
+   "stats": {
+    "hp": 100,
+    "atk": 150,
+    "def": 110,
+    "spe": 70,
+    "spa": 95,
+    "spd": 110
+   },
+   "types": [
+    "Water",
+    "Ground"
+   ],
+   "ability": "Swift Swim",
+   "ability_sure": "sure",
+   "ability_b2": 33,
+   "base_ability_b2": 67,
+   "stone": "Swampertite",
+   "game": "ORAS",
+   "in_game": true,
+   "art_block": 1227,
+   "boundless_stone_item": 669,
+   "item": 654,
+   "icon_row": 2
+  },
+  {
+   "mega": "Gardevoir",
+   "species": 282,
+   "stats": {
+    "hp": 68,
+    "atk": 85,
+    "def": 65,
+    "spe": 100,
+    "spa": 165,
+    "spd": 135
+   },
+   "types": [
+    "Psychic",
+    "Fairy"
+   ],
+   "ability": "Pixilate",
+   "ability_sure": "sure",
+   "ability_b2": null,
+   "base_ability_b2": 28,
+   "stone": "Gardevoirite",
+   "game": "XY",
+   "in_game": true,
+   "art_block": 1230,
+   "boundless_stone_item": 640,
+   "item": 655,
+   "icon_row": 2
+  },
+  {
+   "mega": "Sableye",
+   "species": 302,
+   "stats": {
+    "hp": 50,
+    "atk": 85,
+    "def": 125,
+    "spe": 20,
+    "spa": 85,
+    "spd": 115
+   },
+   "types": [
+    "Dark",
+    "Ghost"
+   ],
+   "ability": "Magic Bounce",
+   "ability_sure": "sure",
+   "ability_b2": 156,
+   "base_ability_b2": 51,
+   "stone": "Sablenite",
+   "game": "ORAS",
+   "in_game": true,
+   "art_block": 1231,
+   "boundless_stone_item": 671,
+   "item": 656,
+   "icon_row": 2
+  },
+  {
+   "mega": "Mawile",
+   "species": 303,
+   "stats": {
+    "hp": 50,
+    "atk": 105,
+    "def": 125,
+    "spe": 50,
+    "spa": 55,
+    "spd": 95
+   },
+   "types": [
+    "Steel",
+    "Fairy"
+   ],
+   "ability": "Huge Power",
+   "ability_sure": "sure",
+   "ability_b2": 37,
+   "base_ability_b2": 52,
+   "stone": "Mawilite",
+   "game": "XY",
+   "in_game": true,
+   "art_block": 1232,
+   "boundless_stone_item": 664,
+   "item": 657,
+   "icon_row": 2
+  },
+  {
+   "mega": "Aggron",
+   "species": 306,
+   "stats": {
+    "hp": 70,
+    "atk": 140,
+    "def": 230,
+    "spe": 50,
+    "spa": 60,
+    "spd": 80
+   },
+   "types": [
+    "Steel"
+   ],
+   "ability": "Filter",
+   "ability_sure": "sure",
+   "ability_b2": 111,
+   "base_ability_b2": 5,
+   "stone": "Aggronite",
+   "game": "XY",
+   "in_game": true,
+   "art_block": 1233,
+   "boundless_stone_item": 650,
+   "item": 658,
+   "icon_row": 2
+  },
+  {
+   "mega": "Medicham",
+   "species": 308,
+   "stats": {
+    "hp": 60,
+    "atk": 100,
+    "def": 85,
+    "spe": 100,
+    "spa": 80,
+    "spd": 85
+   },
+   "types": [
+    "Fighting",
+    "Psychic"
+   ],
+   "ability": "Pure Power",
+   "ability_sure": "sure",
+   "ability_b2": 74,
+   "base_ability_b2": 74,
+   "stone": "Medichamite",
+   "game": "XY",
+   "in_game": true,
+   "art_block": 1234,
+   "boundless_stone_item": 648,
+   "item": 659,
+   "icon_row": 0
+  },
+  {
+   "mega": "Manectric",
+   "species": 310,
+   "stats": {
+    "hp": 70,
+    "atk": 75,
+    "def": 80,
+    "spe": 135,
+    "spa": 135,
+    "spd": 80
+   },
+   "types": [
+    "Electric"
+   ],
+   "ability": "Intimidate",
+   "ability_sure": "sure",
+   "ability_b2": 22,
+   "base_ability_b2": 9,
+   "stone": "Manectite",
+   "game": "XY",
+   "in_game": true,
+   "art_block": 1235,
+   "boundless_stone_item": 665,
+   "item": 660,
+   "icon_row": 0
+  },
+  {
+   "mega": "Sharpedo",
+   "species": 319,
+   "stats": {
+    "hp": 70,
+    "atk": 140,
+    "def": 70,
+    "spe": 105,
+    "spa": 110,
+    "spd": 65
+   },
+   "types": [
+    "Water",
+    "Dark"
+   ],
+   "ability": "Strong Jaw",
+   "ability_sure": "sure",
+   "ability_b2": null,
+   "base_ability_b2": 24,
+   "stone": "Sharpedonite",
+   "game": "ORAS",
+   "in_game": true,
+   "art_block": 1236,
+   "boundless_stone_item": 676,
+   "item": 661,
+   "icon_row": 2
+  },
+  {
+   "mega": "Camerupt",
+   "species": 323,
+   "stats": {
+    "hp": 70,
+    "atk": 120,
+    "def": 100,
+    "spe": 20,
+    "spa": 145,
+    "spd": 105
+   },
+   "types": [
+    "Fire",
+    "Ground"
+   ],
+   "ability": "Sheer Force",
+   "ability_sure": "sure",
+   "ability_b2": 125,
+   "base_ability_b2": 40,
+   "stone": "Cameruptite",
+   "game": "ORAS",
+   "in_game": true,
+   "art_block": 1237,
+   "boundless_stone_item": 682,
+   "item": 662,
+   "icon_row": 0
+  },
+  {
+   "mega": "Altaria",
+   "species": 334,
+   "stats": {
+    "hp": 75,
+    "atk": 110,
+    "def": 110,
+    "spe": 80,
+    "spa": 110,
+    "spd": 105
+   },
+   "types": [
+    "Dragon",
+    "Fairy"
+   ],
+   "ability": "Pixilate",
+   "ability_sure": "sure",
+   "ability_b2": null,
+   "base_ability_b2": 30,
+   "stone": "Altarianite",
+   "game": "ORAS",
+   "in_game": true,
+   "art_block": 1238,
+   "boundless_stone_item": 672,
+   "item": 663,
+   "icon_row": 0
+  },
+  {
+   "mega": "Banette",
+   "species": 354,
+   "stats": {
+    "hp": 64,
+    "atk": 165,
+    "def": 75,
+    "spe": 75,
+    "spa": 93,
+    "spd": 83
+   },
+   "types": [
+    "Ghost"
+   ],
+   "ability": "Prankster",
+   "ability_sure": "sure",
+   "ability_b2": 158,
+   "base_ability_b2": 15,
+   "stone": "Banettite",
+   "game": "XY",
+   "in_game": true,
+   "art_block": 1239,
+   "boundless_stone_item": 651,
+   "item": 664,
+   "icon_row": 0
+  },
+  {
+   "mega": "Chimecho",
+   "species": 358,
+   "stats": {
+    "hp": 75,
+    "atk": 50,
+    "def": 110,
+    "spe": 65,
+    "spa": 135,
+    "spd": 120
+   },
+   "types": [
+    "Psychic",
+    "Steel"
+   ],
+   "ability": null,
+   "ability_sure": "unknown",
+   "ability_b2": null,
+   "base_ability_b2": 26,
+   "stone": "Chimechite",
+   "game": "ZA DLC",
+   "in_game": false,
+   "art_block": 1240,
+   "boundless_stone_item": 717,
+   "item": null,
+   "icon_row": 2
+  },
+  {
+   "mega": "Absol",
+   "species": 359,
+   "stats": {
+    "hp": 65,
+    "atk": 150,
+    "def": 60,
+    "spe": 115,
+    "spa": 115,
+    "spd": 60
+   },
+   "types": [
+    "Dark"
+   ],
+   "ability": "Magic Bounce",
+   "ability_sure": "sure",
+   "ability_b2": 156,
+   "base_ability_b2": 46,
+   "stone": "Absolite",
+   "game": "XY",
+   "in_game": true,
+   "art_block": 1241,
+   "boundless_stone_item": 660,
+   "item": 665,
+   "icon_row": 2
+  },
+  {
+   "mega": "Absol Z",
+   "species": 359,
+   "stats": {
+    "hp": 65,
+    "atk": 154,
+    "def": 60,
+    "spe": 151,
+    "spa": 75,
+    "spd": 60
+   },
+   "types": [
+    "Dark",
+    "Ghost"
+   ],
+   "ability": null,
+   "ability_sure": "unknown",
+   "ability_b2": null,
+   "base_ability_b2": 46,
+   "stone": "Absolite Z",
+   "game": "ZA DLC",
+   "in_game": true,
+   "art_block": 1242,
+   "boundless_stone_item": 718,
+   "item": 666,
+   "icon_row": 2
+  },
+  {
+   "mega": "Glalie",
+   "species": 362,
+   "stats": {
+    "hp": 80,
+    "atk": 120,
+    "def": 80,
+    "spe": 100,
+    "spa": 120,
+    "spd": 80
+   },
+   "types": [
+    "Ice"
+   ],
+   "ability": "Refrigerate",
+   "ability_sure": "sure",
+   "ability_b2": null,
+   "base_ability_b2": 39,
+   "stone": "Glalitite",
+   "game": "ORAS",
+   "in_game": true,
+   "art_block": 1243,
+   "boundless_stone_item": 680,
+   "item": 667,
+   "icon_row": 0
+  },
+  {
+   "mega": "Salamence",
+   "species": 373,
+   "stats": {
+    "hp": 95,
+    "atk": 145,
+    "def": 130,
+    "spe": 120,
+    "spa": 120,
+    "spd": 90
+   },
+   "types": [
+    "Dragon",
+    "Flying"
+   ],
+   "ability": "Aerilate",
+   "ability_sure": "sure",
+   "ability_b2": null,
+   "base_ability_b2": 22,
+   "stone": "Salamencite",
+   "game": "ORAS",
+   "in_game": true,
+   "art_block": 1244,
+   "boundless_stone_item": 684,
+   "item": 668,
+   "icon_row": 0
+  },
+  {
+   "mega": "Metagross",
+   "species": 376,
+   "stats": {
+    "hp": 80,
+    "atk": 145,
+    "def": 150,
+    "spe": 110,
+    "spa": 105,
+    "spd": 110
+   },
+   "types": [
+    "Steel",
+    "Psychic"
+   ],
+   "ability": "Tough Claws",
+   "ability_sure": "sure",
+   "ability_b2": null,
+   "base_ability_b2": 29,
+   "stone": "Metagrossite",
+   "game": "ORAS",
+   "in_game": true,
+   "art_block": 1245,
+   "boundless_stone_item": 675,
+   "item": 669,
+   "icon_row": 2
+  },
+  {
+   "mega": "Latias",
+   "species": 380,
+   "stats": {
+    "hp": 80,
+    "atk": 100,
+    "def": 120,
+    "spe": 110,
+    "spa": 140,
+    "spd": 150
+   },
+   "types": [
+    "Dragon",
+    "Psychic"
+   ],
+   "ability": "Levitate",
+   "ability_sure": "sure",
+   "ability_b2": 26,
+   "base_ability_b2": 26,
+   "stone": "Latiasite",
+   "game": "ORAS",
+   "in_game": false,
+   "art_block": 1246,
+   "boundless_stone_item": 667,
+   "item": null,
+   "icon_row": 2
+  },
+  {
+   "mega": "Latios",
+   "species": 381,
+   "stats": {
+    "hp": 80,
+    "atk": 130,
+    "def": 100,
+    "spe": 110,
+    "spa": 160,
+    "spd": 120
+   },
+   "types": [
+    "Dragon",
+    "Psychic"
+   ],
+   "ability": "Levitate",
+   "ability_sure": "sure",
+   "ability_b2": 26,
+   "base_ability_b2": 26,
+   "stone": "Latiosite",
+   "game": "ORAS",
+   "in_game": false,
+   "art_block": 1247,
+   "boundless_stone_item": 668,
+   "item": null,
+   "icon_row": 2
+  },
+  {
+   "mega": "Kyogre (Primal)",
+   "species": 382,
+   "stats": {
+    "hp": 100,
+    "atk": 150,
+    "def": 90,
+    "spe": 90,
+    "spa": 180,
+    "spd": 160
+   },
+   "types": [
+    "Water"
+   ],
+   "ability": "Primordial Sea",
+   "ability_sure": "sure",
+   "ability_b2": null,
+   "base_ability_b2": 2,
+   "stone": "Blue Orb",
+   "game": "ORAS",
+   "in_game": false,
+   "art_block": 1248,
+   "boundless_stone_item": 535,
+   "item": null,
+   "icon_row": 2
+  },
+  {
+   "mega": "Groudon (Primal)",
+   "species": 383,
+   "stats": {
+    "hp": 100,
+    "atk": 180,
+    "def": 160,
+    "spe": 90,
+    "spa": 150,
+    "spd": 90
+   },
+   "types": [
+    "Ground",
+    "Fire"
+   ],
+   "ability": "Desolate Land",
+   "ability_sure": "sure",
+   "ability_b2": null,
+   "base_ability_b2": 70,
+   "stone": "Red Orb",
+   "game": "ORAS",
+   "in_game": false,
+   "art_block": 1249,
+   "boundless_stone_item": 534,
+   "item": null,
+   "icon_row": 2
+  },
+  {
+   "mega": "Rayquaza",
+   "species": 384,
+   "stats": {
+    "hp": 105,
+    "atk": 180,
+    "def": 100,
+    "spe": 115,
+    "spa": 180,
+    "spd": 100
+   },
+   "types": [
+    "Dragon",
+    "Flying"
+   ],
+   "ability": "Delta Stream",
+   "ability_sure": "sure",
+   "ability_b2": null,
+   "base_ability_b2": 76,
+   "stone": null,
+   "game": "ORAS",
+   "in_game": false,
+   "art_block": 1250,
+   "boundless_stone_item": null,
+   "item": null,
+   "icon_row": 2
+  },
+  {
+   "mega": "Staraptor",
+   "species": 398,
+   "stats": {
+    "hp": 85,
+    "atk": 140,
+    "def": 100,
+    "spe": 110,
+    "spa": 60,
+    "spd": 90
+   },
+   "types": [
+    "Fighting",
+    "Flying"
+   ],
+   "ability": null,
+   "ability_sure": "unknown",
+   "ability_b2": null,
+   "base_ability_b2": 22,
+   "stone": "Staraptite",
+   "game": "ZA DLC",
+   "in_game": true,
+   "art_block": 1251,
+   "boundless_stone_item": 719,
+   "item": 670,
+   "icon_row": 2
+  },
+  {
+   "mega": "Lopunny",
+   "species": 428,
+   "stats": {
+    "hp": 65,
+    "atk": 136,
+    "def": 94,
+    "spe": 135,
+    "spa": 54,
+    "spd": 96
+   },
+   "types": [
+    "Normal",
+    "Fighting"
+   ],
+   "ability": "Scrappy",
+   "ability_sure": "sure",
+   "ability_b2": 113,
+   "base_ability_b2": 56,
+   "stone": "Lopunnite",
+   "game": "ORAS",
+   "in_game": true,
+   "art_block": 1252,
+   "boundless_stone_item": 683,
+   "item": 671,
+   "icon_row": 1
+  },
+  {
+   "mega": "Garchomp",
+   "species": 445,
+   "stats": {
+    "hp": 108,
+    "atk": 170,
+    "def": 115,
+    "spe": 92,
+    "spa": 120,
+    "spd": 95
+   },
+   "types": [
+    "Dragon",
+    "Ground"
+   ],
+   "ability": "Sand Force",
+   "ability_sure": "sure",
+   "ability_b2": 159,
+   "base_ability_b2": 8,
+   "stone": "Garchompite",
+   "game": "XY",
+   "in_game": true,
+   "art_block": 1253,
+   "boundless_stone_item": 666,
+   "item": 672,
+   "icon_row": 0
+  },
+  {
+   "mega": "Garchomp Z",
+   "species": 445,
+   "stats": {
+    "hp": 108,
+    "atk": 130,
+    "def": 85,
+    "spe": 151,
+    "spa": 141,
+    "spd": 85
+   },
+   "types": [
+    "Dragon"
+   ],
+   "ability": null,
+   "ability_sure": "unknown",
+   "ability_b2": null,
+   "base_ability_b2": 8,
+   "stone": "Garchompite Z",
+   "game": "ZA DLC",
+   "in_game": true,
+   "art_block": 1254,
+   "boundless_stone_item": 720,
+   "item": 673,
+   "icon_row": 0
+  },
+  {
+   "mega": "Lucario",
+   "species": 448,
+   "stats": {
+    "hp": 70,
+    "atk": 145,
+    "def": 88,
+    "spe": 112,
+    "spa": 140,
+    "spd": 70
+   },
+   "types": [
+    "Fighting",
+    "Steel"
+   ],
+   "ability": "Adaptability",
+   "ability_sure": "sure",
+   "ability_b2": 91,
+   "base_ability_b2": 80,
+   "stone": "Lucarionite",
+   "game": "XY",
+   "in_game": true,
+   "art_block": 1255,
+   "boundless_stone_item": 656,
+   "item": 674,
+   "icon_row": 2
+  },
+  {
+   "mega": "Lucario Z",
+   "species": 448,
+   "stats": {
+    "hp": 70,
+    "atk": 100,
+    "def": 70,
+    "spe": 151,
+    "spa": 164,
+    "spd": 70
+   },
+   "types": [
+    "Fighting",
+    "Steel"
+   ],
+   "ability": null,
+   "ability_sure": "unknown",
+   "ability_b2": null,
+   "base_ability_b2": 80,
+   "stone": "Lucarionite Z",
+   "game": "ZA DLC",
+   "in_game": true,
+   "art_block": 1256,
+   "boundless_stone_item": 721,
+   "item": 675,
+   "icon_row": 0
+  },
+  {
+   "mega": "Abomasnow",
+   "species": 460,
+   "stats": {
+    "hp": 90,
+    "atk": 132,
+    "def": 105,
+    "spe": 30,
+    "spa": 132,
+    "spd": 105
+   },
+   "types": [
+    "Grass",
+    "Ice"
+   ],
+   "ability": "Snow Warning",
+   "ability_sure": "sure",
+   "ability_b2": 117,
+   "base_ability_b2": 117,
+   "stone": "Abomasite",
+   "game": "XY",
+   "in_game": true,
+   "art_block": 1257,
+   "boundless_stone_item": 657,
+   "item": 676,
+   "icon_row": 2
+  },
+  {
+   "mega": "Gallade",
+   "species": 475,
+   "stats": {
+    "hp": 68,
+    "atk": 165,
+    "def": 95,
+    "spe": 110,
+    "spa": 65,
+    "spd": 115
+   },
+   "types": [
+    "Psychic",
+    "Fighting"
+   ],
+   "ability": "Inner Focus",
+   "ability_sure": "sure",
+   "ability_b2": 39,
+   "base_ability_b2": 80,
+   "stone": "Galladite",
+   "game": "ORAS",
+   "in_game": true,
+   "art_block": 1258,
+   "boundless_stone_item": 673,
+   "item": 677,
+   "icon_row": 0
+  },
+  {
+   "mega": "Froslass",
+   "species": 478,
+   "stats": {
+    "hp": 70,
+    "atk": 80,
+    "def": 70,
+    "spe": 120,
+    "spa": 140,
+    "spd": 100
+   },
+   "types": [
+    "Ice",
+    "Ghost"
+   ],
+   "ability": "Snow Warning",
+   "ability_sure": "likely",
+   "ability_b2": 117,
+   "base_ability_b2": 81,
+   "stone": "Froslassite",
+   "game": "ZA",
+   "in_game": true,
+   "art_block": 1259,
+   "boundless_stone_item": 693,
+   "item": 678,
+   "icon_row": 0
+  },
+  {
+   "mega": "Heatran",
+   "species": 485,
+   "stats": {
+    "hp": 91,
+    "atk": 120,
+    "def": 106,
+    "spe": 67,
+    "spa": 175,
+    "spd": 141
+   },
+   "types": [
+    "Fire",
+    "Steel"
+   ],
+   "ability": null,
+   "ability_sure": "unknown",
+   "ability_b2": null,
+   "base_ability_b2": 18,
+   "stone": "Heatranite",
+   "game": "ZA DLC",
+   "in_game": false,
+   "art_block": 1262,
+   "boundless_stone_item": 694,
+   "item": null,
+   "icon_row": 1
+  },
+  {
+   "mega": "Darkrai",
+   "species": 491,
+   "stats": {
+    "hp": 70,
+    "atk": 120,
+    "def": 130,
+    "spe": 85,
+    "spa": 165,
+    "spd": 130
+   },
+   "types": [
+    "Dark"
+   ],
+   "ability": null,
+   "ability_sure": "unknown",
+   "ability_b2": null,
+   "base_ability_b2": 123,
+   "stone": "Darkranite",
+   "game": "ZA DLC",
+   "in_game": false,
+   "art_block": 1263,
+   "boundless_stone_item": 695,
+   "item": null,
+   "icon_row": 2
+  },
+  {
+   "mega": "Emboar",
+   "species": 500,
+   "stats": {
+    "hp": 110,
+    "atk": 148,
+    "def": 75,
+    "spe": 75,
+    "spa": 110,
+    "spd": 110
+   },
+   "types": [
+    "Fire",
+    "Fighting"
+   ],
+   "ability": "Mold Breaker",
+   "ability_sure": "likely",
+   "ability_b2": 104,
+   "base_ability_b2": 66,
+   "stone": "Emboarite",
+   "game": "ZA",
+   "in_game": true,
+   "art_block": 1265,
+   "boundless_stone_item": 696,
+   "item": 679,
+   "icon_row": 0
+  },
+  {
+   "mega": "Excadrill",
+   "species": 530,
+   "stats": {
+    "hp": 110,
+    "atk": 165,
+    "def": 100,
+    "spe": 103,
+    "spa": 65,
+    "spd": 65
+   },
+   "types": [
+    "Ground",
+    "Steel"
+   ],
+   "ability": "Piercing Drill",
+   "ability_sure": "likely",
+   "ability_b2": null,
+   "base_ability_b2": 146,
+   "stone": "Excadrite",
+   "game": "ZA",
+   "in_game": true,
+   "art_block": 1267,
+   "boundless_stone_item": 697,
+   "item": 680,
+   "icon_row": 0
+  },
+  {
+   "mega": "Audino",
+   "species": 531,
+   "stats": {
+    "hp": 103,
+    "atk": 60,
+    "def": 126,
+    "spe": 50,
+    "spa": 80,
+    "spd": 126
+   },
+   "types": [
+    "Normal",
+    "Fairy"
+   ],
+   "ability": "Healer",
+   "ability_sure": "sure",
+   "ability_b2": 131,
+   "base_ability_b2": 131,
+   "stone": "Audinite",
+   "game": "ORAS",
+   "in_game": true,
+   "art_block": 1268,
+   "boundless_stone_item": 674,
+   "item": 681,
+   "icon_row": 1
+  },
+  {
+   "mega": "Scolipede",
+   "species": 545,
+   "stats": {
+    "hp": 60,
+    "atk": 140,
+    "def": 149,
+    "spe": 62,
+    "spa": 75,
+    "spd": 99
+   },
+   "types": [
+    "Bug",
+    "Poison"
+   ],
+   "ability": null,
+   "ability_sure": "unknown",
+   "ability_b2": null,
+   "base_ability_b2": 38,
+   "stone": "Scolipite",
+   "game": "ZA",
+   "in_game": true,
+   "art_block": 1269,
+   "boundless_stone_item": 698,
+   "item": 682,
+   "icon_row": 0
+  },
+  {
+   "mega": "Scrafty",
+   "species": 560,
+   "stats": {
+    "hp": 65,
+    "atk": 130,
+    "def": 135,
+    "spe": 68,
+    "spa": 55,
+    "spd": 135
+   },
+   "types": [
+    "Dark",
+    "Fighting"
+   ],
+   "ability": null,
+   "ability_sure": "unknown",
+   "ability_b2": null,
+   "base_ability_b2": 61,
+   "stone": "Scraftinite",
+   "game": "ZA",
+   "in_game": true,
+   "art_block": null,
+   "boundless_stone_item": 699,
+   "item": null,
+   "icon_row": null
+  },
+  {
+   "mega": "Eelektross",
+   "species": 604,
+   "stats": {
+    "hp": 85,
+    "atk": 145,
+    "def": 80,
+    "spe": 80,
+    "spa": 135,
+    "spd": 90
+   },
+   "types": [
+    "Electric"
+   ],
+   "ability": null,
+   "ability_sure": "unknown",
+   "ability_b2": null,
+   "base_ability_b2": 26,
+   "stone": "Eelektrossite",
+   "game": "ZA",
+   "in_game": true,
+   "art_block": 1280,
+   "boundless_stone_item": 700,
+   "item": 683,
+   "icon_row": 0
+  },
+  {
+   "mega": "Chandelure",
+   "species": 609,
+   "stats": {
+    "hp": 60,
+    "atk": 75,
+    "def": 110,
+    "spe": 90,
+    "spa": 175,
+    "spd": 110
+   },
+   "types": [
+    "Ghost",
+    "Fire"
+   ],
+   "ability": "Infiltrator",
+   "ability_sure": "likely",
+   "ability_b2": 151,
+   "base_ability_b2": 18,
+   "stone": "Chandelurite",
+   "game": "ZA",
+   "in_game": true,
+   "art_block": 1281,
+   "boundless_stone_item": 701,
+   "item": 684,
+   "icon_row": 2
+  },
+  {
+   "mega": "Golurk",
+   "species": 623,
+   "stats": {
+    "hp": 89,
+    "atk": 159,
+    "def": 105,
+    "spe": 55,
+    "spa": 70,
+    "spd": 105
+   },
+   "types": [
+    "Ground",
+    "Ghost"
+   ],
+   "ability": null,
+   "ability_sure": "unknown",
+   "ability_b2": null,
+   "base_ability_b2": 89,
+   "stone": "Golurkite",
+   "game": "ZA DLC",
+   "in_game": true,
+   "art_block": 1283,
+   "boundless_stone_item": 722,
+   "item": 685,
+   "icon_row": 2
+  }
+ ]
+}

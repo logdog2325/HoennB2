@@ -6,6 +6,7 @@
 #include "hoenn_trainers.h"  // ch8a
 #include "hoenn_story.inc"  // ch8a
 #include "scenes/ch8a_lib.inc"  // ch8a
+#include "scenes/megas_gifts.inc"  // Mega Stone gifts (b2tools/patches/megas_stones.py)
 
     ScriptEntry Script_1
     ScriptEntry Script_2
@@ -18,6 +19,7 @@
     ScriptEntry LB_Blender2Girl         // 9: object 10  // story:
     ScriptEntry LB_NinjaBoy             // 10: object 14  // story:
     ScriptEntry LB_MusicalHost          // 11: uid 30, not Sapphire's: Black 2's Musical  // story:
+    ScriptEntry LB_MegaFan              // 12: the Altaria fan (Megas: data/story/megas/stones.json, megas_stones.py)  // story:
     ScriptEntriesEnd
 
 Script_1:
@@ -155,4 +157,12 @@ LB_NinjaBoy:
 LB_MusicalHost:                             // Black 2's Musical, as these counters ran it from 2026-10-18 to v18.3 (user: keep it)
     c3_talk
     musical_reception T_Musical
+
+LB_MegaFan:                                 // Megas: a fan who loves Altaria's singing (shown only on Megas-YES saves with the
+    h_lock                                  // Key Stone: megas_stones.c); show an Altaria for the Altarianite
+    h_faceplayer
+    mg_gift_392 L_LB_MegaFanDone
+L_LB_MegaFanDone:
+    h_msgbox (MG_T392 + 1)
+    h_release
     .balign 4, 0
